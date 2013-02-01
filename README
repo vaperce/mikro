@@ -1,0 +1,7 @@
+README
+======
+
+mikro is an experimental Microkernel written in C++.
+
+Default compiler for mikro is clang++.
+

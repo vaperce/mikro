@@ -1,0 +1,26 @@
+# Compilers
+CC	= clang
+CXX = clang++
+CFLAGS	= -Wall -Wextra -Werror -nostdinc -fno-builtin -g3 -gdwarf-2 -m32
+# SSP causes compilation problems on Ubuntu
+CFLAGS	+= -fno-stack-protector
+CXXFLAGS	= -Wall -Wextra -Werror -nostdinc -fno-builtin -g3 -gdwarf-2 -m32
+CXXFLAGS	+= -fno-stack-protector -fno-rtti -fno-exceptions
+LDFLAGS	= -nostdlib -m32
+
+AR	= ar
+CAT	= cat
+CP	= cp
+MCOPY	= mcopy
+MKFS	= mkfs
+MMD	= mmd_
+QEMU	= qemu-system-i386
+BOCHS	= bochs
+RM	= rm -f
+
+MKDIR	= mkdir
+MOUNT	= mount
+UMOUNT	= umount
+DD	= dd
+MNT	= /mnt
+
