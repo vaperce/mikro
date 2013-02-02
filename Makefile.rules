@@ -5,8 +5,10 @@ CFLAGS	= -Wall -Wextra -Werror -nostdinc -fno-builtin -g3 -gdwarf-2 -m32
 # SSP causes compilation problems on Ubuntu
 CFLAGS	+= -fno-stack-protector
 CXXFLAGS	= -Wall -Wextra -Werror -nostdinc -fno-builtin -g3 -gdwarf-2 -m32
-CXXFLAGS	+= -fno-stack-protector -fno-rtti -fno-exceptions
-LDFLAGS	= -nostdlib -m32
+CXXFLAGS	+= -fno-stack-protector -fno-rtti -fno-exceptions 
+LD = ld
+LDFLAGS	= -nostdlib -nodefaultlib -melf_i386
+
 
 AR	= ar
 CAT	= cat

@@ -7,14 +7,14 @@ TARGET	= $(KERNEL_NAME)
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.S=.o))
 
 LINK_SCRIPT = kernel.lds
-LDFLAGS += -Xlinker -T $(LINK_SCRIPT)
+LDFLAGS += -T $(LINK_SCRIPT)
 
 .PHONY: clean distclean
 
 all: $(BUILD_PATH)$(TARGET)
 
 $(BUILD_PATH)$(TARGET): $(OBJS)
-	$(CXX) $^ -o $@ $(LDFLAGS)
+	$(LD) $(LDFLAGS) -o $@ $^ 
 
 $(BUILD_PATH)%.o: %.cc 
 	@$(MKDIR) -p $(@D) 
