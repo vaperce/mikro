@@ -22,7 +22,7 @@ $(BUILD_PATH)%.o: %.cc
 
 $(BUILD_PATH)%.o: %.S
 	@$(MKDIR) -p $(@D) 
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
 
 clean:
 

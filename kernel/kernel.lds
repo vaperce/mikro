@@ -6,18 +6,45 @@ SECTIONS
 {
 	. = 0x100000 + SIZEOF_HEADERS;
 
-	.text :
+	.text ALIGN (0x1000):
 	{
-		*(.multiboot) *(.text)
+		*(.multiboot) 
+    *(.text)
+    *(.gnu.linkonce.t*)
 	}
 
-	.rodata :
+	.rodata ALIGN (0x1000) :
 	{
-		*(.rodata)
+    start_ctors = .;
+    *(SORT(.ctors*))
+    end_ctors = .;
+
+    start_dtors = .;
+    *(SORT(.dtors*))
+    end_dtors = .;
+
+		*(.rodata*)
+    *(.gnu.linkonce.r*)
 	}
 
-	.data :
+	.data ALIGN (0x1000):
 	{
-		*(.data) *(.bss) *(COMMON)
+		*(.data)
+    *(.gnu.linkonce.d*)
 	}
+
+  .bss :
+  { 
+    .sbss = .;
+    *(COMMON)
+    *(.bss) 
+    *(.gnu.linkonce.b*)
+    .ebss = .;
+  }
+
+  /DISCARD/ :
+  {
+    *(.comment)
+    *(.eh_frame) 
+  }
 }
