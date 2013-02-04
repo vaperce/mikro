@@ -31,9 +31,12 @@ distclean:
 	do					\
 		$(MAKE) -C $$I $@ || exit 1;	\
 	done
-	$(RM) -R $(BUILD_PATH)
+	$(RM) -R build-* Makefile.rules
 
 boot: kernel 
 	$(QEMU) -kernel $(KERNEL_IMG) &
+
+Makefile.rules:
+	./configure
 
 # EOF
