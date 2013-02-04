@@ -1,21 +1,15 @@
 #define	MAGIC		0x1badb002
 #define FLAGS		0x7 /* PAGE_ALIGN | MEMORY_INFO | VIDEO_INFO */
 
-.section .multiboot
+.section .multiboot,
 	.align		4
 	.long		MAGIC
 	.long		FLAGS
 	.long		-(MAGIC + FLAGS)
 
-# reserve initial kernel stack space
-.set STACKSIZE, 0x4000              # that is, 16k.
-.comm stack, STACKSIZE, 32          # reserve 16k stack on a word boundary
-
-.global k_entry
+.globl k_entry
 
 k_entry:
-  mov   $(stack + STACKSIZE), %esp    # set up the stack
-
 	push %ebx	/* multiboot info */
 	push %eax	/* magic */
 

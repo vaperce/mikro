@@ -1,0 +1,46 @@
+#!/bin/sh
+
+TARGET_ARCH=`uname -m`
+
+usage()
+{
+  echo "Configure options:"
+  echo " --help : print an help message"
+  echo " --arch=ARCH : specify the targeted arch"
+  echo ""
+}
+
+for i
+do
+  case $i in
+    "--help")
+      usage
+      exit 0
+      ;;
+    "--arch="*)
+      TARGET_ARCH="${i##--arch=}"
+  esac
+done
+
+cat <<EOF > Makefile.rules
+
+ARCH = $TARGET_ARCH
+
+# Compilers
+CXX = clang++
+CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
+CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
+CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions 
+LD = ld
+LDFLAGS	= -nostdlib -nodefaultlib -melf_i386
+
+MAKE = make
+
+QEMU = qemu-system-$TARGET_ARCH
+RM = rm -f
+
+MKDIR	= mkdir
+
+# EOF
+EOF
+

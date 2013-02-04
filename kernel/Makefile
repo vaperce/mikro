@@ -6,7 +6,7 @@ include Makefile.sources
 TARGET	= $(KERNEL_NAME)
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.S=.o))
 
-LINK_SCRIPT = kernel.lds
+LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
 
 .PHONY: clean distclean

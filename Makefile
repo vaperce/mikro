@@ -4,7 +4,7 @@ include Makefile.rules
 
 KERNEL_NAME = mikro
 KERNEL_PATH	= ./kernel/
-BUILD_PATH = ./build/
+BUILD_PATH = ./build-$(ARCH)/
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_NAME)
 
 SUBDIRS		= $(KERNEL_PATH)
