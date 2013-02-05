@@ -22,6 +22,20 @@ do
   esac
 done
 
+LD=ld
+AS=as
+
+case `uname` in
+  "Darwin")
+    echo "WARNING : Default linker and assembler in OSX are unable to build mikro"
+    echo "You will have to build binutils yourself, you can use toolchain/build-binutils.sh to do so"
+    echo "You can also change Makefile.rules with your own assembler/linker if you will"
+    echo ""
+    AS=$TARGET_ARCH-mikro-elf-as
+    LD=$TARGET_ARCH-mikro-elf-ld
+    ;;
+esac
+
 cat <<EOF > Makefile.rules
 
 ARCH = $TARGET_ARCH
@@ -31,8 +45,10 @@ CXX = clang++
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions 
-LD = ld
-LDFLAGS	= -nostdlib -nodefaultlib -melf_i386
+LD = $LD
+LDFLAGS	= -nostdlib -nodefaultlib -melf_$TARGET_ARCH
+AS = $AS
+ASFLAGS =
 
 MAKE = make
 

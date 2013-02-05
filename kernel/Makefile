@@ -4,7 +4,7 @@ include ../Makefile.rules
 include Makefile.sources
 
 TARGET	= $(KERNEL_NAME)
-OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.S=.o))
+OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
 
 LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
@@ -20,9 +20,9 @@ $(BUILD_PATH)%.o: %.cc
 	@$(MKDIR) -p $(@D) 
 	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
 
-$(BUILD_PATH)%.o: %.S
+$(BUILD_PATH)%.o: %.s
 	@$(MKDIR) -p $(@D) 
-	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
+	$(AS) $(ASFLAGS) $< -o $@
 
 clean:
 
