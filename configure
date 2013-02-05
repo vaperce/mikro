@@ -24,6 +24,8 @@ done
 
 LD=ld
 AS=as
+ASFLAGS=" -march=$TARGET_ARCH"
+LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
 case `uname` in
   "Darwin")
@@ -33,6 +35,15 @@ case `uname` in
     echo ""
     AS=$TARGET_ARCH-mikro-elf-as
     LD=$TARGET_ARCH-mikro-elf-ld
+    ;;
+esac
+
+case $TARGET_ARCH in
+  "i386")
+    ASFLAGS="$ASFLAGS --32"
+    ;;
+  "x86_64")
+    ASFLAGS="$ASFLAGS --64"
     ;;
 esac
 
@@ -46,9 +57,9 @@ CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions 
 LD = $LD
-LDFLAGS	= -nostdlib -nodefaultlib -melf_$TARGET_ARCH
+LDFLAGS	= $LDFLAGS
 AS = $AS
-ASFLAGS =
+ASFLAGS = $ASFLAGS
 
 MAKE = make
 
