@@ -41,9 +41,14 @@ esac
 case $TARGET_ARCH in
   "i386")
     ASFLAGS="$ASFLAGS --32"
+    ARCH_MACRO="MIKRO32"
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
+    ARCH_MACRO="MIKRO64"
+    ;;
+  "armv7")
+    ARCH_MACRO="MIKRO32"
     ;;
 esac
 
@@ -55,7 +60,8 @@ ARCH = $TARGET_ARCH
 CXX = clang++
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
-CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions 
+CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
+CXXFLAGS += -D$ARCH_MACRO
 LD = $LD
 LDFLAGS	= $LDFLAGS
 AS = $AS

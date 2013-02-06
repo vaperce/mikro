@@ -1,0 +1,46 @@
+/**
+ * \file types.h
+ * \author Victor Aperce <vaperce@gmail.com>
+ * \brief Basic integer types
+ */
+
+#ifndef TYPES_H
+#define TYPES_H
+
+#ifdef MIKRO64
+
+typedef unsigned short u16
+typedef unsigned short le16
+typedef unsigned short be16
+typedef short i16
+
+typedef unsigned int u32
+typedef unsigned int le32
+typedef unsigned int be32
+typedef int i32
+
+typedef unsigned long u64
+typedef unsigned long le64
+typedef unsigned long be64
+typedef long i64
+
+#else /* MIKRO64 */
+
+typedef unsigned short u16
+typedef unsigned short le16
+typedef unsigned short be16
+typedef short i16
+
+typedef unsigned int u32
+typedef unsigned int le32
+typedef unsigned int be32
+typedef int i32
+
+typedef unsigned long long u64
+typedef unsigned long long le64
+typedef unsigned long long be64
+typedef long long i64
+
+#endif /* MIKRO64 */
+
+#endif /* TYPES_H */
