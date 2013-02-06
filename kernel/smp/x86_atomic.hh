@@ -116,13 +116,17 @@ struct Atomic
    * \param b register
    * \param c memory
    */
-  static inline void cmpxchg8(int a, int b, int *c)
+  static inline int cmpxchg8(int a, int b, int *c)
   {
+    register int accu = a;
+
     __asm__ __volatile__ ( \
-      "cmpxchgb %1, %0\n" \
-      : "+m" (*c) \
-      : "r" (b), "al" (a) \
+      "cmpxchgb %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
       );
+
+    return accu;
   }
 
   /**
@@ -133,13 +137,17 @@ struct Atomic
    * \param b register
    * \param c memory
    */
-  static inline void cmpxchg16(int a, int b, int *c)
+  static inline int cmpxchg16(int a, int b, int *c)
   {
+    register int accu = a;
+
     __asm__ __volatile__ ( \
-      "cmpxchgw %1, %0\n" \
-      : "+m" (*c) \
-      : "r" (b), "ax" (a) \
+      "cmpxchgw %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
       );
+
+    return accu;
   }
 
   /**
@@ -150,13 +158,17 @@ struct Atomic
    * \param b register
    * \param c memory
    */
-  static inline void cmpxchg32(int a, int b, int *c)
+  static inline int cmpxchg32(int a, int b, int *c)
   {
+    register int accu = a;
+
     __asm__ __volatile__ ( \
-      "cmpxchgl %1, %0\n" \
-      : "+m" (*c) \
-      : "r" (b), "eax" (a)\
+      "cmpxchgl %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
       );
+
+    return accu;
   }
 
   #ifdef MIKRO64
@@ -169,13 +181,17 @@ struct Atomic
    * \param b register
    * \param c memory
    */
-  static inline void cmpxchg64(long a, long b, long *c)
+  static inline int cmpxchg64(long a, long b, long *c)
   {
+    register int accu = a;
+
     __asm__ __volatile__ ( \
-      "cmpxchgq %1, %0\n" \
-      : "+m" (*c) \
-      : "r" (b), "rax" (a) \
+      "cmpxchgq %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
       );
+
+    return accu;
   }
 
   #endif /* MIKRO64 */
