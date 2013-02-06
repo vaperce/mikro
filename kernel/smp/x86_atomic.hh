@@ -32,8 +32,22 @@ struct Atomic
   }
 
   /**
+   * \func inc16
+   * \brief compute an atomic increment (a <- a + 1) (16 bits)
+   *
+   * \param a input and output
+   */
+  static inline void inc16(int *a)
+  {
+    __asm__ __volatile__ ( \
+      "lock incw %0\n" \
+      : "+m" (*a) \
+      );
+  }
+
+  /**
    * \func inc
-   * \brief compute an atomic add (a <- a + 1)
+   * \brief compute an atomic increment (a <- a + 1)
    *
    * \param a input and output
    */
@@ -47,7 +61,7 @@ struct Atomic
 
   /**
    * \func dec
-   * \brief compute an atomic add (a <- a + 1)
+   * \brief compute an atomic decrement (a <- a + 1)
    *
    * \param a input and output
    */
@@ -58,7 +72,6 @@ struct Atomic
       : "+m" (*a) \
       );
   }
-
 
   /**
    * \func add

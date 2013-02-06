@@ -1,11 +1,11 @@
 /**
- * \file types.h
+ * \file types.hh
  * \author Victor Aperce <vaperce@gmail.com>
  * \brief Basic integer types
  */
 
-#ifndef TYPES_H
-#define TYPES_H
+#ifndef TYPES_HH
+#define TYPES_HH
 
 #ifdef MIKRO64
 
@@ -43,4 +43,4 @@ typedef long long i64
 
 #endif /* MIKRO64 */
 
-#endif /* TYPES_H */
+#endif /* !TYPES_HH */
