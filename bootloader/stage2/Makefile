@@ -3,19 +3,13 @@
 include ../../Makefile.rules
 include Makefile.sources
 
-TARGET = stage2.bin
+TARGET = $(BUILD_PATH)stage2.bin
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
+DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
 LDFLAGS += -T stage2.lds --oformat binary 
 
-all: $(BUILD_PATH)$(TARGET)
+include ../../Makefile.common
+-include $(DEPS)
 
-$(BUILD_PATH)$(TARGET): $(OBJS)
-	$(LD) $(LDFLAGS) -o $@ $^ 
-
-$(BUILD_PATH)%.o: %.c 
-	@$(MKDIR) -p $(@D) 
-	$(CC) $(CFLAGS) -MMD -c $< -o $@
-
-boot: all
-
+# EOF

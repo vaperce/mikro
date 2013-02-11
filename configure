@@ -68,7 +68,6 @@ CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
 CXXFLAGS += -D$ARCH_MACRO
 
->>>>>>> Dummy stage2
 LD = $LD
 LDFLAGS	= $LDFLAGS
 AS = $AS

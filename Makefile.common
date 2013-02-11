@@ -1,0 +1,24 @@
+# Makefile.common
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(LD) $(LDFLAGS) -o $@ $^ 
+
+$(BUILD_PATH)%.o: %.cc 
+	@$(MKDIR) -p $(@D) 
+	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
+
+$(BUILD_PATH)%.o: %.c 
+	@$(MKDIR) -p $(@D) 
+	$(CC) $(CFLAGS) -MMD -c $< -o $@
+
+$(BUILD_PATH)%.o: %.s
+	@$(MKDIR) -p $(@D) 
+	$(AS) $(ASFLAGS) $< -o $@
+
+clean:
+	$(RM) $(OBJS) $(DEPS) $(TARGET)
+
+distclean: clean
+

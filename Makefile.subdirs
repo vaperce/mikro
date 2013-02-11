@@ -1,0 +1,20 @@
+# Makefile.subdirs
+
+all::
+	for I in $(SUBDIRS);			\
+	do					\
+		$(MAKE) -C $$I BUILD_PATH=../$(BUILD_PATH)$$I || exit 1; \
+	done
+
+clean::
+	for I in $(SUBDIRS);			\
+	do					\
+		$(MAKE) -C $$I $@ BUILD_PATH=../$(BUILD_PATH)$$I || exit 1;	\
+	done
+
+distclean::
+	for I in $(SUBDIRS);			\
+	do					\
+		$(MAKE) -C $$I $@ BUILD_PATH=../$(BUILD_PATH)$$I || exit 1;	\
+	done
+

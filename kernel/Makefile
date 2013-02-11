@@ -3,29 +3,14 @@
 include ../Makefile.rules
 include Makefile.sources
 
-TARGET	= $(KERNEL_NAME)
+TARGET	= $(BUILD_PATH)mikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
+DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 
 LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
 
-.PHONY: clean distclean
-
-all: $(BUILD_PATH)$(TARGET)
-
-$(BUILD_PATH)$(TARGET): $(OBJS)
-	$(LD) $(LDFLAGS) -o $@ $^ 
-
-$(BUILD_PATH)%.o: %.cc 
-	@$(MKDIR) -p $(@D) 
-	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
-
-$(BUILD_PATH)%.o: %.s
-	@$(MKDIR) -p $(@D) 
-	$(AS) $(ASFLAGS) $< -o $@
-
-clean:
-
-distclean: clean
+include ../Makefile.common
+-include $(DEPS)
 
 # EOF
