@@ -25,10 +25,6 @@ do
   esac
 done
 
-LD=ld
-AS=as
-ASFLAGS=" -march=$TARGET_ARCH"
-LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
 # Test if toolchain is available
 if [ ! -f $TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld ]
@@ -44,6 +40,8 @@ fi
 
 AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
 LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
+ASFLAGS=" -march=$TARGET_ARCH"
+LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
 case $TARGET_ARCH in
   "i386")
@@ -71,7 +69,7 @@ CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
 CFLAGS += -fno-stack-protector 
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
-CXXFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
+CXXFLAGS += -Wall -Wextra -Werror -nostdinc++ -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
 CXXFLAGS += -D$ARCH_MACRO
 
