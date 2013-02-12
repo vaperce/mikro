@@ -1,6 +1,7 @@
 #!/bin/sh
 
-ARCH=`uname -m`
+TARGET_ARCH=`uname -m`
+PREFIX=/usr/local
 
 # You can change the version to the latest available if you want
 BINUTILS_VER=2.23
@@ -9,9 +10,12 @@ BINUTILS_URL=http://ftp.gnu.org/gnu/binutils/$BINUTILS_ARCHIVE
 
 for i
 do
-  case $1 in
-    --arch=*)
-      ARCH="${i##--arch=}"
+  case $i in
+    "--arch="*)
+      TARGET_ARCH="${i##--arch=}"
+      ;;
+    "--prefix="*)
+      PREFIX="${i##--prefix=}"
       ;;
   esac
 done
@@ -22,7 +26,8 @@ then
 fi
 
 tar xf $BINUTILS_ARCHIVE
-cd binutils-$BINUTILS_VER
-./configure --target=$ARCH-mikro-elf --prefix=/usr/local --enable-ld
+mv binutils-$BINUTILS_VER binutils-$BINUTILS_VER-$TARGET_ARCH 
+cd binutils-$BINUTILS_VER-$TARGET_ARCH
+./configure --target=$TARGET_ARCH-mikro-elf --prefix=$PREFIX --enable-ld
 make && make install
 

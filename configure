@@ -1,6 +1,9 @@
 #!/bin/sh
 
 TARGET_ARCH=`uname -m`
+INSTALL_PATH=./install/
+TOOLCHAIN_FOLDER=./toolchain/
+TOOLCHAIN_PATH=`pwd`/$TOOLCHAIN_FOLDER/$INSTALL_PATH/bin/
 
 usage()
 {
@@ -27,16 +30,20 @@ AS=as
 ASFLAGS=" -march=$TARGET_ARCH"
 LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
-case `uname` in
-  "Darwin")
-    echo "WARNING : Default linker and assembler in OSX are unable to build mikro"
-    echo "You will have to build binutils yourself, you can use toolchain/build-binutils.sh to do so"
-    echo "You can also change Makefile.rules with your own assembler/linker if you will"
-    echo ""
-    AS=$TARGET_ARCH-mikro-elf-as
-    LD=$TARGET_ARCH-mikro-elf-ld
-    ;;
-esac
+# Test if toolchain is available
+if [ ! -f $TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld ]
+then
+  echo "The toolchain for the current arch has not been built."
+  echo "Build it for you now..."
+  echo ""
+  cd $TOOLCHAIN_FOLDER
+  mkdir -p $INSTALL_PATH
+  ./build-binutils.sh --arch=$TARGET_ARCH --prefix=`pwd`/$INSTALL_PATH
+  cd ..
+fi
+
+AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
+LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
 
 case $TARGET_ARCH in
   "i386")
