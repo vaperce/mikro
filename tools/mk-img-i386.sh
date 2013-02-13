@@ -3,12 +3,13 @@
 MKFS_EXT2=fuse-ext2.mke2fs
 FDISK="fdisk -e"
 IMG_FILE=i386-mikro-hdd.img
+SECTOR_BEFORE_EXT2=63
 
 if [ ! -f $IMG_FILE ]; then
 	tmp_file1=`mktemp XXXXXX`
-	dd if=/dev/zero of=$tmp_file1 count=1 bs=32256
+  dd if=/dev/zero of=$tmp_file1 count=$SECTOR_BEFORE_EXT2 bs=512
 	tmp_file2=`mktemp XXXXXX`
-	dd if=/dev/zero of=$tmp_file2 count=20000 bs=1024
+	dd if=/dev/zero of=$tmp_file2 count=10000 bs=1024
 	$MKFS_EXT2 -T ext2 -F -b 1024 $tmp_file2 || exit 1
 	cat $tmp_file1 $tmp_file2 > $IMG_FILE
 	rm -f $tmp_file1 $tmp_file2
@@ -16,8 +17,8 @@ if [ ! -f $IMG_FILE ]; then
   edit 1
   83
   n
-  63
-  40000
+  $SECTOR_BEFORE_EXT2
+  20000
   write
   quit
   " | $FDISK $IMG_FILE
