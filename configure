@@ -13,6 +13,20 @@ usage()
   echo ""
 }
 
+check_tools()
+{
+  for tool in $@
+  do
+    echo "checking for $tool"
+    which $tool > /dev/null
+    if [ $? -ne 0 ]
+    then
+      echo "Missing... Please install it and rerun configure"
+      exit 1
+    fi
+  done
+}
+
 for i
 do
   case $i in
@@ -26,6 +40,15 @@ do
 done
 
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+
+case $HOST_SYSTEM in
+  "darwin")
+    check_tools clang fuse-ext2 fdisk 
+    ;;
+  "linux")
+    check_tools clang sfdisk mkfs.ext2
+    ;;
+esac
 
 # Test if toolchain is available
 if [ ! -f $TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld ]
