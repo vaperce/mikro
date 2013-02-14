@@ -1,8 +1,31 @@
 #!/bin/sh
 
+usage()
+{
+  echo "Create a virtual disk with a ext2 partition and a valid MBR"
+  echo "Usage: $0 virtual_disk"
+  echo ""
+}
+
+if [ $# -lt 1 ]
+then
+  usage
+  exit 0
+fi
+
+for i
+do
+    case $i in
+      "--help")
+        usage
+        exit 0
+        ;;
+    esac
+done
+
+IMG_FILE=$1
 MKFS_EXT2=fuse-ext2.mke2fs
 FDISK="fdisk -e"
-IMG_FILE=i386-mikro-hdd.img
 SECTOR_BEFORE_EXT2=63
 
 if [ ! -f $IMG_FILE ]; then
@@ -23,9 +46,4 @@ if [ ! -f $IMG_FILE ]; then
   quit
   " | $FDISK $IMG_FILE
 fi
-
-# Copy the stage1 without erasing the partition data.
-#dd if=stage1.bin of=$IMG_FILE conv=notrunc bs=1 count=440
-# Copy the stage2 on the sector 2.
-#dd if=stage2.bin of=$IMG_FILE conv=notrunc seek=1 obs=512
 

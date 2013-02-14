@@ -25,6 +25,7 @@ do
   esac
 done
 
+HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 
 # Test if toolchain is available
 if [ ! -f $TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld ]
@@ -60,6 +61,7 @@ esac
 cat <<EOF > Makefile.rules
 
 ARCH = $TARGET_ARCH
+HOST = $HOST_SYSTEM
 
 # Compilers
 CXX = clang++
