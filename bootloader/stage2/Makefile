@@ -1,7 +1,8 @@
 # Makefile
 
 include ../../Makefile.rules
-include Makefile.sources
+
+SRC = logger.c entry.c
 
 TARGET = $(BUILD_PATH)stage2.bin
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
