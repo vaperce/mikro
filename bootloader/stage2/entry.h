@@ -1,3 +1,11 @@
+/*
+ * File: entry.h
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Entry point of the bootloader
+ *
+ */
+
 #ifndef ENTRY_H_
 # define ENTRY_H_
 

@@ -1,17 +1,25 @@
+/*
+ * File: logger.c
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Simple log system for the bootloader
+ *
+ */
+
 #include "io.h"
 
 #include "logger.h"
 
-static char* csl_video_mem;
+static char* log_video_mem;
 
-static unsigned char csl_cursor_c;
-static unsigned char csl_cursor_l;
+static unsigned char log_cursor_c;
+static unsigned char log_cursor_l;
 
-static unsigned char csl_attr;
+static unsigned char log_attr;
 
-static void csl_move_cursor()
+static void log_move_cursor()
 {
-  unsigned short position = (csl_cursor_l * 80) + csl_cursor_c;
+  unsigned short position = (log_cursor_l * 80) + log_cursor_c;
 
   OUTB(0x3D4, 14);
   OUTB(0x3D5, (position >> 8));
@@ -19,92 +27,103 @@ static void csl_move_cursor()
   OUTB(0x3D5, position);
 }
 
-static void csl_display_tab()
+static void log_display_tab()
 {
   unsigned char i = 0;
 
   for ( ; i < 8; i++)
   {
-    csl_video_mem[(csl_cursor_l * 80 + csl_cursor_c) * 2] = ' ';
-    csl_video_mem[(csl_cursor_l * 80 + csl_cursor_c) * 2 + 1] = csl_attr;
-    csl_cursor_c++;
-    if (csl_cursor_c >= 80)
+    log_video_mem[(log_cursor_l * 80 + log_cursor_c) * 2] = ' ';
+    log_video_mem[(log_cursor_l * 80 + log_cursor_c) * 2 + 1] = log_attr;
+    log_cursor_c++;
+    if (log_cursor_c >= 80)
     {
-      csl_cursor_l++;
-      csl_cursor_c = 0;
+      log_cursor_l++;
+      log_cursor_c = 0;
     }
-    if (csl_cursor_l >= 25)
-      csl_cursor_l = 0;
-    csl_move_cursor();
+    if (log_cursor_l >= 25)
+      log_cursor_l = 0;
+    log_move_cursor();
   }
 }
 
-void csl_clear_screen()
+static void log_clear_screen()
 {
   unsigned int i = 0, j = 0;
 
   for ( ; j < LINE_NUMBER; j++)
     for (i = 0; i < COLUMN_NUMBER; i++)
     {
-      csl_video_mem[(j * 80 + i) * 2] = 0;
-      csl_video_mem[(j * 80 + i) * 2 + 1] = csl_attr;
+      log_video_mem[(j * 80 + i) * 2] = 0;
+      log_video_mem[(j * 80 + i) * 2 + 1] = log_attr;
     }
 }
 
-void csl_init()
+void log_init()
 {
-  csl_video_mem = (char*)VGA_MEM;
-  csl_cursor_c = 0;
-  csl_cursor_l = 0;
-  csl_move_cursor();
-  csl_attr = DEFAULT_ATTR;
-  csl_clear_screen ();
+  log_video_mem = (char*)VGA_MEM;
+  log_cursor_c = 0;
+  log_cursor_l = 0;
+  log_move_cursor();
+  log_attr = DEFAULT_ATTR;
+  log_clear_screen ();
 }
 
-void csl_set_attr(unsigned char attr)
-{
-  csl_attr = attr;
-}
-
-void csl_display_char(char c)
+static void log_display_char(char c)
 {
   if (c == '\n')
   {
-    csl_cursor_l++;
-    csl_cursor_c = 0;
+    log_cursor_l++;
+    log_cursor_c = 0;
     return;
   }
   else if (c == '\r')
   {
-    csl_cursor_c = 0;
+    log_cursor_c = 0;
     return;
   }
   else if (c == '\t')
   {
-    csl_display_tab();
+    log_display_tab();
     return;
   }
   else
   {
-    csl_video_mem[(csl_cursor_l * 80 + csl_cursor_c) * 2] = c;
-    csl_video_mem[(csl_cursor_l * 80 + csl_cursor_c) * 2 + 1] = csl_attr;
+    log_video_mem[(log_cursor_l * 80 + log_cursor_c) * 2] = c;
+    log_video_mem[(log_cursor_l * 80 + log_cursor_c) * 2 + 1] = log_attr;
   }
 
-  csl_cursor_c++;
-  if (csl_cursor_c >= 80)
+  log_cursor_c++;
+  if (log_cursor_c >= 80)
   {
-    csl_cursor_l++;
-    csl_cursor_c = 0;
+    log_cursor_l++;
+    log_cursor_c = 0;
   }
-  if (csl_cursor_l >= 25)
-    csl_cursor_l = 0;
-  csl_move_cursor();
+  if (log_cursor_l >= 25)
+    log_cursor_l = 0;
+  log_move_cursor();
 }
 
-void csl_display_string(char* s)
+void log_display_string(char* s)
 {
   unsigned int i = 0;
   for ( ; s[i]; i++)
-    csl_display_char(s[i]);
+    log_display_char(s[i]);
+}
+
+void log_display_number(int val, int base)
+{
+  int i = 30;
+  char buff[32];
+  char current = 0;
+
+  for( ; val && i; --i, val /= base)
+  {
+    current = "0123456789abcdefghijklmnopqrstuvwxyz"[val % base];
+    buff[i] = current;
+  }
+  buff[31] = 0;
+
+  log_display_string(buff + i + 1);
 }
 

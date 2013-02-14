@@ -1,3 +1,11 @@
+/*
+ * File: io.h
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Some useful macros for IO
+ *
+ */
+
 #ifndef IO_H
 # define IO_H
 
