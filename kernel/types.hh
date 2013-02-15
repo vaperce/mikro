@@ -43,4 +43,6 @@ typedef long long i64
 
 #endif /* MIKRO64 */
 
+typedef unsigned long size_t
+
 #endif /* !TYPES_HH */
