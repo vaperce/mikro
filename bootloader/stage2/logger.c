@@ -117,6 +117,12 @@ void log_display_number(int val, int base)
   char buff[32];
   char current = 0;
 
+  if (val == 0)
+  {
+    log_display_string("0");
+    return;
+  }
+
   for( ; val && i; --i, val /= base)
   {
     current = "0123456789abcdefghijklmnopqrstuvwxyz"[val % base];

@@ -45,6 +45,28 @@ _start:
   # Store addr of the gdt in gdt_ptr
   movl $gdt, (gdt_ptr + 2)
 
+  # e820 memory detection
+  mov %ss, %ax
+  mov %ax, %es
+  xor %ebx, %ebx
+  mov $0x534D4150, %edx # "SMAP"
+  xor %bp, %bp
+
+next_entry:
+  inc %bp
+  mov $0xE820, %eax
+  sub $20, %sp
+  mov %sp, %di
+  mov $20, %ecx
+  int $0x15
+  test %ebx, %ebx
+  jne next_entry
+
+  # Compute the absolute address once in protected mode
+  movl %ss, %ebx
+  imul $0x10, %ebx
+  addl %esp, %ebx
+
   # Load the gdt 
   cli
   lgdt (gdt_ptr)
@@ -64,6 +86,11 @@ flush:
   mov %ax, %es
   mov %ax, %ss
   mov $0x9f000, %esp
+
+  # Push arguments on the stack
+  pushl %ebp
+  pushl %ebx
+  pushl $42 # Dummy value to create a correct stack for the C code
 
   # Jump to stage2 in protected mode
   ljmp $0x8, $0x1000
