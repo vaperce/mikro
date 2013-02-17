@@ -1,0 +1,29 @@
+Naming convention:
+==================
+
+- Filename : [a-z_]*
+  ex: my_file.c
+
+- Class and struct : [A-Z][a-zA-Z_]*
+  ex: class MyClass {};
+
+- Functions : [a-z][a-zA-Z_]*
+  ex: int myFunction();
+
+- Variables and arguments: [a-z_]*
+  ex: int my_variable;
+
+- Macros : [A-Z_]*
+  ex: #define MY_CSTE 42
+
+- Filename for C++ source code : *.cc
+  ex: file.cc
+
+- Filname for C++ headers : *.hh
+  ex: file_header.hh
+
+- Filename for C++ templates : *.hxx
+  ex: file_template.hxx
+
+- Private members name must be preceed by _ (including functions)
+  ex: int _my_private_int;
