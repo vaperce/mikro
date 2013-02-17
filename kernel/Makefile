@@ -2,7 +2,7 @@
 
 include ../Makefile.rules
 
-SRC	= main.cc console/console.cc
+SRC	= main.cc console/console.cc memory/gdt_manager.cc
 ASM	= bootstrap/$(ARCH)/bootstrap.s
 
 TARGET	= $(BUILD_PATH)mikro

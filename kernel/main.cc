@@ -1,8 +1,10 @@
 #include "multiboot.h"
 
 #include "console/console.hh"
+#include "memory/gdt_manager.hh"
 
 kCsl csl;
+GDTManager gdtm;
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -18,6 +20,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   }
 
   {
+    gdtm.initDefaultGDT();
 
     const char* hello = "Hello World";
     csl.display_string(hello);
