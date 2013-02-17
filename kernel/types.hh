@@ -9,6 +9,9 @@
 
 #ifdef MIKRO64
 
+typedef unsigned char u8;
+typedef signed char i8;
+
 typedef unsigned short u16;
 typedef unsigned short le16;
 typedef unsigned short be16;
@@ -25,6 +28,9 @@ typedef unsigned long be64;
 typedef long i64;
 
 #else /* MIKRO64 */
+
+typedef unsigned char u8;
+typedef signed char i8;
 
 typedef unsigned short u16;
 typedef unsigned short le16;
