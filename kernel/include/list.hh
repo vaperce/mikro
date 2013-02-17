@@ -7,8 +7,8 @@
 #ifndef LIST_HH
 #define LIST_HH
 
-#include "allocator.hh"
-#include "assert.hh"
+#include <allocator.hh>
+#include <assert.hh>
 
 // FIXME: some STL functions are missing, I guess I'm lazy.
 // TODO: add some documentation
