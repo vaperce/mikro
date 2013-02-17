@@ -1,7 +1,7 @@
-#include "multiboot.h"
+#include <multiboot.h>
 
-#include "console/console.hh"
-#include "memory/gdt_manager.hh"
+#include <console.hh>
+#include <gdt_manager.hh>
 
 kCsl csl;
 GDTManager gdtm;

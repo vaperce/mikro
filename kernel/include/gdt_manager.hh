@@ -9,7 +9,7 @@
 #ifndef GDT_MANAGER_HH_
 # define GDT_MANAGER_HH_
 
-# include "../types.hh"
+# include <types.hh>
 
 # define SEG_SELECTOR(Index, Table, RPL)  \
   ((Index << 3) | (Table << 2) | RPL)
