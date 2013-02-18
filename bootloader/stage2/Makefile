@@ -2,7 +2,7 @@
 
 include ../../Makefile.rules
 
-SRC = logger.c entry.c utils.c
+SRC = logger.c entry.c utils.c ata_pio_48.c
 
 TARGET = $(BUILD_PATH)stage2.bin
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))

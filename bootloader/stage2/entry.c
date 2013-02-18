@@ -9,6 +9,7 @@
 #include "logger.h"
 #include "memory_map.h"
 #include "types.h"
+#include "ata_pio_48.h"
 
 #include "entry.h"
 
@@ -30,6 +31,13 @@ void entry(struct e820entry* mem_map, u32 entry_number)
       log_display_string("Not usable");
     log_display_string("\n");
   }
+
+  char buff[512];
+  enum Drive drv = Master;
+
+  readATA(drv, 0, 1, (short*)buff);
+
+  log_display_string("Successful read.\n");
 
   while (1)
     continue;
