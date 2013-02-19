@@ -27,21 +27,26 @@ IMG_FILE=$1
 MKFS_EXT2=fuse-ext2.mke2fs
 FDISK="fdisk -e"
 SECTOR_BEFORE_EXT2=63
+SYSTEM_ID=83 # ID for Linux partition (ext2)
+EXT2_PARTITION_SIZE=10000
+EXT2_BLOCK_SIZE=1024
+DISK_BLOCK_SIZE=512
 
 if [ ! -f $IMG_FILE ]; then
-	tmp_file1=`mktemp XXXXXX`
-  dd if=/dev/zero of=$tmp_file1 count=$SECTOR_BEFORE_EXT2 bs=512
-	tmp_file2=`mktemp XXXXXX`
-	dd if=/dev/zero of=$tmp_file2 count=10000 bs=1024
-	$MKFS_EXT2 -T ext2 -F -b 1024 $tmp_file2 || exit 1
-	cat $tmp_file1 $tmp_file2 > $IMG_FILE
-	rm -f $tmp_file1 $tmp_file2
+	TMP_FILE1=`mktemp XXXXXX`
+  dd if=/dev/zero of=$TMP_FILE1 count=$SECTOR_BEFORE_EXT2 bs=$DISK_BLOCK_SIZE
+	TMP_FILE2=`mktemp XXXXXX`
+	dd if=/dev/zero of=$TMP_FILE2 count=$EXT2_PARTITION_SIZE bs=$EXT2_BLOCK_SIZE
+	$MKFS_EXT2 -T ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
+	cat $TMP_FILE1 $TMP_FILE2 > $IMG_FILE
+	rm -f $TMP_FILE1 $TMP_FILE2
   echo "y
   edit 1
-  83
+  $SYSTEM_ID
   n
   $SECTOR_BEFORE_EXT2
-  20000
+  $(( (EXT2_BLOCK_SIZE * EXT2_PARTITION_SIZE) / DISK_BLOCK_SIZE ))
+  flag 1
   write
   quit
   " | $FDISK $IMG_FILE
