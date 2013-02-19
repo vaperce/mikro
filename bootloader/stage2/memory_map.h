@@ -1,0 +1,28 @@
+/*
+ * File: memory_map.h
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Useful types for e820 memory detection
+ *
+ */
+
+#ifndef MEMORY_MAP_H_
+# define MEMORY_MAP_H_
+
+# include "types.h"
+
+# define E820_FREE 1
+# define E820_RESERVED 2
+# define E820_ACPI 3
+# define E820_ACPI_NVS 4
+# define E820_BAD 5
+
+struct e820entry
+{
+  u64 addr; /* start of memory segment */
+  u64 size; /* size of memory segment */
+  u32 type; /* type of memory segment */
+} __attribute__((packed));
+
+#endif /* !MEMORY_MAP_H_ */
+

@@ -9,6 +9,7 @@
 #ifndef ENTRY_H_
 # define ENTRY_H_
 
-void entry(void) __attribute__((section(".entry")));
+void entry(struct e820entry* mem_map, u32 entry_number)
+          __attribute__((section(".entry")));
 
 #endif /* !ENTRY_H_ */

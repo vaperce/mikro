@@ -7,7 +7,7 @@
 #ifndef ALLOCATOR_HH
 #define ALLOCATOR_HH
 
-#include "types.hh"
+#include <types.hh>
 /**
  * \fn operator new
  * \brief define operator new in kernel

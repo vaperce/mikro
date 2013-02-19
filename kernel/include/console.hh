@@ -1,7 +1,7 @@
 #ifndef CONSOLE_H_
 # define CONSOLE_H_
 
-# include "../io.hh"
+# include <io.hh>
 
 # define DEFAULT_ATTR 0x07
 # define BLUE_ATTR 0x17
