@@ -10,6 +10,7 @@
 #include "memory_map.h"
 #include "types.h"
 #include "ata_pio_48.h"
+#include "mbr.h"
 
 #include "entry.h"
 
@@ -37,7 +38,13 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   readATA(drv, 0, 1, (short*)buff);
 
-  log_display_string("Successful read.\n");
+  struct BootSector* bsector = (struct BootSector*)buff;
+  u32 lba_start = 0;
+
+  lba_start = findBootable(bsector);
+
+  log_display_string("Bootable partition LBA is: ");
+  log_display_number(lba_start, 16);
 
   while (1)
     continue;
