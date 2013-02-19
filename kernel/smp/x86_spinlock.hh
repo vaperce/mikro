@@ -1,6 +1,6 @@
 /**
  * \file spinlock.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Define anything needed to use spinlocks
  */
 

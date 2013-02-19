@@ -1,6 +1,6 @@
 /**
  * \file types.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Basic integer types
  */
 

@@ -1,6 +1,6 @@
 /**
  * \file arm_atomic.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Every atomic assembly operations that can be usefull for Arm
  *	  archictecture
  */
@@ -17,7 +17,7 @@
 class Atomic
 {
   /**
-   * \func atomic_add
+   * \fn atomic_add
    * \brief compute an atomic add (b <- a + b)
    *
    * \param a input
@@ -38,7 +38,7 @@ class Atomic
   }
 
   /**
-   * \func atomic_sub
+   * \fn atomic_sub
    * \brief compute an atomic sub (b <- a - b)
    *
    * \param a input
@@ -59,7 +59,7 @@ class Atomic
   }
 
   /**
-   * \func xchg
+   * \fn xchg
    * \brief exchange a register and memory
    *
    * \param a register
@@ -80,7 +80,7 @@ class Atomic
   }
 
   /**
-   * \func cmpxchg
+   * \fn cmpxchg
    * \brief compare a and b and exchange c register and memory
    *
    * \param a register

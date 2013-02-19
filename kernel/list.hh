@@ -1,6 +1,6 @@
 /**
  * \file list.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief handle lists
  */
 
@@ -13,11 +13,11 @@
 // FIXME: some STL functions are missing, I guess I'm lazy.
 // TODO: add some documentation
 
-template<typename A, typename Allocator = KernelAllocator>
+template<typename A>
 class List
 {
   public:
-    List(Allocator *alloc)
+    List()
       : _tail(NULL), _head(NULL), _size(0)
     { }
 
@@ -162,16 +162,6 @@ class List
             _cur_it = _cur_it->prev;
         }
 
-        void *operator new (size_t size)
-        {
-          return Allocator::allocate(size);
-        }
-
-        void operator delete(void *p)
-        {
-          Allocator::deallocate(p);
-        }
-
 
       private:
         ListItem *_cur_it;
@@ -241,16 +231,6 @@ class List
       }
     }
 
-    void *operator new (size_t size)
-    {
-      return Allocator::allocate(size);
-    }
-
-    void operator delete(void *p)
-    {
-      Allocator::deallocate(p);
-    }
-
   private:
     class ListItem
     {
@@ -262,17 +242,6 @@ class List
         A _item;
         ListItem *_next;
         ListItem *_prev;
-
-        void *operator new (size_t size)
-        {
-          return Allocator::allocate(size);
-        }
-
-        void operator delete(void *p)
-        {
-          Allocator::deallocate(p);
-        }
-
     };
 
     ListItem *_head;

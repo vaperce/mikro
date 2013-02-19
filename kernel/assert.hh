@@ -1,6 +1,6 @@
 /**
  * \file assert.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief contains all asserts routines
  */
 
@@ -10,7 +10,7 @@
 class Assert
 {
   /**
-   * \func True
+   * \fn True
    * \brief assert if expression is true
    *
    * \param expr boolean expression
@@ -21,7 +21,7 @@ class Assert
   }
 
   /**
-   * \func False
+   * \fn False
    * \brief assert if expression is false
    *
    * \param expr boolean expression

@@ -1,6 +1,6 @@
 /**
  * \file x86_atomic.hh
- * \author Victor Aperce <vaperce@gmail.com>
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Every atomic assembly operations that can be usefull for x86
  *	  archictecture
  */
@@ -16,7 +16,7 @@
 struct Atomic
 {
   /**
-   * \func xadd
+   * \fn xadd
    * \brief compute an atomic exchanged add (cf Intel Manual)
    *
    * \param src source
@@ -32,7 +32,7 @@ struct Atomic
   }
 
   /**
-   * \func inc16
+   * \fn inc16
    * \brief compute an atomic increment (a <- a + 1) (16 bits)
    *
    * \param a input and output
@@ -46,7 +46,7 @@ struct Atomic
   }
 
   /**
-   * \func inc
+   * \fn inc
    * \brief compute an atomic increment (a <- a + 1)
    *
    * \param a input and output
@@ -60,7 +60,7 @@ struct Atomic
   }
 
   /**
-   * \func dec
+   * \fn dec
    * \brief compute an atomic decrement (a <- a + 1)
    *
    * \param a input and output
@@ -74,7 +74,7 @@ struct Atomic
   }
 
   /**
-   * \func add
+   * \fn add
    * \brief compute an atomic add (b <- a + b)
    *
    * \param a input
@@ -90,7 +90,7 @@ struct Atomic
   }
 
   /**
-   * \func sub
+   * \fn sub
    * \brief compute an atomic sub (b <- a - b)
    *
    * \param a input
@@ -106,7 +106,7 @@ struct Atomic
   }
 
   /**
-   * \func xchg
+   * \fn xchg
    * \brief exchange a register and memory
    *
    * \param a register
@@ -122,7 +122,7 @@ struct Atomic
   }
 
   /**
-   * \func cmpxchg8
+   * \fn cmpxchg8
    * \brief compare a and b and exchange c register and memory (8b version)
    *
    * \param a register
@@ -143,7 +143,7 @@ struct Atomic
   }
 
   /**
-   * \func cmpxchg16
+   * \fn cmpxchg16
    * \brief compare a and b and exchange c register and memory (16b version)
    *
    * \param a register
@@ -164,7 +164,7 @@ struct Atomic
   }
 
   /**
-   * \func cmpxchg32
+   * \fn cmpxchg32
    * \brief compare a and b and exchange c register and memory (32b version)
    *
    * \param a register
@@ -187,7 +187,7 @@ struct Atomic
   #ifdef MIKRO64
 
   /**
-   * \func cmpxchg64
+   * \fn cmpxchg64
    * \brief compare a and b and exchange c register and memory (64b version)
    *
    * \param a register
@@ -210,7 +210,7 @@ struct Atomic
   #endif /* MIKRO64 */
 
   /**
-   * \func asm_pause
+   * \fn asm_pause
    * \brief pause instruction used in spinlock (cf Intel Manual)
    */
   static inline void asm_pause()
@@ -223,7 +223,7 @@ struct Atomic
   }
 
   /**
-   * \func asm_mbarrier
+   * \fn asm_mbarrier
    * \brief memory barrier instruction (cf Intel Manual)
    */
   static inline void asm_mbarrier()
