@@ -23,12 +23,12 @@ class List
 
     bool empty() const
     {
-      return size;
+      return _size;
     }
 
     size_t size() const
     {
-      return size;
+      return _size;
     }
 
     A &front()
