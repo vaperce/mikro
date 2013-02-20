@@ -111,6 +111,13 @@ void log_display_string(char* s)
     log_display_char(s[i]);
 }
 
+void log_display_string_n(char* s, u32 len)
+{
+  unsigned int i = 0;
+  for ( ; s[i] && len; i++, len--)
+    log_display_char(s[i]);
+}
+
 void log_display_number(int val, int base)
 {
   int i = 30;

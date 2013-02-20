@@ -8,6 +8,7 @@
 
 #include "abort.h"
 #include "ata_pio_48.h"
+#include "utils.h"
 
 #include "ext2.h"
 
@@ -21,7 +22,8 @@ void ext2GetSuper(struct Ext2Super* buff, u64 lba)
     abort("Invalid super block in ext2 partition");
 }
 
-struct Ext2BlockGroupEntry* ext2GetBlock(struct Ext2Super* spb, char* buff, u64 lba)
+struct Ext2BlockGroupEntry* ext2GetBlock(const struct Ext2Super* spb,
+                                         char* buff, u64 lba)
 {
   enum Drive d = Master;
 
@@ -31,3 +33,83 @@ struct Ext2BlockGroupEntry* ext2GetBlock(struct Ext2Super* spb, char* buff, u64 
   return (struct Ext2BlockGroupEntry*)buff;
 }
 
+struct Ext2Inode* ext2GetInode(const struct Ext2Super* spb,
+                               const struct Ext2BlockGroupEntry* bgd,
+                               char* buff, u64 lba, u32 ino_nb)
+{
+  enum Drive d = Master;
+  u32 bg = (ino_nb - 1) / spb->s_inodes_per_group;
+  u32 ino_idx = (ino_nb - 1) % spb->s_inodes_per_group;
+  u32 blk = bgd[bg].bg_inode_table * (1024 << (spb->s_log_block_size))
+            + ino_idx * spb->s_inode_size;
+
+  readATA(d, lba + blk / 512, 1, (short*)buff);
+
+  return (struct Ext2Inode*)(buff + (blk % 512));
+}
+
+static void ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
+                                char* buff, u64 lba)
+{
+  enum Drive d = Master;
+
+  readATA(d, lba + ((ext2_blk_size * ext2_blk_idx) / 512),
+          ext2_blk_size / 512, (short*)buff);
+}
+
+struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
+                                     const struct Ext2BlockGroupEntry* bgd,
+                                     const struct Ext2Inode* dir,
+                                     char* buff, u64 lba, const char* name)
+{
+  if ((dir->i_mode & EXT2_S_IFDIR) == 0)
+    abort("Inode does not point to a directory");
+
+  u32 blk_size = 1024 << spb->s_log_block_size;
+  char blk_buff[blk_size];
+  char *current;
+  u32 blocks = dir->i_blocks;
+  u32 name_len = strlen(name);
+  u32 total = dir->i_size;
+  u32 current_read = 0;
+
+  /* FIXME: handle indirections here */
+  for (u32 i = 0; i < blocks; i++)
+  {
+    ext2ReadBlkFromDisk(dir->i_block[i], blk_size, blk_buff, lba);
+    current = blk_buff;
+
+    while (1)
+    {
+      struct Ext2DirectoryEntry* dirent = (struct Ext2DirectoryEntry*)current;
+
+      if (dirent->name_len == name_len)
+        if (!strncmp(name, dirent->name, name_len))
+          return ext2GetInode(spb, bgd, buff, lba, dirent->inode);
+
+      current_read += dirent->rec_len;
+      if (current_read >= total)
+        return 0;
+      if ((((u32)current - (u32)blk_buff) + dirent->rec_len) >= blk_size)
+        break;
+      current += dirent->rec_len;
+    }
+  }
+
+  return 0;
+}
+
+void ext2ReadFileContent(const struct Ext2Super* spb,
+                         const struct Ext2Inode* file,
+                         char* buff, u64 lba)
+{
+  u32 blk_size = 1024 << spb->s_log_block_size;
+  u32 blocks = file->i_blocks;
+
+  /* FIXME: handle indirections here */
+  for (u32 i = 0; i < blocks; i++)
+  {
+    ext2ReadBlkFromDisk(file->i_block[i], blk_size, buff, lba);
+    buff += blk_size;
+  }
+}

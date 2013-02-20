@@ -15,7 +15,10 @@
 
 # define EXT2_BGD_OFFSET (EXT2_SPB_OFFSET + 2)
 
+# define EXT2_S_IFDIR 0x4000
 # define EXT2_NAME_MAX_LEN 255
+
+# define EXT2_ROOT_INO 2
 
 struct Ext2Super
 {
@@ -113,7 +116,7 @@ struct Ext2Inode
   u8 i_osd2[12];
 }__attribute__((packed));
 
-struct Ext2Directory
+struct Ext2DirectoryEntry
 {
   u32 inode;
   u16 rec_len;
@@ -124,6 +127,21 @@ struct Ext2Directory
 
 /* Functions to manipulate ext2 */
 void ext2GetSuper(struct Ext2Super* buff, u64 lba);
-struct Ext2BlockGroupEntry* ext2GetBlock(struct Ext2Super* spb, char* buff, u64 lba);
+
+struct Ext2BlockGroupEntry* ext2GetBlock(const struct Ext2Super* spb,
+                                         char* buff, u64 lba);
+
+struct Ext2Inode* ext2GetInode(const struct Ext2Super* spb,
+                               const struct Ext2BlockGroupEntry* bgd,
+                               char* buff, u64 lba, u32 ino_nb);
+
+struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
+                                     const struct Ext2BlockGroupEntry* bgd,
+                                     const struct Ext2Inode* dir,
+                                     char* buff, u64 lba, const char* name);
+
+void ext2ReadFileContent(const struct Ext2Super* spb,
+                         const struct Ext2Inode* file,
+                         char* buff, u64 lba);
 
 #endif /* !EXT2_H_ */

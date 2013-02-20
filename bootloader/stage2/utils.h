@@ -2,13 +2,19 @@
  * File: utils.h
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
- * Description:
+ * Description: Some useful tools for the bootloader
  *
  */
 
 #ifndef UTILS_H_
 # define UTILS_H_
 
+# include "types.h"
+
 void* memcpy(void* s1, void* s2, unsigned int n);
+
+u32 strlen(const char* str);
+
+u8 strncmp(const char* a, const char* b, u32 len);
 
 #endif /* !UTILS_H_ */

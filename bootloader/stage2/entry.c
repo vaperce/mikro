@@ -16,19 +16,30 @@
 
 #include "entry.h"
 
+#define KERNEL_NAME "mikro"
+#define KERNEL_LOAD_ADDR 0x100000
+
 int loadKernelOnExt2(u64 lba_start)
 {
   struct Ext2Super spb;
 
   ext2GetSuper(&spb, lba_start);
-  log_display_string("\nExt2 block size is: ");
-  log_display_number(1024 << spb.s_log_block_size, 10);
 
   char bgd_buff[1024 << spb.s_log_block_size];
   struct Ext2BlockGroupEntry* bgd = ext2GetBlock(&spb, bgd_buff, lba_start);
 
-  log_display_string("\nExt2 first ino table block id is: ");
-  log_display_number(bgd[0].bg_inode_table, 10);
+  char root_ino_buff[1024 << spb.s_log_block_size];
+  struct Ext2Inode* root_ino = ext2GetInode(&spb, bgd, root_ino_buff,
+                                            lba_start, EXT2_ROOT_INO);
+
+  char kernel_ino_buff[1024 << spb.s_log_block_size];
+  struct Ext2Inode* kernel_ino = ext2GetFileFromDir(&spb, bgd, root_ino,
+                                                    kernel_ino_buff, lba_start,
+                                                    KERNEL_NAME);
+  if (kernel_ino == 0)
+    abort("Kernel image not found.");
+
+  ext2ReadFileContent(&spb, kernel_ino, (char*)KERNEL_LOAD_ADDR, lba_start);
 
   return 0;
 }
@@ -61,9 +72,6 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   u32 lba_start = 0;
 
   lba_start = findBootable(bsector);
-
-  log_display_string("Bootable partition LBA is: ");
-  log_display_number(lba_start, 16);
 
   if (loadKernelOnExt2(lba_start) != 0)
     abort("Kernel loading fail");
