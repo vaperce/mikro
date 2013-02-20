@@ -11,8 +11,27 @@
 #include "types.h"
 #include "ata_pio_48.h"
 #include "mbr.h"
+#include "ext2.h"
+#include "abort.h"
 
 #include "entry.h"
+
+int loadKernelOnExt2(u64 lba_start)
+{
+  struct Ext2Super spb;
+
+  ext2GetSuper(&spb, lba_start);
+  log_display_string("\nExt2 block size is: ");
+  log_display_number(1024 << spb.s_log_block_size, 10);
+
+  char bgd_buff[1024 << spb.s_log_block_size];
+  struct Ext2BlockGroupEntry* bgd = ext2GetBlock(&spb, bgd_buff, lba_start);
+
+  log_display_string("\nExt2 first ino table block id is: ");
+  log_display_number(bgd[0].bg_inode_table, 10);
+
+  return 0;
+}
 
 void entry(struct e820entry* mem_map, u32 entry_number)
 {
@@ -45,6 +64,9 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   log_display_string("Bootable partition LBA is: ");
   log_display_number(lba_start, 16);
+
+  if (loadKernelOnExt2(lba_start) != 0)
+    abort("Kernel loading fail");
 
   while (1)
     continue;
