@@ -21,9 +21,40 @@ class List
       : _tail(NULL), _head(NULL), _size(0)
     { }
 
+    List(const List<A> &list)
+    {
+      ListItem *lit = list._head;
+
+      while (lit)
+      {
+        Assert::True(!push_back(lit._item));
+        lit = lit->_prev;
+      }
+    }
+
+    List &operator =(const List<A> &list)
+    {
+      clear();
+
+      ListItem *lit = list._head;
+
+      while (lit)
+      {
+        Assert::True(!push_back(lit._item));
+        lit = lit->_prev;
+      }
+
+      return *this;
+    }
+
+    ~List()
+    {
+      clear();
+    }
+
     bool empty() const
     {
-      return _size;
+      return !_size;
     }
 
     size_t size() const
@@ -142,6 +173,7 @@ class List
 
         A &operator *()
         {
+          Assert::True(!_cur_it->item);
           return _cur_it->item;
         }
 
@@ -154,12 +186,6 @@ class List
         {
           if (_cur_it)
             _cur_it = _cur_it->next;
-        }
-
-        void operator --()
-        {
-          if (_cur_it)
-            _cur_it = _cur_it->prev;
         }
 
 
@@ -187,7 +213,10 @@ class List
     bool insert(const Iterator &it, const A &new_it)
     {
       if (!it._cur_it)
-        return true; // This behaviour is certainly weird but wanted
+      {
+        push_back(new_it);
+        return true;
+      }
 
       ListItem *lit = new ListItem(new_it);
 
@@ -229,6 +258,24 @@ class List
 
         _size--;
       }
+    }
+
+    void clear()
+    {
+      ListItem *lit_cur = _head;
+      ListItem *lit_del;
+
+      while (lit_cur)
+      {
+        lit_del = lit_cur;
+        lit_cur = lit_cur->_prev;
+
+        delete lit_del;
+      }
+
+      _size = 0;
+      _head = NULL:
+      _tail = NULL;
     }
 
   private:
