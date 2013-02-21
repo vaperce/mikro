@@ -21,5 +21,14 @@ typedef signed int s32;
 typedef unsigned long long u64;
 typedef signed long long s64;
 
+typedef u16 uint16_t;
+typedef s16 int16_t;
+
+typedef u32 uint32_t;
+typedef s32 int32_t;
+
+typedef u64 uint64_t;
+typedef s64 int64_t;
+
 #endif /* !TYPES_H_ */
 
