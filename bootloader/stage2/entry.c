@@ -10,8 +10,39 @@
 #include "memory_map.h"
 #include "types.h"
 #include "ata_pio_48.h"
+#include "mbr.h"
+#include "ext2.h"
+#include "abort.h"
 
 #include "entry.h"
+
+#define KERNEL_NAME "mikro"
+#define KERNEL_LOAD_ADDR 0x100000
+
+int loadKernelOnExt2(u64 lba_start)
+{
+  struct Ext2Super spb;
+
+  ext2GetSuper(&spb, lba_start);
+
+  char bgd_buff[1024 << spb.s_log_block_size];
+  struct Ext2BlockGroupEntry* bgd = ext2GetBlock(&spb, bgd_buff, lba_start);
+
+  char root_ino_buff[1024 << spb.s_log_block_size];
+  struct Ext2Inode* root_ino = ext2GetInode(&spb, bgd, root_ino_buff,
+                                            lba_start, EXT2_ROOT_INO);
+
+  char kernel_ino_buff[1024 << spb.s_log_block_size];
+  struct Ext2Inode* kernel_ino = ext2GetFileFromDir(&spb, bgd, root_ino,
+                                                    kernel_ino_buff, lba_start,
+                                                    KERNEL_NAME);
+  if (kernel_ino == 0)
+    abort("Kernel image not found.");
+
+  ext2ReadFileContent(&spb, kernel_ino, (char*)KERNEL_LOAD_ADDR, lba_start);
+
+  return 0;
+}
 
 void entry(struct e820entry* mem_map, u32 entry_number)
 {
@@ -37,7 +68,13 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   readATA(drv, 0, 1, (short*)buff);
 
-  log_display_string("Successful read.\n");
+  struct BootSector* bsector = (struct BootSector*)buff;
+  u32 lba_start = 0;
+
+  lba_start = findBootable(bsector);
+
+  if (loadKernelOnExt2(lba_start) != 0)
+    abort("Kernel loading fail");
 
   while (1)
     continue;
