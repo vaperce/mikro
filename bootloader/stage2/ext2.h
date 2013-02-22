@@ -20,6 +20,10 @@
 
 # define EXT2_ROOT_INO 2
 
+# define EXT2_SIMPLE_INDIR 12
+# define EXT2_DOUBLE_INDIR 13
+# define EXT2_TRIPLE_INDIR 14
+
 struct Ext2Super
 {
   u32 s_inodes_count;

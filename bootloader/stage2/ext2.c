@@ -57,6 +57,48 @@ static void ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
           ext2_blk_size / 512, (short*)buff);
 }
 
+static u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb,
+                       u32 blk_size, u64 lba)
+{
+  if (blk_nb < EXT2_SIMPLE_INDIR)
+    return file->i_block[blk_nb];
+
+  u32 blk_id_per_blk = blk_size / sizeof (u32);
+  u32 buff[blk_id_per_blk];
+  u32 limit = blk_id_per_blk;
+  u32 pow = blk_id_per_blk;
+  u16 count = 0;
+  u32 current_id = EXT2_SIMPLE_INDIR;
+
+  blk_nb -= EXT2_SIMPLE_INDIR;
+  while (blk_nb > limit)
+  {
+    count++;
+    blk_nb -= pow;
+    pow *= blk_id_per_blk;
+    limit += pow;
+  }
+
+  if (current_id + count > EXT2_TRIPLE_INDIR)
+    abort("Incorrect block id");
+
+  memcpy(buff, (void*)file->i_block, 15);
+  current_id += count;
+  ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff, lba);
+
+  while (count)
+  {
+    pow /= blk_id_per_blk;
+    current_id = blk_nb / pow;
+    blk_nb = blk_nb % pow;
+    ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff, lba);
+    --count;
+  }
+
+  lba = 0;
+  return buff[blk_nb];
+}
+
 struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
                                      const struct Ext2BlockGroupEntry* bgd,
                                      const struct Ext2Inode* dir,
@@ -68,15 +110,15 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
   u32 blk_size = 1024 << spb->s_log_block_size;
   char blk_buff[blk_size];
   char *current;
-  u32 blocks = dir->i_blocks;
+  u32 blocks = dir->i_blocks / (blk_size / 512);
   u32 name_len = strlen(name);
   u32 total = dir->i_size;
   u32 current_read = 0;
 
-  /* FIXME: handle indirections here */
   for (u32 i = 0; i < blocks; i++)
   {
-    ext2ReadBlkFromDisk(dir->i_block[i], blk_size, blk_buff, lba);
+    u32 blk_current = findBlockID(dir, i, blk_size, lba);
+    ext2ReadBlkFromDisk(blk_current, blk_size, blk_buff, lba);
     current = blk_buff;
 
     while (1)
@@ -104,12 +146,12 @@ void ext2ReadFileContent(const struct Ext2Super* spb,
                          char* buff, u64 lba)
 {
   u32 blk_size = 1024 << spb->s_log_block_size;
-  u32 blocks = file->i_blocks;
+  u32 blocks = file->i_blocks / (blk_size / 512);
 
-  /* FIXME: handle indirections here */
   for (u32 i = 0; i < blocks; i++)
   {
-    ext2ReadBlkFromDisk(file->i_block[i], blk_size, buff, lba);
+    u32 blk_current = findBlockID(file, i, blk_size, lba);
+    ext2ReadBlkFromDisk(blk_current, blk_size, buff, lba);
     buff += blk_size;
   }
 }
