@@ -11,7 +11,7 @@
 # define MULTIBOOT_FLAGS (MULTIBOOT_PAGE_ALIGN | MULTIBOOT_MEMORY_INFO) 
 
 multiboot_header MultibootKernelHeader 
-                   __attribute__((section(".multiboot"), align(4))) = 
+                   __attribute__((section(".multiboot"), aligned(4))) = 
   {
       .magic = MULTIBOOT_HEADER_MAGIC,
       .flags = MULTIBOOT_FLAGS,
