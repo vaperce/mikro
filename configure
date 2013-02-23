@@ -91,7 +91,7 @@ CXX = clang++
 CC = clang
 
 CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
-CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin
+CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11
 CFLAGS += -fno-stack-protector 
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc++ -fno-builtin

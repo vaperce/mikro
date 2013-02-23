@@ -24,8 +24,6 @@
 // FIXME: find a clever value here
 #define KERNEL_IMG_LOAD_ADDR 0x400000
 
-typedef void (*entry_point)(void);
-
 static int loadKernelOnExt2(u64 lba_start)
 {
   struct Ext2Super spb;
@@ -111,13 +109,14 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   multiboot_info_t info;
   void* ep = moveKernelCode((char*)KERNEL_IMG_LOAD_ADDR);
 
-  asm volatile ("movl %0, %%eax\n\t"
-                "movl %1, %%ebx\n\t"
-                "movl %2, %%ecx\n\t"
-                "jmp *%%ecx"
-                 :
-                 : "g" (MULTIBOOT_BOOTLOADER_MAGIC), "g" (info), "g" (ep)
-                 : "%eax", "%ebx");
+  __asm__ __volatile__ ("movl %0, %%eax\n\t"
+                        "movl %1, %%ebx\n\t"
+                        "movl %2, %%ecx\n\t"
+                        "jmp *%%ecx"
+                        :
+                        : "g" (MULTIBOOT_BOOTLOADER_MAGIC),
+                          "g" (info), "g" (ep)
+                        : "%eax", "%ebx");
 
   /* Should never be reached */
   abort("Fail to jump to the kernel code");

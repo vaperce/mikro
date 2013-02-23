@@ -11,7 +11,7 @@
 
 # include "logger.h"
 
-void abort(char* msg);
+void abort(char* msg) __attribute__((noreturn));
 
 #endif /* !ABORT_H_ */
 

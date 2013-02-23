@@ -9,13 +9,19 @@
 #ifndef IO_H
 # define IO_H
 
-# define OUTB(Port, Value)			\
-  asm volatile ("outb %0, %1" : : "a" ((char)(Value)), "d" ((short)(Port)))
+# define OUTB(Port, Value)			       \
+  __asm__ __volatile__ ("outb %0, %1"  \
+                        :              \
+                        : "a" ((char)(Value)), "d" ((short)(Port)))
 
 # define INB(Port, Value)			\
-  asm volatile ("inb %1, %0" : "=a" (Value) : "d" ((short)(Port)))
+  __asm__ __volatile__ ("inb %1, %0" \
+                        : "=a" (Value) \
+                        : "d" ((short)(Port)))
 
 # define INW(Port, Value)			\
-  asm volatile ("inw %1, %0" : "=a" (Value) : "d" ((short)(Port)))
+  __asm__ __volatile__ ("inw %1, %0" \
+                        : "=a" (Value) \
+                        : "d" ((short)(Port)))
 
 #endif /* !IO_H */
