@@ -1,6 +1,86 @@
-#include "console.hh"
+/*
+ * File: console.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Class that displays objects on screen
+ *
+ */
 
-void kCsl::_move_cursor()
+#include <io.hh>
+#include <console.hh>
+
+namespace mko
+{
+
+/* Global Objects */
+KOutputStream kout;
+StreamBaseHelper hex(16);
+StreamBaseHelper dec(10);
+
+KOutputStream::KOutputStream()
+  : _video_mem ((char*)0xb8000),
+    _cursor_c (0),
+    _cursor_l (0),
+    _attr (DEFAULT_ATTR),
+    _base (10)
+{
+  _move_cursor();
+  _clear_screen ();
+}
+
+KOutputStream& KOutputStream::operator<<(const char *s)
+{
+  unsigned int i = 0;
+  for ( ; s[i]; i++)
+    _display_char(s[i]);
+
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(char c)
+{
+  _display_char(c);
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(StreamBaseHelper& sbh)
+{
+  _base = sbh.base;
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(void* ptr)
+{
+  *this << (size_t)ptr;
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(size_t val)
+{
+  char buff[64];
+  int i = 62;
+  
+  if (!val)
+  {
+    *this << '0';
+    return *this;
+  }
+
+  for( ; val && i ; --i, val /= _base)
+    buff[i] = "0123456789abcdef"[val % _base];
+  
+  *this << &buff[i+1];
+
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(int val)
+{
+  *this << (size_t)val;
+  return *this;
+}
+
+void KOutputStream::_move_cursor()
 {
   unsigned short position = (_cursor_l * 80) + _cursor_c;
 
@@ -10,7 +90,7 @@ void kCsl::_move_cursor()
   OUTB(0x3D5, position);
 }
 
-void kCsl::clear_screen()
+void KOutputStream::_clear_screen()
 {
   unsigned int i = 0, j = 0;
 
@@ -22,22 +102,7 @@ void kCsl::clear_screen()
     }
 }
 
-void kCsl::init()
-{
-  _video_mem = (char*) 0xb8000;
-  _cursor_c = 0;
-  _cursor_l = 0;
-  _move_cursor();
-  _attr = DEFAULT_ATTR;
-  clear_screen ();
-}
-
-void kCsl::set_attr(unsigned char attr)
-{
-  _attr = attr;
-}
-
-void kCsl::_display_tab()
+void KOutputStream::_display_tab()
 {
   unsigned char i = 0;
 
@@ -57,7 +122,7 @@ void kCsl::_display_tab()
   }
 }
 
-void kCsl::display_char(char c)
+void KOutputStream::_display_char(char c)
 {
   if (c == '\n')
   {
@@ -92,10 +157,4 @@ void kCsl::display_char(char c)
   _move_cursor();
 }
 
-void kCsl::display_string(const char* s)
-{
-  unsigned int i = 0;
-  for ( ; s[i]; i++)
-    display_char(s[i]);
 }
-

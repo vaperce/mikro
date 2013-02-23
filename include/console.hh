@@ -1,40 +1,62 @@
+/*
+ * File: console.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Class that displays objects on screen
+ *
+ */
+
 #ifndef CONSOLE_H_
 # define CONSOLE_H_
 
-# include <io.hh>
+# include <types.hh>
 
 # define DEFAULT_ATTR 0x07
 # define BLUE_ATTR 0x17
 # define LINE_NUMBER 25
 # define COLUMN_NUMBER 80
 
-class kCsl
+namespace mko
 {
-  public:
-    /* Initialize the console manager */
-    void init();
+  struct StreamBaseHelper
+  {
+    StreamBaseHelper(unsigned char b)
+      : base (b)
+    {
+    }
 
-    /* Clear the screen */
-    void clear_screen();
+    unsigned char base;
+  };
 
-    /* Change console attributes, background and foreground color */
-    void set_attr(unsigned char attr);
+  class KOutputStream
+  {
+    public:
+      KOutputStream();
+  
+      KOutputStream& operator<<(const char* s);
+      KOutputStream& operator<<(char c);
+      KOutputStream& operator<<(int num);
+      KOutputStream& operator<<(size_t num);
+      KOutputStream& operator<<(void* ptr);
+      KOutputStream& operator<<(StreamBaseHelper& sbh);
 
-    /* Display a character */
-    void display_char(char c);
+    private:
+      void _move_cursor();
+      void _display_char(char c);
+      void _display_tab();
+      void _clear_screen();
 
-    /* Display a string on screen */
-    void display_string(const char* s);
+      char* _video_mem;
+      unsigned char _cursor_c;
+      unsigned char _cursor_l;
+      unsigned char _attr;
 
-  private:
-    void _move_cursor();
-    void _display_tab();
+      unsigned char _base;
+  };
 
-    unsigned char _cursor_c;
-    unsigned char _cursor_l;
-    unsigned char _attr;
-
-    char* _video_mem;
-};
+  extern KOutputStream kout;
+  extern StreamBaseHelper hex;
+  extern StreamBaseHelper dec;
+}
 
 #endif /* !CONSOLE_H_ */
