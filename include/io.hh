@@ -1,10 +1,27 @@
-#ifndef IO_H
-# define IO_H
+/*
+ * File: io.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Some useful macros for IO
+ *
+ */
 
-# define OUTB(Port, Value)			\
-  asm volatile ("outb %0, %1" : : "a" ((char)(Value)), "dN" ((short)(Port)))
+#ifndef IO_HH_
+# define IO_HH_
+
+# define OUTB(Port, Value)			       \
+  __asm__ __volatile__ ("outb %0, %1"  \
+                        :              \
+                        : "a" ((char)(Value)), "d" ((short)(Port)))
 
 # define INB(Port, Value)			\
-  asm volatile ("inb %1, %0" : "=a" (Value) : "dN" ((short)(Port)))
+  __asm__ __volatile__ ("inb %1, %0" \
+                        : "=a" (Value) \
+                        : "d" ((short)(Port)))
 
-#endif /* !IO_H */
+# define INW(Port, Value)			\
+  __asm__ __volatile__ ("inw %1, %0" \
+                        : "=a" (Value) \
+                        : "d" ((short)(Port)))
+
+#endif /* !IO_HH_ */
