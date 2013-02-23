@@ -116,7 +116,7 @@ void entry(struct e820entry* mem_map, u32 entry_number)
                         "jmp *%%ecx"
                         :
                         : "g" (MULTIBOOT_BOOTLOADER_MAGIC),
-                          "g" (info), "g" (ep)
+                          "g" (&info), "g" (ep)
                         : "%eax", "%ebx");
 
   /* Should never be reached */
