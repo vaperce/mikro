@@ -9,7 +9,7 @@
 #ifndef MEMORY_MAP_H_
 # define MEMORY_MAP_H_
 
-# include "types.h"
+# include <types.hh>
 
 # define E820_FREE 1
 # define E820_RESERVED 2

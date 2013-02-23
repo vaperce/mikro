@@ -21,7 +21,7 @@
 
 /* Standard ELF types.  */
 
-#include "types.h"
+#include <types.hh>
 
 /* Type for a 16-bit quantity.  */
 typedef uint16_t Elf32_Half;

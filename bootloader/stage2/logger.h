@@ -9,7 +9,7 @@
 #ifndef LOGGER_H_
 # define LOGGER_H_
 
-# include "types.h"
+# include <types.hh>
 
 # define VGA_MEM 0xb8000
 # define DEFAULT_ATTR 0x07
