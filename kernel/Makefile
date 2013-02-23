@@ -9,7 +9,7 @@ TARGET	= $(BUILD_PATH)mikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 
-CXXFLAGS += -I./include/
+CXXFLAGS += -I$(INCLUDE_PATH)
 LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
 
