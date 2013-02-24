@@ -9,7 +9,7 @@
 #ifndef ATA_PIO_48_H_
 # define ATA_PIO_48_H_
 
-# include "types.h"
+# include <types.hh>
 
 enum Drive
 {

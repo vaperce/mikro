@@ -19,6 +19,16 @@ void* memcpy(void* s1, void* s2, unsigned int n)
   return s1;
 }
 
+void* memset(void* s1, u8 c, unsigned int n)
+{
+  char* s1c = (char*)s1;
+
+  for ( ; n; s1c++, n--)
+    s1c[0] = c;
+
+  return s1;
+}
+
 u32 strlen(const char* str)
 {
   u32 i = 0;

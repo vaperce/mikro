@@ -9,7 +9,7 @@
 #ifndef MBR_H_
 # define MBR_H_
 
-# include "types.h"
+# include <types.hh>
 
 # define MBR_SIGNATURE 0xaa55
 # define PART_BOOTABLE 0x80

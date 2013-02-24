@@ -5,6 +5,7 @@ include Makefile.rules
 KERNEL_NAME = mikro
 KERNEL_PATH	= ./kernel/
 BUILD_PATH = ./build-$(ARCH)/
+INCLUDE_PATH = ./include/
 TOOL_PATH = ./tools/
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
 STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH)/stage1.bin
@@ -20,10 +21,12 @@ SUBDIRS	= ./kernel/ ./bootloader/
 include Makefile.subdirs
 
 kernel:
-	$(MAKE) -C ./kernel/ BUILD_PATH=../$(BUILD_PATH)./kernel/
+	$(MAKE) -C ./kernel/ BUILD_PATH=../$(BUILD_PATH)./kernel/ \
+											 INCLUDE_PATH=../$(INCLUDE_PATH)
 
 bootloader:
-	$(MAKE) -C ./bootloader/ BUILD_PATH=../$(BUILD_PATH)./bootloader/
+	$(MAKE) -C ./bootloader/ BUILD_PATH=../$(BUILD_PATH)./bootloader/ \
+											 		 INCLUDE_PATH=../$(INCLUDE_PATH)
 
 boot: all vdisk
 	$(QEMU) -monitor stdio -hda $(BUILD_PATH)$(VDISK)

@@ -1,33 +1,26 @@
 #include <multiboot.h>
+#include <multiboot_info.hh>
 
 #include <console.hh>
 #include <gdt_manager.hh>
 
-kCsl csl;
 GDTManager gdtm;
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
-  (void) info;
-  
-  csl.init();
-  if (magic != 0x2BADB002)
+  if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
     /* Something went wrong during boot, abort */
-    const char* bootError = "Fatal error during boot, abort ...";
-    csl.display_string(bootError);
-    return; 
+    mko::kout << "Fatal error during boot, abort ...";
   }
-
+  else
   {
     gdtm.initDefaultGDT();
 
-    const char* hello = "Hello World";
-    csl.display_string(hello);
-
-    while (1)
-      ;
+    mko::kout << "mikro is booting...\n\n";
+    dumpMultibootInfo(info);
   }
 
-  return;
+  while (1)
+    ;
 }

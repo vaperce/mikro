@@ -9,9 +9,11 @@
 #ifndef UTILS_H_
 # define UTILS_H_
 
-# include "types.h"
+# include <types.hh>
 
 void* memcpy(void* s1, void* s2, unsigned int n);
+
+void* memset(void* s1, u8 c, unsigned int n);
 
 u32 strlen(const char* str);
 

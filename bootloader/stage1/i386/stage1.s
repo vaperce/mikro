@@ -59,6 +59,7 @@ next_entry:
   mov %sp, %di
   mov $20, %ecx
   int $0x15
+  pushl %ecx
   test %ebx, %ebx
   jne next_entry
 

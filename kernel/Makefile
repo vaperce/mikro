@@ -2,14 +2,15 @@
 
 include ../Makefile.rules
 
-SRC	= main.cc console/console.cc memory/gdt_manager.cc
+SRC	= main.cc multiboot.cc console/console.cc memory/gdt_manager.cc\
+			multiboot_info.cc
 ASM	= bootstrap/$(ARCH)/bootstrap.s
 
 TARGET	= $(BUILD_PATH)mikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 
-CXXFLAGS += -I./include/
+CXXFLAGS += -I$(INCLUDE_PATH)
 LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
 
