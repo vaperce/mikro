@@ -84,9 +84,11 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   for (unsigned int i = 0; i < entry_number; i++)
   {
+    log_display_number(mem_map[i].size, 10);
+    log_display_string("  ");
     log_display_number(mem_map[i].addr, 16);
     log_display_string(" -- ");
-    log_display_number(mem_map[i].size, 16);
+    log_display_number(mem_map[i].len, 16);
     log_display_string(" -- ");
     if (mem_map[i].type == E820_FREE)
       log_display_string("Free");

@@ -37,12 +37,15 @@ void fillMultibootMemInfo(multiboot_info_t* info,
                           struct e820entry* mmap,
                           u32 entry_number)
 {
+  info->mmap_addr = (u32)mmap;
+  info->mmap_length = entry_number * sizeof (struct e820entry);
+
   for (u32 i = 0; i < entry_number; i++)
   {
     if (mmap->addr == MEM_LOWER && mmap->type == E820_FREE)
-      info->mem_lower = (mmap->size / 1024);
+      info->mem_lower = (mmap->len / 1024);
     if (mmap->addr == MEM_UPPER && mmap->type == E820_FREE)
-      info->mem_upper = (mmap->size / 1024);
+      info->mem_upper = (mmap->len / 1024);
     mmap++;
   }
 }
@@ -57,6 +60,7 @@ int fillMultibootInfo(struct multiboot_header* header,
   if ((header->flags & MULTIBOOT_MEMORY_INFO) > 0)
   {
     info->flags |= MULTIBOOT_INFO_MEMORY;
+    info->flags |= MULTIBOOT_INFO_MEM_MAP;
     fillMultibootMemInfo(info, mmap, entry_number);
   }
   if ((header->flags & MULTIBOOT_VIDEO_MODE) > 0)
