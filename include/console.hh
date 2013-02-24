@@ -36,6 +36,7 @@ namespace mko
       KOutputStream& operator<<(const char* s);
       KOutputStream& operator<<(char c);
       KOutputStream& operator<<(int num);
+      KOutputStream& operator<<(unsigned int num);
       KOutputStream& operator<<(size_t num);
       KOutputStream& operator<<(void* ptr);
       KOutputStream& operator<<(StreamBaseHelper& sbh);

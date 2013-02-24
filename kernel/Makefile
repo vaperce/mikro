@@ -2,7 +2,8 @@
 
 include ../Makefile.rules
 
-SRC	= main.cc multiboot.cc console/console.cc memory/gdt_manager.cc
+SRC	= main.cc multiboot.cc console/console.cc memory/gdt_manager.cc\
+			multiboot_info.cc
 ASM	= bootstrap/$(ARCH)/bootstrap.s
 
 TARGET	= $(BUILD_PATH)mikro

@@ -76,6 +76,14 @@ KOutputStream& KOutputStream::operator<<(size_t val)
 
 KOutputStream& KOutputStream::operator<<(int val)
 {
+  if (val < 0)
+    _display_char('-');
+  *this << (size_t)val;
+  return *this;
+}
+
+KOutputStream& KOutputStream::operator<<(unsigned int val)
+{
   *this << (size_t)val;
   return *this;
 }
