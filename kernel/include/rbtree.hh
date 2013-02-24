@@ -227,7 +227,7 @@ class RbTree
       delete n;
     }
 
-    void copy(const RbTree<A> &rbtree)
+    bool copy_internal(const RbTree<A> &rbtree)
     {
       if (!rbtree._root)
         return;
@@ -235,7 +235,11 @@ class RbTree
       List<bool> nodeStack;
       nodeStack.push_front(false);
       _root = new Node(rbtree._root->_item, NULL);
-      Assert::True(!_root);
+      if (!_root)
+      {
+        clear();
+        return false;
+      }
 
       Node *cur_node_remote = rbtree._root;
       Node *cur_node_local = _root;
@@ -255,28 +259,45 @@ class RbTree
           {
             cur_node_local->_left = new Node (cur_node_remote->_left->_item,
                 cur_node_local);
-            Assert::True(!cur_node_local->_left);
+            if (!cur_node_local->_left)
+            {
+              clear();
+              return false;
+            }
 
             cur_node_remote = cur_node_remote->_left;
             cur_node_local = cur_node_local->_left;
 
-            nodeStack.push_front(false);
+            if (!nodeStack.push_front(false))
+            {
+              clear();
+              return false;
+            }
           }
           else
           {
             cur_node_local->_right = new Node (cur_node_remote->_right->_item,
                 cur_node_local);
-            Assert::True(!cur_node_local->_right);
+            if (!cur_node_local->_right)
+            {
+              clear();
+              return false;
+            }
 
             cur_node_remote = cur_node_remote->_right;
             cur_node_local = cur_node_local->_right;
 
-            nodeStack.push_front(true);
+            if (!nodeStack.push_front(true))
+            {
+              clear();
+              return false;
+            }
           }
         }
       }
 
       _size = rbtree._size;
+      return true;
     }
 
     void insert_balance(Node *n)

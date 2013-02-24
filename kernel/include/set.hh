@@ -21,20 +21,15 @@ class Set
       : RbTree()
     { }
 
-    Set (const Set<A, Compare> &set)
-    {
-      copy(set);
-    }
-
-    Set &operator =(const Set<A, Compare> &set)
-    {
-      clear();
-      copy(set);
-    }
-
     ~Set()
     {
       clear();
+    }
+
+    bool copy(const Set<A, Compare> &set)
+    {
+      clear();
+      return copy_internal(set);
     }
 
     Pair<Iterator, bool> insert(const A &new_item)
@@ -84,8 +79,12 @@ class Set
             if (!nit->_left)
             {
               nit->_left = new Node(item, n);
-              Assert::True(!nit);
               nit = nit->_left;
+              if (!nit)
+              {
+                *n = NULL;
+                return false;
+              }
               break;
             }
 
@@ -96,8 +95,12 @@ class Set
             if (!nit->_right)
             {
               nit->_right = new Node(item, n);
-              Assert::True(!nit);
               nit = nit->_right;
+              if (!nit)
+              {
+                *n = NULL;
+                return false;
+              }
               break;
             }
 
@@ -108,7 +111,11 @@ class Set
       else
       {
         nit = new Node(item, n);
-        Assert::True(!nit);
+        if (!nit)
+        {
+          *n = NULL;
+          return false;
+        }
         _root = nit;
       }
 
@@ -135,6 +142,15 @@ class Set
       }
 
       return NULL;
+    }
+
+
+    Set (const Set<A, Compare> &set)
+    { }
+
+    Set &operator =(const Set<A, Compare> &set)
+    {
+      return *this;
     }
 };
 

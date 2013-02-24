@@ -9,6 +9,11 @@
 
 #include <pair.hh>
 #include <rbtree.hh>
+#
+// FIXME: some STL functions are missing, I guess I'm lazy.
+// TODO: add some documentation
+
+include <rbtree.hh>
 
 template<typename A, typename B, typename Compare = Less<A> >
 class Map
@@ -19,27 +24,20 @@ class Map
       : RbTree()
     { }
 
-    Map (const Set<A, B, Compare> &set)
-    {
-      copy(set);
-    }
-
-    Map &operator =(const Set<A, B, Compare> &set)
-    {
-      clear();
-      copy(set);
-    }
-
     ~Map()
     {
       clear();
     }
 
+    bool copy(const Map<A, B, Compare> &map)
+    {
+      clear();
+      return copy_internal(map);
+    }
+
     B &operator [](const A &key)
     {
-      Node *nit = NULL;
-
-      find_internal(item, &nit);
+      Node *nit = find_internal(item);
       Assert::True(!nit);
       return nit->_item;
     }
@@ -48,20 +46,15 @@ class Map
     {
       Node *nit = NULL;
 
-      if (find_internal(new_item, &nit))
+      if (insert_internal(new_item, &nit))
         return make_pair(Iterator(nit), false);
-
-      Assert::True(!insert_internal(new_item, nit));
-      _size++;
-      return make_pair(nit, true);
+      else
+        return make_pair(Iterator(nit), true);
     }
 
     Iterator find(const A &key) const
     {
-      Node *nit = NULL;
-
-      find_internal(item, &nit);
-      return Iterator(nit);
+      return Iterator(find_internal(item));
     }
 
   private:
@@ -96,8 +89,12 @@ class Map
             if (!nit->_left)
             {
               nit->_left = new Node(item, n);
-              Assert::True(!nit);
               nit = nit->_left;
+              if (!nit)
+              {
+                *n = NULL;
+                return false;
+              }
               break;
             }
 
@@ -108,8 +105,12 @@ class Map
             if (!nit->_right)
             {
               nit->_right = new Node(item, n);
-              Assert::True(!nit);
               nit = nit->_right;
+              if (!nit)
+              {
+                *n = NULL;
+                return false;
+              }
               break;
             }
 
@@ -120,12 +121,17 @@ class Map
       else
       {
         nit = new Node(item, n);
-        Assert::True(!nit);
+        if (!nit)
+        {
+          *n = NULL;
+          return false;
+        }
         _root = nit;
       }
 
       insert_balance(nit);
       _size++;
+      *n = nit;
 
       return true;
     }
@@ -147,6 +153,14 @@ class Map
 
       return NULL;
     }
+
+    Map &operator =(const Set<A, B, Compare> &set)
+    {
+      return *this;
+    }
+
+    Map (const Set<A, B, Compare> &set)
+    { }
 };
 
 #endif /* !MAP_HH */

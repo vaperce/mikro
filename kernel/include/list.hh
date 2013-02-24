@@ -21,35 +21,27 @@ class List
       : _tail(NULL), _head(NULL), _size(0)
     { }
 
-    List(const List<A> &list)
-    {
-      ListItem *lit = list._head;
-
-      while (lit)
-      {
-        Assert::True(!push_back(lit._item));
-        lit = lit->_prev;
-      }
-    }
-
-    List &operator =(const List<A> &list)
-    {
-      clear();
-
-      ListItem *lit = list._head;
-
-      while (lit)
-      {
-        Assert::True(!push_back(lit._item));
-        lit = lit->_prev;
-      }
-
-      return *this;
-    }
-
     ~List()
     {
       clear();
+    }
+
+    bool copy(const List<A> &list)
+    {
+      clear()
+      ListItem *lit = list._head;
+
+      while (lit)
+      {
+        if (!push_back(lit._item))
+        {
+          clear();
+          return false;
+        }
+        lit = lit->_prev;
+      }
+
+      return true;
     }
 
     bool empty() const
@@ -295,6 +287,16 @@ class List
     ListItem *_tail;
 
     size_t _size;
+
+
+    List &operator =(const List<A> &list)
+    {
+      return *this;
+    }
+
+
+    List(const List<A> &list)
+    { }
 };
 
 #endif /* !LIST_HH */
