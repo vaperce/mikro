@@ -17,6 +17,9 @@
 # define E820_ACPI_NVS 4
 # define E820_BAD 5
 
+# define MEM_LOWER 0
+# define MEM_UPPER 0x100000
+
 struct e820entry
 {
   u64 addr; /* start of memory segment */

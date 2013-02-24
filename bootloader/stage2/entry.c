@@ -17,6 +17,7 @@
 #include "ext2.h"
 #include "abort.h"
 #include "utils.h"
+#include "multiboot_info.h"
 
 #include "entry.h"
 
@@ -96,18 +97,23 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   char buff[512];
   enum Drive drv = Master;
-
-  readATA(drv, 0, 1, (short*)buff);
-
   struct BootSector* bsector = (struct BootSector*)buff;
   u32 lba_start = 0;
 
+  readATA(drv, 0, 1, (short*)buff);
   lba_start = findBootable(bsector);
 
   if (loadKernelOnExt2(lba_start) != 0)
     abort("Kernel loading fail");
 
   multiboot_info_t info;
+  struct multiboot_header* multi_h =
+                           findMultibootHeader((char*)KERNEL_IMG_LOAD_ADDR);
+
+  if (multi_h == 0)
+    abort("Kernel is not multiboot compliant");
+  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
+
   void* ep = moveKernelCode((char*)KERNEL_IMG_LOAD_ADDR);
 
   __asm__ __volatile__ ("movl %0, %%eax\n\t"
