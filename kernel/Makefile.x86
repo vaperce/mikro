@@ -1,0 +1,1 @@
+SRC += console/console.cc memory/gdt_manager.cc

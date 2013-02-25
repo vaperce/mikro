@@ -2,9 +2,10 @@
 
 include ../Makefile.rules
 
-SRC	= main.cc multiboot.cc console/console.cc memory/gdt_manager.cc\
-			multiboot_info.cc
-ASM	= bootstrap/$(ARCH)/bootstrap.s
+# Retrieve sources files for the arch
+include Makefile.all
+-include Makefile.$(ARCH_GENERIC)
+-include Makefile.$(ARCH)
 
 TARGET	= $(BUILD_PATH)mikro
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
