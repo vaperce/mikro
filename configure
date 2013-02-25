@@ -64,7 +64,7 @@ fi
 
 AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
 LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-ASFLAGS=" -march=$TARGET_ARCH"
+ASFLAGS=""
 LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
 case $TARGET_ARCH in
@@ -72,11 +72,14 @@ case $TARGET_ARCH in
     ASFLAGS="$ASFLAGS --32"
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
+    ASFLAGS=" -march=$TARGET_ARCH"
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
     ARCH_MACRO="MIKRO64"
     ARCH_GENERIC="x86"
+    CXXFLAGS="$CXXFLAGS -m64 -mcmodel=large -mno-red-zone -mno-mmx -mno-sse"
+    CXXFLAGS="$CXXFLAGS -mno-sse2 -mno-sse3 -mno-3dnow"
     ;;
   "armv7")
     ARCH_MACRO="MIKRO32"
@@ -96,10 +99,11 @@ CC = clang
 
 CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11
-CFLAGS += -fno-stack-protector 
+CFLAGS += -fno-stack-protector
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc++ -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
+CXXFLAGS += $CXXFLAGS
 CXXFLAGS += -D$ARCH_MACRO
 
 LD = $LD

@@ -1,0 +1,1 @@
+ASM += bootstrap/x86_64/bootstrap.s
