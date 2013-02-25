@@ -71,19 +71,23 @@ case $TARGET_ARCH in
   "i386")
     ASFLAGS="$ASFLAGS --32"
     ARCH_MACRO="MIKRO32"
+    ARCH_GENERIC="x86"
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
     ARCH_MACRO="MIKRO64"
+    ARCH_GENERIC="x86"
     ;;
   "armv7")
     ARCH_MACRO="MIKRO32"
+    ARCH_GENERIC="arm"
     ;;
 esac
 
 cat <<EOF > Makefile.rules
 
 ARCH = $TARGET_ARCH
+ARCH_GENERIC = $ARCH_GENERIC
 HOST = $HOST_SYSTEM
 
 # Compilers
