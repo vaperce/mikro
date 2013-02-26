@@ -32,6 +32,22 @@ class Less
 template<typename A>
 class RbTree
 {
+  protected:
+    class Node
+    {
+      public:
+        Node(A &item, Node *father)
+          : _item(item), _left(0), _right(0), _father(father)
+        { }
+
+        A _item;
+        Node *_father;
+        Node *_left;
+        Node *_right;
+
+        bool color;
+    };
+
   public:
     bool empty() const
     {
@@ -47,7 +63,7 @@ class RbTree
     {
       public:
         Iterator()
-          : _cur_it(NULL)
+          : _cur_it(0)
         { }
 
         A &operator *()
@@ -95,7 +111,7 @@ class RbTree
           : _cur_it(cur_it)
         { }
 
-      friend RbTree<A, Compare>;
+      friend class RbTree;
     };
 
     Iterator begin()
@@ -141,37 +157,22 @@ class RbTree
         if (father)
         {
           if (father->_left == cur)
-            father->_left = NULL;
+            father->_left = 0;
           else
-            father->_right = NULL;
+            father->_right = 0;
         }
 
         delete cur;
         cur = father;
       }
 
-      _root = NULL;
+      _root = 0;
       _size = 0;
     }
 
   protected:
-    class Node
-    {
-      public:
-        Node(A &item, Node *father)
-          : _item(item), _left(NULL), _right(NULL), _father(father)
-        { }
-
-        A _item;
-        Node *_father;
-        Node *_left;
-        Node *_right;
-
-        bool color;
-    };
-
     RbTree()
-      : _root(NULL), _size(0)
+      : _root(0), _size(0)
     { }
 
     Node *_root;
@@ -230,11 +231,11 @@ class RbTree
     bool copy_internal(const RbTree<A> &rbtree)
     {
       if (!rbtree._root)
-        return;
+        return true;
 
       List<bool> nodeStack;
       nodeStack.push_front(false);
-      _root = new Node(rbtree._root->_item, NULL);
+      _root = new Node(rbtree._root->_item, 0);
       if (!_root)
       {
         clear();
@@ -365,7 +366,7 @@ restart:
       if (n && n->_father)
         return n->_father->_father;
 
-      return NULL;
+      return 0;
     }
 
     Node *uncle(Node *n)
@@ -380,7 +381,7 @@ restart:
         return gf->_left;
       }
 
-      return NULL;
+      return 0;
     }
 
     void rotate_right(Node *n)
@@ -390,7 +391,7 @@ restart:
       n->_father = nit->_father;
       if (nit->_father)
       {
-        if (nit->_father->_left == _nit)
+        if (nit->_father->_left == nit)
           nit->_father->_left = n;
         else
           nit->_father->_right = n;
@@ -414,7 +415,7 @@ restart:
       n->_father = nit->_father;
       if (nit->_father)
       {
-        if (nit->_father->_left == _nit)
+        if (nit->_father->_left == nit)
           nit->_father->_left = n;
         else
           nit->_father->_right = n;

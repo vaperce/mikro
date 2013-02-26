@@ -16,9 +16,22 @@
 template<typename A>
 class List
 {
+  private:
+    class ListItem
+    {
+      public:
+        ListItem(A &item)
+          : _item(item), _next(0), _prev(0)
+        { }
+
+        A _item;
+        ListItem *_next;
+        ListItem *_prev;
+    };
+
   public:
     List()
-      : _tail(NULL), _head(NULL), _size(0)
+      : _tail(0), _head(0), _size(0)
     { }
 
     ~List()
@@ -28,12 +41,12 @@ class List
 
     bool copy(const List<A> &list)
     {
-      clear()
+      clear();
       ListItem *lit = list._head;
 
       while (lit)
       {
-        if (!push_back(lit._item))
+        if (!push_back(lit->_item))
         {
           clear();
           return false;
@@ -96,8 +109,8 @@ class List
       if (_head == _tail)
       {
         delete _head;
-        _head = NULL;
-        _tail = NULL;
+        _head = 0;
+        _tail = 0;
       }
       else
       {
@@ -141,8 +154,8 @@ class List
       if (_head == _tail)
       {
         delete _head;
-        _head = NULL;
-        _tail = NULL;
+        _head = 0;
+        _tail = 0;
       }
       else
       {
@@ -160,7 +173,7 @@ class List
     {
       public:
         Iterator()
-          : _cur_it(NULL)
+          : _cur_it(0)
         { }
 
         A &operator *()
@@ -182,14 +195,13 @@ class List
 
 
       private:
-        ListItem *_cur_it;
+        List::ListItem *_cur_it;
 
-        Iterator(ListItem *cur_it)
+        Iterator(List::ListItem *cur_it)
           : _cur_it(cur_it)
         { }
 
-
-      friend List<A>;
+      friend class List;
     };
 
     Iterator begin()
@@ -232,8 +244,8 @@ class List
       {
         if (it._cur_it == _head && it._cur_it == _head)
         {
-          _head = NULL;
-          _tail = NULL;
+          _head = 0;
+          _tail = 0;
         }
         else if (it._cur_it == _head)
           _head = _head->prev;
@@ -246,7 +258,7 @@ class List
         }
 
         delete it._cur_it;
-        it._cur_it = NULL;
+        it._cur_it = 0;
 
         _size--;
       }
@@ -266,23 +278,11 @@ class List
       }
 
       _size = 0;
-      _head = NULL:
-      _tail = NULL;
+      _head = 0;
+      _tail = 0;
     }
 
   private:
-    class ListItem
-    {
-      public:
-        ListItem(A &item)
-          : _item(item), _next(NULL), _prev(NULL)
-        { }
-
-        A _item;
-        ListItem *_next;
-        ListItem *_prev;
-    };
-
     ListItem *_head;
     ListItem *_tail;
 
@@ -291,12 +291,14 @@ class List
 
     List &operator =(const List<A> &list)
     {
-      return *this;
+      return list;
     }
 
 
     List(const List<A> &list)
-    { }
+    {
+      list;
+    }
 };
 
 #endif /* !LIST_HH */

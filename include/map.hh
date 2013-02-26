@@ -9,11 +9,9 @@
 
 #include <pair.hh>
 #include <rbtree.hh>
-#
+
 // FIXME: some STL functions are missing, I guess I'm lazy.
 // TODO: add some documentation
-
-include <rbtree.hh>
 
 template<typename A, typename B, typename Compare = Less<A> >
 class Map
@@ -21,40 +19,41 @@ class Map
 {
   public:
     Map()
-      : RbTree()
+      : RbTree<Pair<A, B> >()
     { }
 
     ~Map()
     {
-      clear();
+      RbTree<Pair<A, B> >::clear();
     }
 
     bool copy(const Map<A, B, Compare> &map)
     {
-      clear();
+      RbTree<Pair<A, B> >::clear();
       return copy_internal(map);
     }
 
     B &operator [](const A &key)
     {
-      Node *nit = find_internal(item);
+      typename RbTree<Pair<A, B> >::Node *nit = find_internal(key);
       Assert::True(!nit);
       return nit->_item;
     }
 
-    Pair<Iterator, bool> insert(const A &new_item)
+    Pair<typename RbTree<Pair<A, B> >::Iterator, bool>
+      insert(const Pair<A, B> &new_item)
     {
-      Node *nit = NULL;
+      typename RbTree<Pair<A, B> >::Node *nit = 0;
 
       if (insert_internal(new_item, &nit))
-        return make_pair(Iterator(nit), false);
+        return make_pair(typename RbTree<Pair<A, B> >::Iterator(nit), false);
       else
-        return make_pair(Iterator(nit), true);
+        return make_pair(typename RbTree<Pair<A, B> >::Iterator(nit), true);
     }
 
-    Iterator find(const A &key) const
+    typename RbTree<Pair<A, B> >::Iterator find(const A &key) const
     {
-      return Iterator(find_internal(item));
+      return typename RbTree<Pair<A, B> >::Iterator(find_internal(key));
     }
 
   private:
@@ -70,29 +69,30 @@ class Map
       return !inf(a, b) && !inf(b, a);
     }
 
-    bool insert_internal(const A &key, Node **n)
+    bool insert_internal(const Pair<A, B> &item,
+        typename RbTree<Pair<A, B> >::Node **n)
     {
-      Node *nit = _root;
+      typename RbTree<Pair<A, B> >::Node *nit = RbTree<Pair<A, B> >::_root;
 
-      if (_root)
+      if (RbTree<Pair<A, B> >::_root)
       {
         while (true)
         {
-          if (eq(key, nit->_item))
+          if (eq(item.first, nit->_item))
           {
             *n = nit;
             return false;
           }
 
-          if (inf(key, nit->_item))
+          if (inf(item.first, nit->_item))
           {
             if (!nit->_left)
             {
-              nit->_left = new Node(item, n);
+              nit->_left = new typename RbTree<Pair<A, B> >::Node(item, n);
               nit = nit->_left;
               if (!nit)
               {
-                *n = NULL;
+                *n = 0;
                 return false;
               }
               break;
@@ -104,11 +104,11 @@ class Map
           {
             if (!nit->_right)
             {
-              nit->_right = new Node(item, n);
+              nit->_right = new typename RbTree<Pair<A, B> >::Node(item, n);
               nit = nit->_right;
               if (!nit)
               {
-                *n = NULL;
+                *n = 0;
                 return false;
               }
               break;
@@ -120,25 +120,25 @@ class Map
       }
       else
       {
-        nit = new Node(item, n);
+        nit = new typename RbTree<Pair<A, B> >::Node(item, n);
         if (!nit)
         {
-          *n = NULL;
+          *n = 0;
           return false;
         }
-        _root = nit;
+        RbTree<Pair<A, B> >::_root = nit;
       }
 
       insert_balance(nit);
-      _size++;
+      RbTree<Pair<A, B> >::_size++;
       *n = nit;
 
       return true;
     }
 
-    Node *find_internal(const A &key)
+    typename RbTree<Pair<A, B> >::Node *find_internal(const A &key)
     {
-      Node *nit = _root;
+      typename RbTree<Pair<A, B> >::Node *nit = RbTree<Pair<A, B> >::_root;
 
       while (nit)
       {
@@ -151,16 +151,18 @@ class Map
           nit = nit->_right;
       }
 
-      return NULL;
+      return 0;
     }
 
-    Map &operator =(const Set<A, B, Compare> &set)
+    Map &operator =(const Map<A, B, Compare> &map)
     {
-      return *this;
+      return *map;
     }
 
-    Map (const Set<A, B, Compare> &set)
-    { }
+    Map (const Map<A, B, Compare> &map)
+    {
+      map;
+    }
 };
 
 #endif /* !MAP_HH */

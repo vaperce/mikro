@@ -18,33 +18,33 @@ class Set
 {
   public:
     Set()
-      : RbTree()
+      : RbTree<A>::RbTree()
     { }
 
     ~Set()
     {
-      clear();
+      RbTree<A>::clear();
     }
 
     bool copy(const Set<A, Compare> &set)
     {
-      clear();
+      RbTree<A>::clear();
       return copy_internal(set);
     }
 
-    Pair<Iterator, bool> insert(const A &new_item)
+    Pair<typename RbTree<A>::Iterator, bool> insert(const A &new_item)
     {
-      Node *nit = NULL;
+      typename RbTree<A>::Node *nit = 0;
 
       if (insert_internal(new_item, &nit))
-        return make_pair(Iterator(nit), false);
+        return make_pair(typename RbTree<A>::Iterator(nit), false);
       else
-        return make_pair(Iterator(nit), true);
+        return make_pair(typename RbTree<A>::Iterator(nit), true);
     }
 
-    Iterator find(const A &item) const
+    typename RbTree<A>::Iterator find(const A &item) const
     {
-      return Iterator(find_internal(item));
+      return typename RbTree<A>::Iterator(find_internal(item));
     }
 
   private:
@@ -60,11 +60,11 @@ class Set
       return !inf(a, b) && !inf(b, a);
     }
 
-    bool insert_internal(const A &item, Node **n)
+    bool insert_internal(const A &item, typename RbTree<A>::Node **n)
     {
-      Node *nit = _root;
+      typename RbTree<A>::Node *nit = RbTree<A>::_root;
 
-      if (_root)
+      if (RbTree<A>::_root)
       {
         while (true)
         {
@@ -78,11 +78,11 @@ class Set
           {
             if (!nit->_left)
             {
-              nit->_left = new Node(item, n);
+              nit->_left = new typename RbTree<A>::Node(item, n);
               nit = nit->_left;
               if (!nit)
               {
-                *n = NULL;
+                *n = 0;
                 return false;
               }
               break;
@@ -94,11 +94,11 @@ class Set
           {
             if (!nit->_right)
             {
-              nit->_right = new Node(item, n);
+              nit->_right = new typename RbTree<A>::Node(item, n);
               nit = nit->_right;
               if (!nit)
               {
-                *n = NULL;
+                *n = 0;
                 return false;
               }
               break;
@@ -110,25 +110,25 @@ class Set
       }
       else
       {
-        nit = new Node(item, n);
+        nit = new typename RbTree<A>::Node(item, n);
         if (!nit)
         {
-          *n = NULL;
+          *n = 0;
           return false;
         }
-        _root = nit;
+        RbTree<A>::_root = nit;
       }
 
       insert_balance(nit);
-      _size++;
+      RbTree<A>::_size++;
       *n = nit;
 
       return true;
     }
 
-    Node *find_internal(const A &item)
+    typename RbTree<A>::Node *find_internal(const A &item)
     {
-      Node *nit = _root;
+      typename RbTree<A>::Node *nit = RbTree<A>::_root;
 
       while (nit)
       {
@@ -141,16 +141,18 @@ class Set
           nit = nit->_right;
       }
 
-      return NULL;
+      return 0;
     }
 
 
     Set (const Set<A, Compare> &set)
-    { }
+    {
+      set;
+    }
 
     Set &operator =(const Set<A, Compare> &set)
     {
-      return *this;
+      return set;
     }
 };
 
