@@ -79,7 +79,7 @@ DisplayManager& DisplayManager::operator<<(int val)
 
 DisplayManager& DisplayManager::operator<<(unsigned int val)
 {
-  *this << (size_t)val;
+  *this << (unsigned long)val;
   return *this;
 }
 
