@@ -53,7 +53,6 @@ typedef unsigned int size_t;
 
 #endif /* MIKRO64 */
 
-
 typedef u16 uint16_t;
 typedef i16 int16_t;
 
