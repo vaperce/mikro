@@ -1,10 +1,15 @@
+/*
+ * File: main.cc 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: First C++ code executed
+ *
+ */
+
 #include <multiboot.h>
 #include <multiboot_info.hh>
-
 #include <display_manager.hh>
-#include <gdt_manager.hh>
-
-GDTManager gdtm;
+#include <memory_manager.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -15,7 +20,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   }
   else
   {
-    gdtm.initDefaultGDT();
+    mem::manager->init();
 
     dsp::kout << "mikro is booting...\n\n";
     dumpMultibootInfo(info);

@@ -6,7 +6,7 @@
  *
  */
 
-#include "gdt_manager.hh"
+#include <x86/gdt_manager.hh>
 
 void GDTManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity)
 {
