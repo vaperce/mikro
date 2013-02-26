@@ -7,12 +7,12 @@
  */
 
 #include <display_manager.hh>
-#include <display_writer_generic.hh>
-
-extern DisplayWriterGeneric* dwriter_generic;
+#include <display_writer.hh>
 
 namespace dsp
 {
+
+extern DisplayWriter* dwriter;
 
 DisplayManager kout;
 StreamBaseHelper hex(16);
@@ -27,14 +27,14 @@ DisplayManager& DisplayManager::operator<<(const char *s)
 {
   unsigned int i = 0;
   for ( ; s[i]; i++)
-    dwriter_generic->writeChar(s[i]);
+    dwriter->writeChar(s[i]);
 
   return *this;
 }
 
 DisplayManager& DisplayManager::operator<<(char c)
 {
-  dwriter_generic->writeChar(c);
+  dwriter->writeChar(c);
   return *this;
 }
 
@@ -72,7 +72,7 @@ DisplayManager& DisplayManager::operator<<(size_t val)
 DisplayManager& DisplayManager::operator<<(int val)
 {
   if (val < 0)
-    dwriter_generic->writeChar('-');
+    dwriter->writeChar('-');
   *this << (size_t)val;
   return *this;
 }

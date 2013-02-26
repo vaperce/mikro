@@ -1,3 +1,3 @@
-SRC += display/x86/display_writer.cc \
+SRC += display/x86/display_writer_i.cc \
 			 memory/x86/gdt_manager.cc \
 			 memory/x86/memory_manager_i.cc

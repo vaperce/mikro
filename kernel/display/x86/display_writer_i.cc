@@ -1,5 +1,5 @@
 /*
- * File: display_writer.cc
+ * File: display_writer_i.cc
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that displays objects on screen
@@ -8,14 +8,16 @@
 
 #include <x86/io.hh>
 
-#include <x86/display_writer.hh>
+#include <x86/display_writer_i.hh>
 
-/* Global Object */
+namespace dsp
+{
+
 DisplayWriterX86 dwriter_x86;
-DisplayWriterGeneric* dwriter_generic = &dwriter_x86;
+DisplayWriter* dwriter = &dwriter_x86;
 
 DisplayWriterX86::DisplayWriterX86()
-  : DisplayWriterGeneric(),
+  : DisplayWriter(),
     _video_mem ((char*)0xb8000),
     _cursor_c (0),
     _cursor_l (0),
@@ -102,3 +104,4 @@ void DisplayWriterX86::writeChar(char c)
   _moveCursor();
 }
 
+}

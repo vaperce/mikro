@@ -14,7 +14,7 @@ FLOPPY = mikro-bootloader-$(ARCH)-floppy.img
 VDISK = mikro-$(ARCH)-hdd.img
 MNT_POINT = vdisk
 
-SUBDIRS	= ./kernel/ ./bootloader/
+SUBDIRS	= ./bootloader/ ./kernel/
 
 .PHONY: kernel bootloader vdisk
 
