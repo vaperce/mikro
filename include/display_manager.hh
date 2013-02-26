@@ -32,7 +32,7 @@ namespace dsp
       DisplayManager& operator<<(char c);
       DisplayManager& operator<<(int num);
       DisplayManager& operator<<(unsigned int num);
-      DisplayManager& operator<<(size_t num);
+      DisplayManager& operator<<(unsigned long num);
       DisplayManager& operator<<(void* ptr);
       DisplayManager& operator<<(StreamBaseHelper& sbh);
 

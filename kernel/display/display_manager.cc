@@ -50,7 +50,7 @@ DisplayManager& DisplayManager::operator<<(void* ptr)
   return *this;
 }
 
-DisplayManager& DisplayManager::operator<<(size_t val)
+DisplayManager& DisplayManager::operator<<(unsigned long val)
 {
   char buff[64];
   int i = 62;
