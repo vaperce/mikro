@@ -27,6 +27,8 @@ typedef unsigned long le64;
 typedef unsigned long be64;
 typedef long i64;
 
+typedef unsigned long size_t;
+
 #else /* MIKRO64 */
 
 typedef unsigned char u8;
@@ -47,9 +49,10 @@ typedef unsigned long long le64;
 typedef unsigned long long be64;
 typedef long long i64;
 
+typedef unsigned int size_t;
+
 #endif /* MIKRO64 */
 
-typedef unsigned int size_t;
 
 typedef u16 uint16_t;
 typedef i16 int16_t;
