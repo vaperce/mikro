@@ -1,1 +1,3 @@
-SRC = main.cc multiboot.cc multiboot_info.cc
+SRC = main.cc multiboot.cc multiboot_info.cc \
+			display/display_manager.cc display/display_writer_generic.cc \
+			cpp_support/__cxa_pure_virtual.cc

@@ -1,1 +1,1 @@
-SRC += display/x86/console.cc memory/x86/gdt_manager.cc
+SRC += display/x86/display_writer.cc memory/x86/gdt_manager.cc

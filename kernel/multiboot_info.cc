@@ -6,7 +6,7 @@
  *
  */
 
-#include <console.hh>
+#include <display_manager.hh>
 #include <multiboot.h>
 #include <types.hh>
 
@@ -14,18 +14,18 @@
 
 void dumpMultibootInfo(struct multiboot_info* info)
 {
-  mko::kout << "Multiboot info :\n\n";
+  dsp::kout << "Multiboot info :\n\n";
 
   if ((info->flags & MULTIBOOT_INFO_MEMORY) > 0)
   {
-    mko::kout << mko::hex << "Memory info :\n"
+    dsp::kout << dsp::hex << "Memory info :\n"
       << "Lower memory available: " << info->mem_lower
       << "\nUpper memory available: " << info->mem_upper
-      << "\n\n" << mko::dec;
+      << "\n\n" << dsp::dec;
   }
   if ((info->flags & MULTIBOOT_INFO_MEM_MAP) > 0)
   {
-    mko::kout << "Memory Map :\n";
+    dsp::kout << "Memory Map :\n";
 
     u32 entries = info->mmap_length / sizeof (struct multiboot_mmap_entry);
     char* mmapc = (char*)info->mmap_addr;
@@ -33,16 +33,16 @@ void dumpMultibootInfo(struct multiboot_info* info)
 
     for (u32 i = 0; i < entries; i++)
     {
-      mko::kout << mko::hex <<  i << " : " << (u32)mmap->addr << " -- "
+      dsp::kout << dsp::hex <<  i << " : " << (u32)mmap->addr << " -- "
                 << (u32)mmap->len << " -- ";
       if (mmap->type == MULTIBOOT_MEMORY_AVAILABLE)
-        mko::kout << "Free\n";
+        dsp::kout << "Free\n";
       else
-        mko::kout << "Reserved\n";
+        dsp::kout << "Reserved\n";
       mmapc += mmap->size + 4; // Add the size of the size field
       mmap = (struct multiboot_mmap_entry*)mmapc;
     }
-    mko::kout << mko::dec;
+    dsp::kout << dsp::dec;
 
   }
 }
