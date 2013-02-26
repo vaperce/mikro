@@ -118,14 +118,7 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   void* ep = moveKernelCode((char*)KERNEL_IMG_LOAD_ADDR);
 
-  __asm__ __volatile__ ("movl %0, %%eax\n\t"
-                        "movl %1, %%ebx\n\t"
-                        "movl %2, %%ecx\n\t"
-                        "jmp *%%ecx"
-                        :
-                        : "g" (MULTIBOOT_BOOTLOADER_MAGIC),
-                          "g" (&info), "g" (ep)
-                        : "%eax", "%ebx");
+  JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, &info, ep);
 
   /* Should never be reached */
   abort("Fail to jump to the kernel code");

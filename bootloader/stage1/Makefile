@@ -2,7 +2,7 @@
 
 include ../../Makefile.rules
 
-SUBDIRS = ./$(ARCH)/
+-include Makefile.$(ARCH)
 
 include ../../Makefile.subdirs
 

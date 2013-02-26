@@ -1,23 +1,28 @@
+/*
+ * File: main.cc 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: First C++ code executed
+ *
+ */
+
 #include <multiboot.h>
 #include <multiboot_info.hh>
-
-#include <console.hh>
-#include <gdt_manager.hh>
-
-GDTManager gdtm;
+#include <display_manager.hh>
+#include <memory_manager.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
     /* Something went wrong during boot, abort */
-    mko::kout << "Fatal error during boot, abort ...";
+    dsp::kout << "Fatal error during boot, abort ...";
   }
   else
   {
-    gdtm.initDefaultGDT();
+    mem::manager->init();
 
-    mko::kout << "mikro is booting...\n\n";
+    dsp::kout << "mikro is booting...\n\n";
     dumpMultibootInfo(info);
   }
 
