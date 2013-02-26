@@ -6,7 +6,8 @@
  *
  */
 
-#include <io.hh>
+#include <x86/io.hh>
+
 #include <x86/display_writer.hh>
 
 /* Global Object */
