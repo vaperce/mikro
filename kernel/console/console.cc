@@ -55,7 +55,7 @@ KOutputStream& KOutputStream::operator<<(void* ptr)
   return *this;
 }
 
-KOutputStream& KOutputStream::operator<<(size_t val)
+KOutputStream& KOutputStream::operator<<(unsigned long val)
 {
   char buff[64];
   int i = 62;

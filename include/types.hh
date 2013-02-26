@@ -49,7 +49,7 @@ typedef long long i64;
 
 #endif /* MIKRO64 */
 
-typedef unsigned long size_t;
+typedef unsigned int size_t;
 
 typedef u16 uint16_t;
 typedef i16 int16_t;
