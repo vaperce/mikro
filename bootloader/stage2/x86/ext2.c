@@ -82,7 +82,7 @@ static u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb,
   if (current_id + count > EXT2_TRIPLE_INDIR)
     abort("Incorrect block id");
 
-  memcpy(buff, (void*)file->i_block, 15);
+  memcpy(buff, (void*)file->i_block, 15 * sizeof (u32));
   current_id += count;
   ext2ReadBlkFromDisk(buff[current_id], blk_size, (char*)buff, lba);
 
@@ -95,7 +95,6 @@ static u32 findBlockID(const struct Ext2Inode* file, u32 blk_nb,
     --count;
   }
 
-  lba = 0;
   return buff[blk_nb];
 }
 
@@ -118,6 +117,9 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
   for (u32 i = 0; i < blocks; i++)
   {
     u32 blk_current = findBlockID(dir, i, blk_size, lba);
+    if (blk_current == 0)
+      break;
+
     ext2ReadBlkFromDisk(blk_current, blk_size, blk_buff, lba);
     current = blk_buff;
 
@@ -151,6 +153,8 @@ void ext2ReadFileContent(const struct Ext2Super* spb,
   for (u32 i = 0; i < blocks; i++)
   {
     u32 blk_current = findBlockID(file, i, blk_size, lba);
+    if (blk_current == 0)
+      break;
     ext2ReadBlkFromDisk(blk_current, blk_size, buff, lba);
     buff += blk_size;
   }
