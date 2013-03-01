@@ -10,6 +10,7 @@
 # define IRQ_MANAGER_I_HH_
 
 # include <irq_manager.hh>
+# include <i386/pic_manager.hh>
 
 # define LIDT(Value)                       \
   __asm__ __volatile__ ("lidt %0" : : "m"(Value) )
@@ -50,6 +51,8 @@ namespace irq
     public:
       virtual void init();
       virtual bool setHandler(u32 num, irq_handler h);
+
+      PicManager pic_manager;
 
     private:
       void _fillIdt(u32 idx, size_t function_addr);

@@ -1,2 +1,4 @@
-SRC += irq/i386/irq_manager_i.cc
-ASM += bootstrap/i386/bootstrap.s 
+SRC += irq/i386/irq_manager_i.cc \
+			 irq/i386/pic_manager.cc
+ASM += bootstrap/i386/bootstrap.s \
+			 irq/i386/irq_asm_handler.s
