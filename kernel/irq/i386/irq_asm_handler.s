@@ -7,44 +7,35 @@
  */
 
 .macro dump_regs
+  pushal
   push %gs
   push %fs
   push %es
   push %ds
-  push %ebp
-  push %edi
-  push %esi
-  push %edx
-  push %ecx
-  push %ebx
-  push %eax
 .endm
 
 .macro restore_regs
-  pop %eax
-  pop %ebx
-  pop %ecx
-  pop %edx
-  pop %esi
-  pop %edi
-  pop %ebp
   pop %ds
   pop %es
   pop %fs
   pop %gs
+  popal
 .endm
+
+asm_common_stub:
+  dump_regs
+  push %esp
+  call idtDispatcher
+  add $4, %esp
+  restore_regs
+  add $8, %esp
+  iret
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr)  \
 .globl Name;                               \
 Name:;                                     \
   Instr;                                   \
-  dump_regs;                               \
   push $Num;                               \
-  push %esp;                               \
-  call idtDispatcher;                      \
-  add $8, %esp;                            \
-  restore_regs;                            \
-  add $4, %esp;                            \
-  iret
+  jmp asm_common_stub
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
