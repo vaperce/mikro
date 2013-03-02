@@ -17,9 +17,13 @@ void GDTManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granulari
   _gdt[index].base_addr_16_23 = (base >> 16) & 0xFF;
   _gdt[index].base_addr_24_31 = (base >> 24) & 0xFF;
   _gdt[index].seg_limit_0_15 = (limit & 0xFFFF);
-  _gdt[index].granularity = (limit >> 16) & 0x0F;
-  _gdt[index].granularity |= granularity & 0xF0;
+  _gdt[index].seg_limit_16_19 = (limit >> 16);
+  _gdt[index].granularity = granularity;
+  _gdt[index].op_size = 1;
   _gdt[index].access = access;
+  _gdt[index].present = 1;
+  _gdt[index].avl = 0;
+  _gdt[index].l = 0;
 }
 
 void GDTManager::applyGDT()
@@ -46,7 +50,7 @@ void GDTManager::applyGDT()
 void GDTManager::initDefaultGDT()
 {
   setGate(0, 0, 0, 0, 0);
-  setGate(1, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0xcf);
-  setGate(2, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0xcf);
+  setGate(1, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
+  setGate(2, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
   applyGDT();
 }

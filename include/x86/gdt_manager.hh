@@ -42,12 +42,10 @@
 # define GDT_NOT_SYSTEM 0x10
 
 # define GDT_CODE_ACCESS (GDT_TYPE_CODE | \
-                          GDT_PRESENT | \
                           GDT_DPL_0 | \
                           GDT_NOT_SYSTEM)
 # define GDT_DATA_ACCESS (GDT_TYPE_DATA_WRITE | \
                           GDT_DPL_0 | \
-                          GDT_PRESENT | \
                           GDT_NOT_SYSTEM)
 
 # define GDT_SIZE 3
@@ -72,8 +70,13 @@ class GDTManager
       u16 seg_limit_0_15;
       u16 base_addr_0_15;
       u8 base_addr_16_23;
-      u8 access;
-      u8 granularity;
+      u8 access:7;
+      u8 present:1;
+      u8 seg_limit_16_19:4;
+      u8 avl:1;
+      u8 l:1;
+      u8 granularity:1;
+      u8 op_size:1;
       u8 base_addr_24_31;
     } __attribute__((packed));
 
