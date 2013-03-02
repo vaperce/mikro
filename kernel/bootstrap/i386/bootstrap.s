@@ -1,11 +1,11 @@
 .global k_entry
 
-# we suppose that kernel has a maximum size of 256 KB
+/* we suppose that kernel has a maximum size of 256 KB */
 k_entry:
-# multiboot info: ebx, magic: eax
+/* multiboot info: ebx, magic: eax */
   mov %eax, %ecx
 
-# init page directory
+/* init page directory */
   mov $0x0, %eax
   mov $0x40004, %edi
 
@@ -19,7 +19,7 @@ k_entry:
   movl $0x40C00, %eax
   movl $0x41007, (%eax)
 
-# init page table
+/* init page table */
   mov $0x7, %eax
   mov $0x41000, %edi
 
@@ -29,7 +29,7 @@ k_entry:
   cmp $0x42000, %edi
   jne 2b
 
-# enable paging
+/* enable paging */
   movl $0x40000, %eax
   movl %eax, %cr3
   mov %cr0, %eax
@@ -39,7 +39,7 @@ k_entry:
   jmp %eax
 upper:
 
-# set the new stack
+/* set the new stack */
   mov $0xC0044FFF, %esp
   push %ebx
   push %ecx
