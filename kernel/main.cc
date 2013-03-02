@@ -12,6 +12,7 @@
 #include <memory_manager.hh>
 #include <irq_manager.hh>
 #include <panic.hh>
+#include <smp_manager.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
