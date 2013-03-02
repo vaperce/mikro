@@ -1,3 +1,5 @@
+#include <x86/paging_macro.hh>
+
 .global k_entry
 
 /* we suppose that kernel has a maximum size of 256 KB */
@@ -7,30 +9,30 @@ k_entry:
 
 /* init page directory */
   mov $0x0, %eax
-  mov $0x40004, %edi
+  mov $(KERNEL_PDT_PADDR + 0x4), %edi
 
 1:
   stosl
-  cmp $0x41000, %edi
+  cmp $(KERNEL_PDT_PADDR + 0x1000), %edi
   jne 1b
 
-  movl $0x40000, %eax
-  movl $0x41007, (%eax)
-  movl $0x40C00, %eax
-  movl $0x41007, (%eax)
+  movl $KERNEL_PDT_PADDR, %eax
+  movl $(KERNEL_PT_PADDR | 0x7), (%eax)
+  movl $(KERNEL_PDT_PADDR + (KERNEL_AS_OFFSET >> 20)), %eax
+  movl $(KERNEL_PT_PADDR | 0x7), (%eax)
 
 /* init page table */
   mov $0x7, %eax
-  mov $0x41000, %edi
+  mov $KERNEL_PT_PADDR, %edi
 
 2:
   stosl
   add $0x1000, %eax
-  cmp $0x42000, %edi
+  cmp $(KERNEL_PT_PADDR + 0x1000), %edi
   jne 2b
 
 /* enable paging */
-  movl $0x40000, %eax
+  movl $KERNEL_PDT_PADDR, %eax
   movl %eax, %cr3
   mov %cr0, %eax
   orl $0x80000000, %eax
@@ -40,7 +42,7 @@ k_entry:
 upper:
 
 /* set the new stack */
-  mov $0xC0044FFF, %esp
+  mov $KERNEL_STACK_VADDR, %esp
   push %ebx
   push %ecx
 
