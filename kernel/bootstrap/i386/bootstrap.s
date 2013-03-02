@@ -36,7 +36,7 @@ k_entry:
   orl $0x80000000, %eax
   movl %eax, %cr0
   mov $upper, %eax
-  jmp %eax
+  jmp *%eax
 upper:
 
 /* set the new stack */
