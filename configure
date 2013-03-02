@@ -118,6 +118,7 @@ OBJCOPY = $OBJCOPY
 MAKE = make
 
 QEMU = qemu-system-$TARGET_ARCH
+BOCHS= bochs
 RM = rm -f
 
 MKDIR	= mkdir

@@ -13,6 +13,7 @@ STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
 FLOPPY = mikro-bootloader-$(ARCH)-floppy.img
 VDISK = mikro-$(ARCH)-hdd.img
 MNT_POINT = vdisk
+EMUL?=qemu
 
 SUBDIRS	= ./bootloader/ ./kernel/
 
@@ -28,14 +29,33 @@ bootloader:
 	$(MAKE) -C ./bootloader/ BUILD_PATH=../$(BUILD_PATH)./bootloader/ \
 											 		 INCLUDE_PATH=../$(INCLUDE_PATH)
 
-boot: all vdisk
+boot: all vdisk $(EMUL)
+
+boot-kernel: kernel $(EMUL)-kernel
+
+boot-bootloader: $(BUILD_PATH)$(FLOPPY) $(EMUL)-bootloader
+
+## Emulators managment
+
+qemu:
 	$(QEMU) -monitor stdio -hda $(BUILD_PATH)$(VDISK)
 
-boot-kernel: kernel
+qemu-kernel:
 	$(QEMU) -monitor stdio -kernel $(KERNEL_IMG)
 
-boot-bootloader: $(BUILD_PATH)$(FLOPPY)
-	$(QEMU) -monitor stdio -fda $<
+qemu-bootloader:
+	$(QEMU) -monitor stdio -fda $(BUILD_PATH)$(FLOPPY)
+
+bochs:
+	echo 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'
+
+bochs-kernel:
+	echo "Not implemented"
+
+bochs-bootloader:
+	echo 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
+
+## Files managment
 
 $(BUILD_PATH)$(FLOPPY): bootloader
 	cat $(STAGE1_BIN) $(STAGE2_BIN) /dev/zero | dd of=$@ bs=512 count=2880
