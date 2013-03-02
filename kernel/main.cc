@@ -23,7 +23,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     mem::manager->init();
 
     dsp::kout << "mikro is booting...\n\n";
-    dumpMultibootInfo(info);
+    info = 0;
+    //dumpMultibootInfo(info);
   }
 
   while (1)

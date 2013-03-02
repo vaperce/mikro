@@ -4,6 +4,9 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) -o $@ $^ 
+ifdef POST_PROCESS
+	$(POST_PROCESS) $@
+endif
 
 $(BUILD_PATH)%.o: %.cc 
 	@$(MKDIR) -p $(@D) 

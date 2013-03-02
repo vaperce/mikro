@@ -1,12 +1,48 @@
-.set STACK_SIZE, 0x4000 # Size of the stack is 16k
-.lcomm stack, STACK_SIZE
+.global k_entry
 
-.globl k_entry
-
+# we suppose that kernel has a maximum size of 256 KB
 k_entry:
-  mov $(stack + STACK_SIZE), %esp
-	push %ebx	# multiboot info
-	push %eax	# magic
+# multiboot info: ebx, magic: eax
+  mov %eax, %ecx
+
+# init page directory
+  mov $0x0, %eax
+  mov $0x40004, %edi
+
+1:
+  stosl
+  cmp $0x41000, %edi
+  jne 1b
+
+  movl $0x40000, %eax
+  movl $0x41007, (%eax)
+  movl $0x40C00, %eax
+  movl $0x41007, (%eax)
+
+# init page table
+  mov $0x7, %eax
+  mov $0x41000, %edi
+
+2:
+  stosl
+  add $0x1000, %eax
+  cmp $0x42000, %edi
+  jne 2b
+
+# enable paging
+  movl $0x40000, %eax
+  movl %eax, %cr3
+  mov %cr0, %eax
+  orl $0x80000000, %eax
+  movl %eax, %cr0
+  mov $upper, %eax
+  jmp %eax
+upper:
+
+# set the new stack
+  mov $0xC0044FFF, %esp
+  push %ebx
+  push %ecx
 
   mov  $start_ctors, %ebx             # call the constructors
   jmp  2f
@@ -32,4 +68,4 @@ k_entry:
 end:
   hlt
   jmp end
-  
+

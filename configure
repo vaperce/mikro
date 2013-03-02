@@ -64,6 +64,7 @@ fi
 
 AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
 LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
+OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
 ASFLAGS=""
 LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
 
@@ -111,6 +112,7 @@ LD = $LD
 LDFLAGS	= $LDFLAGS
 AS = $AS
 ASFLAGS = $ASFLAGS
+OBJCOPY = $OBJCOPY
 
 MAKE = make
 

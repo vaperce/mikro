@@ -1,2 +1,4 @@
 SRC += irq/i386/irq_manager_i.cc
 ASM += bootstrap/i386/bootstrap.s 
+
+POST_PROCESS = $(OBJCOPY) --adjust-vma -0xC0000000

@@ -4,7 +4,7 @@ ENTRY(k_entry)
 
 SECTIONS
 {
-	. = 0x100000 + SIZEOF_HEADERS;
+	. = 0xC0010000 + SIZEOF_HEADERS;
 
 	.text ALIGN (0x1000):
 	{
