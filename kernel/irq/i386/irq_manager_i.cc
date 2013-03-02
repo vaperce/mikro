@@ -6,9 +6,27 @@
  *
  */
 
+#include <display_manager.hh>
 #include <x86/gdt_manager.hh>
 
 #include <i386/irq_manager_i.hh>
+
+static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
+
+#define IRQ_ASM_HANDLER(Name, Num, Instr) \
+extern "C" void Name (void);
+#include "irq_asm_handler.def"
+#undef IRQ_ASM_HANDLER
+
+extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
+{
+  if (_handler_table[dump->int_num])
+    _handler_table[dump->int_num](dump);
+  else
+  {
+    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
+  }
+}
 
 namespace irq
 {
@@ -16,19 +34,22 @@ namespace irq
 IRQManagerI386 mananger_x86;
 IRQManager* manager = &mananger_x86;
 
-static irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
 void IRQManagerI386::init()
 {
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
-  {
-    _zeroIdt(i);
     _handler_table[i] = 0;
-  }
+
+#define IRQ_ASM_HANDLER(Name, Num, Instr) \
+  _fillIdt(Num, (size_t)Name);
+#include "irq_asm_handler.def"
+#undef IRQ_ASM_HANDLER
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
   LIDT(_idt_ptr);
+
+  pic_manager.init();
   STI();
 }
 
@@ -42,6 +63,9 @@ bool IRQManagerI386::setHandler(u32 num, irq_handler h)
 
 void IRQManagerI386::_fillIdt(u32 idx, size_t offset)
 {
+  if (idx >= IRQ_VECTOR_SIZE)
+    return;
+
   _idt_table[idx].off_0_15 = offset & 0xffff;
   _idt_table[idx].seg_select = SEG_SELECTOR(1, 0, 0); // Kernel Code segment
   _idt_table[idx].constant1 = 0;
@@ -56,6 +80,9 @@ void IRQManagerI386::_fillIdt(u32 idx, size_t offset)
 
 void IRQManagerI386::_zeroIdt(u32 idx)
 {
+  if (idx > IRQ_VECTOR_SIZE)
+    return;
+
   _idt_table[idx].off_0_15 = 0;
   _idt_table[idx].seg_select = 0;
   _idt_table[idx].constant1 = 0;

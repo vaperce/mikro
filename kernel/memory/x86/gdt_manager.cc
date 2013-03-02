@@ -34,8 +34,8 @@ void GDTManager::applyGDT()
 
   LGDT(_gdt_ptr);
 
-  SET_DS(SEG_SELECTOR(2, 0, 0)); // Kernel Data
-  SET_SS(SEG_SELECTOR(2, 0, 0)); // Kernel Stack
+  SET_DS(SEG_SELECTOR(2, 0, 0));
+  SET_SS(SEG_SELECTOR(2, 0, 0));
   SET_ES(SEG_SELECTOR(2, 0, 0));
   SET_FS(SEG_SELECTOR(2, 0, 0));
   SET_GS(SEG_SELECTOR(2, 0, 0));
@@ -46,7 +46,7 @@ void GDTManager::applyGDT()
 void GDTManager::initDefaultGDT()
 {
   setGate(0, 0, 0, 0, 0);
-  setGate(1, 0, 0xFFFFFFFF, 0x98, 0xcf);
-  setGate(2, 0, 0xFFFFFFFF, 0x92, 0xcf);
+  setGate(1, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0xcf);
+  setGate(2, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0xcf);
   applyGDT();
 }

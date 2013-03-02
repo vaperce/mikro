@@ -35,6 +35,21 @@
 # define SET_CS(Value)                   \
   asm volatile ("pushl %0; pushl $1f; lret; 1:" : : "r" (Value))
 
+# define GDT_TYPE_CODE 0x8
+# define GDT_TYPE_DATA_WRITE 0x2
+# define GDT_DPL_0 0x0
+# define GDT_PRESENT 0x80
+# define GDT_NOT_SYSTEM 0x10
+
+# define GDT_CODE_ACCESS (GDT_TYPE_CODE | \
+                          GDT_PRESENT | \
+                          GDT_DPL_0 | \
+                          GDT_NOT_SYSTEM)
+# define GDT_DATA_ACCESS (GDT_TYPE_DATA_WRITE | \
+                          GDT_DPL_0 | \
+                          GDT_PRESENT | \
+                          GDT_NOT_SYSTEM)
+
 # define GDT_SIZE 3
 
 class GDTManager

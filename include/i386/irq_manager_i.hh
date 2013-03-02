@@ -10,6 +10,7 @@
 # define IRQ_MANAGER_I_HH_
 
 # include <irq_manager.hh>
+# include <i386/pic_manager.hh>
 
 # define LIDT(Value)                       \
   __asm__ __volatile__ ("lidt %0" : : "m"(Value) )
@@ -24,24 +25,25 @@ namespace irq
   
   struct RegsDumpI386 : public RegsDump
   {
-    u32 int_num;
-    u32 eax;
-    u32 ebx;
-    u32 ecx;
-    u32 edx;
-    u32 esi;
-    u32 edi;
-    u32 ebp;
     u32 ds;
     u32 es;
     u32 fs;
     u32 gs;
+    u32 edi;
+    u32 esi;
+    u32 ebp;
+    u32 esp;
+    u32 ebx;
+    u32 edx;
+    u32 ecx;
+    u32 eax;
+    u32 int_num;
     /* These registers are pushed by the CPU */
     u32 err_code; /* We add a dummy error if needed */
     u32 eip;
     u32 cs;
     u32 eflags;
-    u32 esp;
+    u32 esp_prev;
     u32 ss;
   } __attribute((packed));
 
@@ -50,6 +52,8 @@ namespace irq
     public:
       virtual void init();
       virtual bool setHandler(u32 num, irq_handler h);
+
+      PicManager pic_manager;
 
     private:
       void _fillIdt(u32 idx, size_t function_addr);

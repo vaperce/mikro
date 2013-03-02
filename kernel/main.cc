@@ -10,6 +10,7 @@
 #include <multiboot_info.hh>
 #include <display_manager.hh>
 #include <memory_manager.hh>
+#include <irq_manager.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -21,6 +22,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   else
   {
     mem::manager->init();
+    irq::manager->init();
 
     dsp::kout << "mikro is booting...\n\n";
     info = 0;

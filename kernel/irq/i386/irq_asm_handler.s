@@ -1,0 +1,41 @@
+/*
+ * File: irq_asm_handler_.S
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: Asm code that handle irqs
+ *
+ */
+
+.macro dump_regs
+  pushal
+  push %gs
+  push %fs
+  push %es
+  push %ds
+.endm
+
+.macro restore_regs
+  pop %ds
+  pop %es
+  pop %fs
+  pop %gs
+  popal
+.endm
+
+asm_common_stub:
+  dump_regs
+  push %esp
+  call idtDispatcher
+  add $4, %esp
+  restore_regs
+  add $8, %esp
+  iret
+
+#define IRQ_ASM_HANDLER(Name, Num, Instr)  \
+.globl Name;                               \
+Name:;                                     \
+  Instr;                                   \
+  push $Num;                               \
+  jmp asm_common_stub
+#include "irq_asm_handler.def"
+#undef IRQ_ASM_HANDLER
