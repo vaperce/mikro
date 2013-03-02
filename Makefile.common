@@ -18,7 +18,7 @@ $(BUILD_PATH)%.o: %.c
 
 $(BUILD_PATH)%.o: %.s
 	@$(MKDIR) -p $(@D)
-	$(CPP) $< | $(AS) $(ASFLAGS) -o $@
+	$(CPP) -I$(INCLUDE_PATH) $< | $(AS) $(ASFLAGS) -o $@
 
 clean:
 	$(RM) $(OBJS) $(DEPS) $(TARGET)
