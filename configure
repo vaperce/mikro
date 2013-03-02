@@ -96,6 +96,7 @@ HOST = $HOST_SYSTEM
 # Compilers
 CXX = clang++
 CC = clang
+CPP = cpp
 
 CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11
