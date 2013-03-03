@@ -1,6 +1,6 @@
 #!/bin/sh
 
-TARGET_ARCH=`uname -m`
+TARGET_ARCH=i386
 INSTALL_PATH=./install/
 TOOLCHAIN_FOLDER=./toolchain/
 TOOLCHAIN_PATH=`pwd`/$TOOLCHAIN_FOLDER/$INSTALL_PATH/bin/

@@ -1,6 +1,6 @@
 # Makefile
 
-include Makefile.rules
+-include Makefile.rules
 
 KERNEL_NAME = mikro
 KERNEL_PATH	= kernel/

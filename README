@@ -5,3 +5,12 @@ mikro is an experimental Microkernel written in C++.
 
 Default compiler for mikro is clang++.
 
+
+Getting started:
+----------------
+To build and test the project for the default architecture:
+./configure
+make
+
+To boot the kernel with the bootloader:
+make boot
