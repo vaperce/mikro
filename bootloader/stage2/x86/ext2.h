@@ -129,23 +129,31 @@ struct Ext2DirectoryEntry
   char name[0];
 }__attribute__((packed));
 
+struct Ext2Infos
+{
+  u64* lba;
+  struct Ext2Super* spb;
+  struct Ext2BlockGroupEntry* bgd;
+};
+
 /* Functions to manipulate ext2 */
-void ext2GetSuper(struct Ext2Super* buff, u64 lba);
+void ext2GetSuper(struct Ext2Infos* info);
 
-struct Ext2BlockGroupEntry* ext2GetBlock(const struct Ext2Super* spb,
-                                         char* buff, u64 lba);
+void ext2GetBlock(struct Ext2Infos* info);
 
-struct Ext2Inode* ext2GetInode(const struct Ext2Super* spb,
-                               const struct Ext2BlockGroupEntry* bgd,
-                               char* buff, u64 lba, u32 ino_nb);
+struct Ext2Inode* ext2GetInode(const struct Ext2Infos* info,
+                               char* buff, u32 ino_nb);
 
-struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Super* spb,
-                                     const struct Ext2BlockGroupEntry* bgd,
+struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
                                      const struct Ext2Inode* dir,
-                                     char* buff, u64 lba, const char* name);
+                                     char* buff, const char* name);
 
-void ext2ReadFileContent(const struct Ext2Super* spb,
+void ext2ReadFileContent(const struct Ext2Infos* infos,
                          const struct Ext2Inode* file,
-                         char* buff, u64 lba);
+                         char* buff);
+
+int ext2ReadFileBlock(const struct Ext2Infos* infos,
+                      const struct Ext2Inode* file,
+                      char* buff, u32 blk_nb);
 
 #endif /* !EXT2_H_ */
