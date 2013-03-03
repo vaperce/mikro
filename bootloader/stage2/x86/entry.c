@@ -18,15 +18,15 @@
 #include "abort.h"
 #include "utils.h"
 #include "multiboot_info.h"
+#include "elf_loader.h"
 
 #include "entry.h"
 
 #define KERNEL_NAME "mikro"
 
-// FIXME: find a clever value here
-#define KERNEL_IMG_LOAD_ADDR 0x400000
-
-static int loadKernelOnExt2(u64 lba_start)
+static ELF_EHDR* loadKernelOnExt2(u64 lba_start,
+                                  struct e820entry* mem_map,
+                                  u32 entry_number)
 {
   struct Ext2Infos infos;
   struct Ext2Super spb;
@@ -50,40 +50,13 @@ static int loadKernelOnExt2(u64 lba_start)
   if (kernel_ino == 0)
     abort("Kernel image not found.");
 
-  ext2ReadFileContent(&infos, kernel_ino, (char*)KERNEL_IMG_LOAD_ADDR);
-
-  return 0;
-}
-
-static void* moveKernelCode(char* buff)
-{
-  Elf32_Ehdr* header = (Elf32_Ehdr*)buff;
-  uint16_t entries = header->e_phnum;
-
-  if (strncmp((const char*)header->e_ident, ELFMAG, SELFMAG))
-    abort("Kernel Image is not a valid ELF");
-
-  for (uint16_t i = 0; i < entries; i++)
-  {
-    Elf32_Phdr* ph = (Elf32_Phdr*)(buff + header->e_phoff
-                                        + i * header->e_phentsize);
-    if (ph->p_type == PT_LOAD)
-    {
-      // FIXME: Check for memory overlap
-      memcpy((void*)ph->p_paddr, buff + ph->p_offset, ph->p_filesz);
-
-      if (ph->p_memsz > ph->p_filesz)
-        memset((char*)ph->p_paddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
-    }
-  }
-
-  return (void*)(header->e_entry);
+  return elfLoad(&infos, kernel_ino, mem_map, entry_number);
 }
 
 void entry(struct e820entry* mem_map, u32 entry_number)
 {
   log_init();
-  log_display_string("Stage 2 - OK\n\n");
+  log_display_string("Mikro-bootloader - Stage 2\n\n");
 
   char buff[512];
   enum Drive drv = Master;
@@ -93,18 +66,20 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   readATA(drv, 0, 1, (short*)buff);
   lba_start = findBootable(bsector);
 
-  if (loadKernelOnExt2(lba_start) != 0)
+  ELF_EHDR* elf_h = loadKernelOnExt2(lba_start, mem_map, entry_number);
+
+  if (elf_h == 0)
     abort("Kernel loading fail");
 
   multiboot_info_t info;
   struct multiboot_header* multi_h =
-                           findMultibootHeader((char*)KERNEL_IMG_LOAD_ADDR);
+                           findMultibootHeader((char*)elf_h);
 
   if (multi_h == 0)
     abort("Kernel is not multiboot compliant");
   fillMultibootInfo(multi_h, &info, mem_map, entry_number);
 
-  void* ep = moveKernelCode((char*)KERNEL_IMG_LOAD_ADDR);
+  void* ep = (void*)elf_h->e_entry;
 
   JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, &info, ep);
 
