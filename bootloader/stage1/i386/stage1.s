@@ -86,7 +86,7 @@ flush:
   mov %ax, %gs
   mov %ax, %es
   mov %ax, %ss
-  mov $0x9f000, %esp
+  mov $0x90000, %esp
 
   # Push arguments on the stack
   pushl %ebp
