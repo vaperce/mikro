@@ -4,4 +4,5 @@ SRC = main.cc \
 			display/display_manager.cc \
 			display/display_writer.cc \
 			cpp_support/__cxa_pure_virtual.cc \
-			panic.cc
+			panic.cc \
+			memory/allocator_internal.cc
