@@ -15,6 +15,13 @@ VDISK = mikro-$(ARCH)-hdd.img
 MNT_POINT = vdisk
 EMUL?=qemu
 
+#verbose?
+ifeq ($(VERBOSE), 1)
+	MAKEFLAGS =
+else
+	MAKEFLAGS = --silent --no-print-directory
+endif
+
 SUBDIRS	= ./bootloader/ ./kernel/
 
 .PHONY: kernel bootloader vdisk
@@ -74,6 +81,8 @@ clean::
 
 distclean::
 	$(RM) -R build-* $(MNT_POINT) Makefile.rules
+	@echo -e "\t[RM] build-* $(MNT_POINT) Makefile.rules"
+
 
 Makefile.rules:
 	./configure

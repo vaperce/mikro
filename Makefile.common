@@ -3,25 +3,32 @@
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(LD) $(LDFLAGS) -o $@ $^ 
+	@echo -e "\t[LD] `basename $@`"
+	$(LD) $(LDFLAGS) -o $@ $^
 ifdef POST_PROCESS
 	$(POST_PROCESS) $@
 endif
 
 $(BUILD_PATH)%.o: %.cc 
 	@$(MKDIR) -p $(@D) 
+	@echo -e "\t[CXX] `basename $@`"
 	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
 
 $(BUILD_PATH)%.o: %.c 
 	@$(MKDIR) -p $(@D) 
+	@echo -e "\t[CC] `basename $@`"
 	$(CC) $(CFLAGS) -MMD -c $< -o $@
 
 $(BUILD_PATH)%.o: %.s
 	@$(MKDIR) -p $(@D)
+	@echo -e "\t[CPP] `basename $@`"
 	$(CPP) -I$(INCLUDE_PATH) $< | $(AS) $(ASFLAGS) -o $@
 
 clean:
 	$(RM) $(OBJS) $(DEPS) $(TARGET)
+	@echo -e "\t[RM] $(OBJS)"
+	@echo -e "\t[RM] $(DEPS)"
+	@echo -e "\t[RM] $(TARGET)"
 
 distclean: clean
 
