@@ -19,7 +19,7 @@ void KernelAllocator::init()
     AllocStatus *as = (AllocStatus *) _pageHandler->getPage();
     Assert::True(!as);
 
-    as->size = FREEBIT | 0x1000;
+    as->size = FREEBIT | (0x1000 - sizeof(AllocStatus));
     as->next = 0;
   }
 }
