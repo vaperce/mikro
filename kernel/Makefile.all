@@ -3,4 +3,5 @@ SRC = main.cc \
 			multiboot_info.cc \
 			display/display_manager.cc \
 			display/display_writer.cc \
-			cpp_support/__cxa_pure_virtual.cc
+			cpp_support/__cxa_pure_virtual.cc \
+			panic.cc

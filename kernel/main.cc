@@ -11,23 +11,22 @@
 #include <display_manager.hh>
 #include <memory_manager.hh>
 #include <irq_manager.hh>
+#include <panic.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
     /* Something went wrong during boot, abort */
-    dsp::kout << "Fatal error during boot, abort ...";
+    err::panic("Incorrect multiboot magic.");
   }
-  else
-  {
-    mem::manager->init();
-    irq::manager->init();
+    
+  dsp::kout << "mikro is booting...\n\n";
 
-    dsp::kout << "mikro is booting...\n\n";
-    info = 0;
-    //dumpMultibootInfo(info);
-  }
+  mem::manager->init();
+  irq::manager->init();
+
+  info = 0;
 
   while (1)
     ;
