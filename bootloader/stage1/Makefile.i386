@@ -1,1 +1,1 @@
-SUBDIRS += ./i386/
+SUBDIRS += i386/

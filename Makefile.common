@@ -1,9 +1,11 @@
 # Makefile.common
 
+REMOVE_BUILD_REGEX=sed 's/[^ ]*build-[^/]*\///g'
+
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	@$(ECHO) "\t[LD] `basename $@`"
+	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(LD) $(LDFLAGS) -o $@ $^
 ifdef POST_PROCESS
 	$(POST_PROCESS) $@
@@ -11,24 +13,22 @@ endif
 
 $(BUILD_PATH)%.o: %.cc 
 	@$(MKDIR) -p $(@D) 
-	@$(ECHO) "\t[CXX] `basename $@`"
+	@$(ECHO) "\t[CXX] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
 
 $(BUILD_PATH)%.o: %.c 
 	@$(MKDIR) -p $(@D) 
-	@$(ECHO) "\t[CC] `basename $@`"
+	@$(ECHO) "\t[CC] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CC) $(CFLAGS) -MMD -c $< -o $@
 
 $(BUILD_PATH)%.o: %.s
 	@$(MKDIR) -p $(@D)
-	@$(ECHO) "\t[AS] `basename $@`"
+	@$(ECHO) "\t[AS] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CPP) -I$(INCLUDE_PATH) $< | $(AS) $(ASFLAGS) -o $@
 
 clean:
 	$(RM) $(OBJS) $(DEPS) $(TARGET)
-	@$(ECHO) "\t[RM] $(OBJS)"
-	@$(ECHO) "\t[RM] $(DEPS)"
-	@$(ECHO) "\t[RM] $(TARGET)"
+	@$(ECHO) "\t[RM] `echo $(OBJS) $(DEPS) $(TARGET) | $(REMOVE_BUILD_REGEX) `"
 
 distclean: clean
 

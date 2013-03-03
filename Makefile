@@ -3,10 +3,10 @@
 include Makefile.rules
 
 KERNEL_NAME = mikro
-KERNEL_PATH	= ./kernel/
-BUILD_PATH = ./build-$(ARCH)/
-INCLUDE_PATH = ./include/
-TOOL_PATH = ./tools/
+KERNEL_PATH	= kernel/
+BUILD_PATH = build-$(ARCH)/
+INCLUDE_PATH = include/
+TOOL_PATH = tools/
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
 STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH)/stage1.bin
 STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
@@ -22,7 +22,7 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
-SUBDIRS	= ./bootloader/ ./kernel/
+SUBDIRS	= bootloader/ kernel/
 
 .PHONY: kernel bootloader vdisk
 

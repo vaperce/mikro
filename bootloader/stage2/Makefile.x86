@@ -1,1 +1,1 @@
-SUBDIRS += ./x86/
+SUBDIRS += x86/
