@@ -54,13 +54,13 @@ qemu-bootloader:
 	$(QEMU) -monitor stdio -fda $(BUILD_PATH)$(FLOPPY)
 
 bochs:
-	echo 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'
+	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'
 
 bochs-kernel:
-	echo "Not implemented"
+	$(ECHO) "Not implemented"
 
 bochs-bootloader:
-	echo 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
+	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
 
 ## Files managment
 
@@ -81,7 +81,7 @@ clean::
 
 distclean::
 	$(RM) -R build-* $(MNT_POINT) Makefile.rules
-	@echo -e "\t[RM] build-* $(MNT_POINT) Makefile.rules"
+	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
 
 
 Makefile.rules:

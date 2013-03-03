@@ -40,10 +40,12 @@ do
 done
 
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+ECHO='echo -e'
 
 case $HOST_SYSTEM in
   "darwin")
-    check_tools clang fuse-ext2 fdisk 
+    check_tools clang fuse-ext2 fdisk
+    ECHO='echo'
     ;;
   "linux")
     check_tools clang sfdisk mkfs.ext2
@@ -90,6 +92,7 @@ esac
 
 cat <<EOF > Makefile.rules
 
+# Arch
 ARCH = $TARGET_ARCH
 ARCH_GENERIC = $ARCH_GENERIC
 HOST = $HOST_SYSTEM
@@ -117,10 +120,13 @@ OBJCOPY = $OBJCOPY
 
 MAKE = make
 
+# Emulators
 QEMU = qemu-system-$TARGET_ARCH
 BOCHS= bochs
-RM = rm -f
 
+# Utils
+ECHO = $ECHO
+RM = rm -f
 MKDIR	= mkdir
 
 # EOF
