@@ -64,7 +64,7 @@ namespace log
 
       Logger<RealLogger>& operator()(const char* module)
       {
-        *this << "[" << _name << "] ";
+        *this << "\n[" << _name << "] ";
 
         if (module)
           *this << module << " : ";
