@@ -24,8 +24,9 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   }
   
   serial::manager->init(serial::COM_1);
+#ifdef CONSOLE_SERIAL
   dsp::dwriter = serial::manager;
-
+#endif
   dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
