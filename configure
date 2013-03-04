@@ -10,6 +10,7 @@ usage()
   echo "Configure options:"
   echo " --help : print an help message"
   echo " --arch=ARCH : specify the targeted arch"
+  echo " --debug"
   echo ""
 }
 
@@ -34,8 +35,14 @@ do
       usage
       exit 0
       ;;
+    "--debug")
+      CXXFLAGS="$CXXFLAGS -g"
+      CCFLAGS="$CCFLAGS -g"
+      ASFLAGS="$ASFLAGS -g"
+      ;;
     "--arch="*)
       TARGET_ARCH="${i##--arch=}"
+      ;;
   esac
 done
 

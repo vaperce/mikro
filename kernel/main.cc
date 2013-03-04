@@ -10,6 +10,7 @@
 #include <multiboot_info.hh>
 #include <display_manager.hh>
 #include <memory_manager.hh>
+#include <serial_manager.hh>
 #include <irq_manager.hh>
 #include <panic.hh>
 #include <smp_manager.hh>
@@ -21,7 +22,11 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     /* Something went wrong during boot, abort */
     err::panic("Incorrect multiboot magic.");
   }
-    
+  
+  serial::manager->init(serial::COM_1);
+#ifdef CONSOLE_SERIAL
+  dsp::dwriter = serial::manager;
+#endif
   dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
