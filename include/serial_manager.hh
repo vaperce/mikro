@@ -15,6 +15,8 @@ namespace serial
 
   class SerialManager : public dsp::DisplayWriter
   {
+    virtual void init(int com) = 0;
+    virtual void setDriverWriterCom(int com) = 0;
   };
 
   extern SerialManager* manager;
