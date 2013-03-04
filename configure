@@ -41,6 +41,7 @@ done
 
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 ECHO='echo -e'
+DEBUG='-DDEBUG'
 
 case $HOST_SYSTEM in
   "darwin")
@@ -105,12 +106,12 @@ CPP = cpp
 CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11
 CFLAGS += -fno-stack-protector
-CFLAGS += -D$ARCH_MACRO
+CFLAGS += -D$ARCH_MACRO $DEBUG
 CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
 CXXFLAGS += -Wall -Wextra -Werror -nostdinc++ -fno-builtin
 CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
 CXXFLAGS += $CXXFLAGS
-CXXFLAGS += -D$ARCH_MACRO
+CXXFLAGS += -D$ARCH_MACRO $DEBUG
 
 LD = $LD
 LDFLAGS	= $LDFLAGS
