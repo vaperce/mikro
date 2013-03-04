@@ -27,8 +27,11 @@ namespace serial
 
       /* Serial management */
       virtual void init(int com);
+
+    private:
       int _get_real_com(int com);
 
+      /* Attributes */
     private:
       uint16_t _port_driver_writer;
   };

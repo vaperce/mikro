@@ -6,6 +6,7 @@ namespace serial
   SerialManager* manager = &manager_i386;
 
   SerialManagerI386::SerialManagerI386()
+    : _port_driver_writer(SERIAL_COM_1)
   {
   }
 

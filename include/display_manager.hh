@@ -10,6 +10,7 @@
 # define DISPLAY_HH_
 
 # include <types.hh>
+# include <display_writer.hh>
 
 namespace dsp
 {
@@ -41,6 +42,7 @@ namespace dsp
   };
 
   /* Used by all objects to print info on screen */
+  extern DisplayWriter* dwriter;
   extern DisplayManager kout;
   extern StreamBaseHelper hex;
   extern StreamBaseHelper dec;

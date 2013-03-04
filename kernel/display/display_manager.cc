@@ -12,7 +12,6 @@
 namespace dsp
 {
 
-extern DisplayWriter* dwriter;
 
 DisplayManager kout;
 StreamBaseHelper hex(16);
