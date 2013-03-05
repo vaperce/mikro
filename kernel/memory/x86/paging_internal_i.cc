@@ -1,11 +1,11 @@
 /**
- * \file paging_i.cc
+ * \file paging_internal_i.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Paging entry point for x86
  */
 
 #include <display_manager.hh>
-#include <x86/paging_i.hh>
+#include <x86/paging_internal_i.hh>
 #include <allocator_internal.hh>
 
 namespace mem
