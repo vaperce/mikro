@@ -148,26 +148,23 @@ case $HOST_SYSTEM in
     if [ $HOST_SYSTEM != $TARGET_ARCH ]
     then
 
-      if [ $HOST_SYSTEM == "x86_64"] &&\
-          [ $TARGET_ARCH == "i386"]
+      if [ $HOST_SYSTEM == "x86_64" ] &&\
+          [ $TARGET_ARCH != "i386" ]
       then
-        # Toolchain is suitable for a build
-        break
-      fi
-      
-      check_toolchain_tool ld binutils $TARGET_ARCH
-      LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-      AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-      OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+        check_toolchain_tool ld binutils $TARGET_ARCH
+        LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
+        AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
+        OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
 
-      if [ $TARGET_ARCH == "x86_64" ]
-      then
-        # gdb is biarch for i386/x86_64 just build the i386 version
-        check_toolchain_tool gdb gdb "i386"
-        GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
-      else
-        check_toolchain_tool gdb gdb $TARGET_ARCH
-        GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+        if [ $TARGET_ARCH == "x86_64" ]
+        then
+          # gdb is biarch for i386/x86_64 just build the i386 version
+          check_toolchain_tool gdb gdb "i386"
+          GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+        else
+          check_toolchain_tool gdb gdb $TARGET_ARCH
+          GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+        fi
       fi
     fi
     ;;
