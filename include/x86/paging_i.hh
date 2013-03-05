@@ -1,23 +1,20 @@
 /**
- * \file paging_i.hh
+ * \file paging_internal_i.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Paging entry point for x86
  */
 
-#ifndef PAGING_I
-#define PAGING_I
+#ifndef PAGING_INTERNAL_I
+#define PAGING_INTERNAL_I
 
-#include <paging.hh>
+#include <x86/paging_macro.hh>
+#include <paging_internal.hh>
 
 namespace mem
 {
 
 #ifndef MIKRO64
 /* i386 case */
-
-// FIXME: prety stupid setting, should be cleverly set
-#define KERNEL_LIMIT 512 * 1024 * 1024
-#define KERNEL_OFFSET 3 * 1024 * 1024 * 1024
 
   struct Pde
   {
@@ -48,26 +45,25 @@ namespace mem
     unsigned addr : 10;
   };
 
-  class PagingI386
-    : public Paging
+  class PagingInternalI386
+    : public PagingInternal
   {
     public:
-      PagingI386()
-        : Paging(KERNEL_LIMIT, KERNEL_OFFSET)
+      PagingInternalI386()
+        : PagingInternal(KERNEL_AS_OFFSET)
       { }
 
       virtual bool init(multiboot_info_t *info);
 
     private:
-      virtual void *pageTables_create();
-      virtual void pageTables_add(void *pd_addr, void *paddr, void *vaddr,
-          char rights);
-      virtual void pageTables_change(void *pd_addr, char rights);
-      virtual void pageTables_attachKernel(void *pd_addr);
-      virtual void pageTables_free(void *pd_addr, void *vaddr);
+      virtual void pageTables_create(void **vaddr, void **paddr);
+      virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
+          char rights, bool kernel);
+      virtual void pageTables_change(void *pd_vaddr, char rights);
+      virtual void pageTables_attachKernel(void *pd_vaddr);
+      virtual void pageTables_free(void *pd_vaddr, void *vaddr);
 
       /* Page Directory functions */
-      void pdt_init(void *pdt_addr);
       void pdt_change(void *pde_addr, void *paddr_pt, char rights);
       void pdt_delete(void *pde_addr)
       {
@@ -80,24 +76,25 @@ namespace mem
       }
 
       /* Page Table functions */
-      void pt_init(void *pt_addr);
       void pt_change(void *pte_addr, void *paddr_page, char rights);
       void pt_delete(void *pte_addr)
       {
         Pte *pte = (Pte *) pte_addr;
         pte->p = 0;
       }
-      unsigned int pte_offset(void *vaddr)
+      unsigned int pt_offset(void *vaddr)
       {
-        return ((unsigned int) vaddr) >> 12;
+        return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
 
-      unsigned int page_offset(void *vaddr)
-      {
-        return ((unsigned int) vaddr) & 0xFFF;
-      }
+      /* Misc functions */
+      PhysicalMemoryArea noOverlap(PhysicalMemoryArea &pma);
+      bool addKernelMapping(PhysicalMemoryArea &pma, unsigned int rights,
+          bool up);
+
+      void *_kernel_pts_paddr[KERNEL_NR_PT];
   };
 
 #endif /* !MIKRO64 */
 }
-#endif /* !PAGING_HANDLER */
+#endif /* !PAGING_INTERNAL_I */

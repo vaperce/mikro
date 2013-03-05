@@ -25,9 +25,10 @@ class KernelAllocator
       _pHStart.init(paddrStart, paddrEnd);
     }
 
-    void pagingOK()
+    unsigned int pagingOK()
     {
       _pageHandler = &_pHKernel;
+      return _pHStart.pageUsed();
     }
 
   private:
@@ -42,7 +43,7 @@ class KernelAllocator
     {
       public:
         PageHandlerStart()
-          : _paddrEnd(0), _curPage(0)
+          : _paddrEnd(0), _curPage(0), _nr_used(0)
         { }
 
         void init(unsigned long paddrStart, unsigned long paddrEnd)
@@ -51,12 +52,18 @@ class KernelAllocator
           _paddrEnd = paddrEnd;
         }
 
+        unsigned int pageUsed()
+        {
+          return _nr_used;
+        }
+
         virtual void *getPage();
         //virtual void leavePage(void *p)
 
       private:
         unsigned long _paddrEnd;
         unsigned long _curPage;
+        unsigned int _nr_used;
     };
 
     class PageHandlerKernel

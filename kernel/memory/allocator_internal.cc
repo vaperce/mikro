@@ -6,7 +6,7 @@
 
 #include <allocator_internal.hh>
 #include <assert.hh>
-//#include <paging.hh>
+#include <paging.hh>
 
 #define FREEBIT 0x8000
 
@@ -31,6 +31,7 @@ void *KernelAllocator::PageHandlerStart::getPage()
 
   unsigned long addr = _curPage;
   _curPage += 0x1000;
+  _nr_used++;
 
   return (void *) addr;
 }

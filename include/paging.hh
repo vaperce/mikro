@@ -7,9 +7,8 @@
 #ifndef PAGING
 #define PAGING
 
-#include <list.h>
-#include <multiboot.h>
-//#include <paging_internal.h>
+#include <list.hh>
+#include <paging_internal.hh>
 #include <set.hh>
 
 namespace mem
@@ -92,7 +91,7 @@ namespace mem
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
-      Set<VirtualMemoryArea> _vmas;
+      Set<VMemArea> _vmas;
       PagingInternal *_pi;
 
       friend class Paging;
@@ -179,7 +178,7 @@ namespace mem
       bool munmap(void *vaddr);
 
     private:
-      Set<VirtualMemoryArea> _vmas;
+      Set<VMemArea> _vmas;
       PagingInternal *_pi;
   };
 
@@ -207,7 +206,7 @@ namespace mem
        */
       static bool init(multiboot_info_t *info)
       {
-        _pi->init(info);
+        return _pi->init(info);
       }
 
       /**
