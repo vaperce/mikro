@@ -59,7 +59,7 @@ qemu-bootloader:
 
 qemu-debug:
 	$(QEMU) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
-	gdb $(KERNEL_IMG)
+	$(GDB) $(KERNEL_IMG)
 
 bochs:
 	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'

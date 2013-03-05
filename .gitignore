@@ -1,3 +1,4 @@
 build*
 Makefile.rules
 vdisk
+serial.out

@@ -1,17 +1,18 @@
 #!/bin/sh
 
 TARGET_ARCH=i386
-INSTALL_PATH=./install/
-TOOLCHAIN_FOLDER=./toolchain/
-TOOLCHAIN_PATH=`pwd`/$TOOLCHAIN_FOLDER/$INSTALL_PATH/bin/
+INSTALL_PATH=install/
+TOOLCHAIN_FOLDER=toolchain/
+TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
 
 usage()
 {
   echo "Configure options:"
   echo " --help : print an help message"
   echo " --arch=ARCH : specify the targeted arch"
-  echo " --debug"
-  echo ""
+  echo " --debug : add debug flags to the build"
+  echo "Supported arch are: i386, x86_64, armv7"
+  echo "/!\\ Some arch are not functionnal for the moment"
 }
 
 check_tools()
@@ -28,6 +29,58 @@ check_tools()
   done
 }
 
+check_toolchain_tool()
+{
+  # Test if toolchain is available
+  if [ ! -f ${TOOLCHAIN_PATH}${3}-mikro-elf-$1 ]
+  then
+    echo "The configure script has detected that you probably need some cross-tools : $3--elf-$2"
+    echo "These tools will be built and installed in the toolchain path of your mikro project"
+    echo "You can also not build the tool and change the value to your own toolchain in the Makefile.rules file"
+    echo ""
+    echo "=> Would you like to build it now ? [Y/n]"
+
+    read ANS
+    if [ "$ANS" == "n" ] 
+    then
+      return 1
+    fi
+
+    cd $TOOLCHAIN_FOLDER
+    mkdir -p $INSTALL_PATH
+    ./build-tool.sh --prog=$2 --arch=$3 --prefix=`pwd`/$INSTALL_PATH
+    cd ..
+  fi
+
+  return 0
+}
+
+# Declare all default arguments
+ECHO='echo -e'
+DEBUG_FLAG=""
+
+CC=clang
+CFLAGS=" -integrated-as"
+CFLAGS="$CFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11"
+CFLAGS="$CFLAGS -fno-stack-protector"
+CXX=clang++
+CXXFLAGS=" -integrated-as"
+CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin"
+CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
+CPP=cpp
+ASFLAGS=""
+LD=ld
+LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
+AS=as
+ASFLAGS=""
+GDB=gdb
+OBJCOPY=objcopy
+MAKE=make
+
+ARCH_MACRO=""
+ARCH_GENERIC=""
+
+# Retrieve arguments
 for i
 do
   case $i in
@@ -36,54 +89,106 @@ do
       exit 0
       ;;
     "--debug")
+      DEBUG_FLAG='-DDEBUG'
       CXXFLAGS="$CXXFLAGS -g"
-      CCFLAGS="$CCFLAGS -g"
+      CFLAGS="$CFLAGS -g"
       ASFLAGS="$ASFLAGS -g"
       ;;
     "--arch="*)
       TARGET_ARCH="${i##--arch=}"
+      if [ $TARGET_ARCH != "i386" ] &&\
+          [ $TARGET_ARCH != "x86_64" ] &&\
+          [ $TARGET_ARCH != "armv7" ]
+      then
+        echo "Requested arch is not supported -> $TARGET_ARCH"
+        echo ""
+        usage
+        exit 1
+      fi
+      ;;
+    *)
+      echo "Unknown option -> $i"
+      echo "" 
+      usage
+      exit 1
       ;;
   esac
 done
 
+# Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
-ECHO='echo -e'
-DEBUG='-DDEBUG'
 
 case $HOST_SYSTEM in
   "darwin")
     check_tools clang fuse-ext2 fdisk
+
+    # On darwin we have to build binutils at least for ld..
+    check_toolchain_tool ld binutils $TARGET_ARCH
+    LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
+    AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
+    OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+
+    if [ $TARGET_ARCH == "x86_64" ]
+    then
+      # gdb is biarch for i386/x86_64 just build the i386 version
+      check_toolchain_tool gdb gdb "i386"
+      GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+    else
+      check_toolchain_tool gdb gdb $TARGET_ARCH
+      GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+    fi
+
     ECHO='echo'
     ;;
+
   "linux")
     check_tools clang sfdisk mkfs.ext2
+
+    # Check for the needed tools
+    if [ $HOST_SYSTEM != $TARGET_ARCH ]
+    then
+
+      if [ $HOST_SYSTEM == "x86_64"] &&\
+          [ $TARGET_ARCH == "i386"]
+      then
+        # Toolchain is suitable for a build
+        break
+      fi
+      
+      check_toolchain_tool ld binutils $TARGET_ARCH
+      LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
+      AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
+      OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+
+      if [ $TARGET_ARCH == "x86_64" ]
+      then
+        # gdb is biarch for i386/x86_64 just build the i386 version
+        check_toolchain_tool gdb gdb "i386"
+        GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+      else
+        check_toolchain_tool gdb gdb $TARGET_ARCH
+        GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+      fi
+    fi
+    ;;
+
+  *)
+    echo "Sorry your host system is not supported for the moment"
+    echo ""
     ;;
 esac
 
-# Test if toolchain is available
-if [ ! -f $TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld ]
-then
-  echo "The toolchain for the current arch has not been built."
-  echo "Build it for you now..."
-  echo ""
-  cd $TOOLCHAIN_FOLDER
-  mkdir -p $INSTALL_PATH
-  ./build-binutils.sh --arch=$TARGET_ARCH --prefix=`pwd`/$INSTALL_PATH
-  cd ..
-fi
+# Change variables according to the target
 
-AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
-ASFLAGS=""
-LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
+CFLAGS="-target $TARGET_ARCH-none-eabi $CFLAGS"
+CXXFLAGS="-target $TARGET_ARCH-none-eabi $CXXFLAGS"
 
 case $TARGET_ARCH in
   "i386")
     ASFLAGS="$ASFLAGS --32"
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
-    ASFLAGS=" -march=$TARGET_ARCH"
+    ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
@@ -106,19 +211,15 @@ ARCH_GENERIC = $ARCH_GENERIC
 HOST = $HOST_SYSTEM
 
 # Compilers
-CXX = clang++
-CC = clang
-CPP = cpp
+CXX = $CXX
+CC = $CC
+CPP = $CPP
 
-CFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
-CFLAGS += -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11
-CFLAGS += -fno-stack-protector
-CFLAGS += -D$ARCH_MACRO $DEBUG
-CXXFLAGS = -target $TARGET_ARCH-none-eabi -integrated-as
-CXXFLAGS += -Wall -Wextra -Werror -nostdinc++ -fno-builtin
-CXXFLAGS += -fno-stack-protector -fno-rtti -fno-exceptions
+CFLAGS += $CFLAGS
+CFLAGS += -D$ARCH_MACRO $DEBUG_FLAG
+
 CXXFLAGS += $CXXFLAGS
-CXXFLAGS += -D$ARCH_MACRO $DEBUG
+CXXFLAGS += -D$ARCH_MACRO $DEBUG_FLAG
 
 LD = $LD
 LDFLAGS	= $LDFLAGS
@@ -126,7 +227,9 @@ AS = $AS
 ASFLAGS = $ASFLAGS
 OBJCOPY = $OBJCOPY
 
-MAKE = make
+GDB = $GDB
+
+MAKE = $MAKE
 
 # Emulators
 QEMU = qemu-system-$TARGET_ARCH
