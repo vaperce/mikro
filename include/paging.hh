@@ -7,136 +7,227 @@
 #ifndef PAGING
 #define PAGING
 
+#include <list.h>
 #include <multiboot.h>
+//#include <paging_internal.h>
 #include <set.hh>
 
 namespace mem
 {
-
-  struct PhysicalMemoryArea
-  {
-    enum Flags
-    {
-      USER      = 0x0,
-      KERNEL    = 0x1,
-      RESERVED  = 0x2,
-      SWAPPED   = 0x4
-    };
-
-    PhysicalMemoryArea(void *paddr_begin, unsigned long nr_pages)
-      : paddr_begin(paddr_begin)
-    {
-      paddr_end = (void *) ((unsigned long) paddr_begin + nr_pages);
-    }
-
-    PhysicalMemoryArea(void *paddr_begin, void *paddr_end)
-      : paddr_begin(paddr_begin), paddr_end(paddr_end)
-    { }
-
-    bool operator <(const PhysicalMemoryArea &pma) const
-    {
-      return (unsigned long) paddr_begin < (unsigned long) pma.paddr_begin;
-    }
-
-    void *paddr_begin;
-    void *paddr_end;
-
-    unsigned int count;
-    unsigned int flags;
-  };
-
-  struct VirtualMemoryArea
-  {
-    VirtualMemoryArea(void *vaddr_begin, unsigned long nr_pages)
-      : vaddr_begin(vaddr_begin)
-    {
-      vaddr_end = (void *) ((unsigned long) vaddr_begin + nr_pages);
-    }
-
-    VirtualMemoryArea(void *vaddr_begin, void *vaddr_end)
-      : vaddr_begin(vaddr_begin), vaddr_end(vaddr_end)
-    { }
-
-    bool operator <(const VirtualMemoryArea &vma) const
-    {
-      return (unsigned long) vaddr_begin < (unsigned long) vma.vaddr_begin;
-    }
-
-    unsigned int flags;
-
-    void *vaddr_begin;
-    void *vaddr_end;
-  };
-
+  /**
+   * \class AddressSpace
+   * \brief handle user land address space
+   */
   class AddressSpace
   {
     public:
-      AddressSpace();
-      AddressSpace(void *begin, void *end);
+      /**
+       * \fn ~AddressSpace()
+       * \brief destructor
+       */
       ~AddressSpace();
 
-      bool mmap(const size_t nr_pages, char rights, void *vaddr);
-      bool mmap(const void *paddr, const size_t nr_pages, void *vaddr);
-      bool changeRights(void *vaddr, size_t nr_pages, char rights);
-      bool munmap(void *vaddr, const size_t nr_pages);
+      /**
+       * \fn mmap
+       * \brief anonymous mapping of pages
+       *
+       * \param nr_pages number of pages to map
+       * \param flags page flags (see Paging::PageFlags)
+       *
+       * \return virtual address of mapped pages in this address space
+       *
+       */
+      void *mmap(const size_t nr_pages, char flags);
+
+      /**
+       * \fn mmap
+       * \brief mapping of pages at a certain physical address
+       *
+       * \param paddr start physical address to be mapped
+       * \param nr_pages number of pages to map
+       * \param flags page flags (see Paging::PageFlags)
+       *
+       * \return virtual address of mapped pages in this address space
+       *
+       */
+      void *mmap(const void *paddr, const size_t nr_pages, u16 flags);
+
+      /**
+       * \fn mmap
+       * \brief shared mapping of pages
+       *
+       * \param ad address space where the pages to be shared reside
+       * \param vaddr virtual address in ad of the pages to be shared
+       *
+       * \return virtual address of mapped pages in this address space
+       *
+       */
+      void *mmap(const AddressSpace &ad, const void *vaddr);
+
+      /**
+       * \fn changeRights
+       * \brief change page rights (can't set SHARED)
+       *
+       * \param vaddr virtual address of the pages
+       * \param rights new rights
+       *
+       */
+      bool changeRights(void *vaddr, char rights);
+
+      /**
+       * \fn munmap
+       * \brief unmap pages from this address space
+       *
+       * \param vaddr virtual address of the pages
+       *
+       */
+      bool munmap(void *vaddr);
 
     private:
+      AddressSpace()
+      { }
+
+      AddressSpace(PagingInternal *pi);
+
       void *_paddr_pdt;
-      Set<VirtualMemoryArea> _vma;
+      void *_vaddr_pdt;
+
+      Set<VirtualMemoryArea> _vmas;
+      PagingInternal *_pi;
+
+      friend class Paging;
+      friend class KernelAddressSpace;
   };
 
+  /**
+   * \class KernelAddressSpace
+   * \brief handle kernel land address space (unique in class Paging)
+   */
+  class KernelAddressSpace
+  {
+    public:
+      /**
+       * \fn KernelAddressSpace
+       * \brief constructor
+       *
+       * \param pi PagingInternal class for the architecture
+       *
+       */
+      KernelAddressSpace(PagingInternal *pi);
+
+      /**
+       * \fn ~KernelAddressSpace
+       * \brief destructor
+       *
+       */
+      ~KernelAddressSpace();
+
+      /**
+       * \fn mmap
+       * \brief anonymous mapping of pages
+       *
+       * \param nr_pages number of pages to map
+       * \param rights page rights (see Paging::PageFlags, can't be SHARED)
+       *
+       * \return virtual address of mapped pages in the kernel address space
+       *
+       */
+      void *mmap(const size_t nr_pages, u16 rights);
+
+      /**
+       * \fn mmap
+       * \brief mapping of pages at a certain physical address
+       *
+       * \param paddr start physical address to be mapped
+       * \param nr_pages number of pages to map
+       * \param rights page rights (see Paging::PageFlags, can't be SHARED)
+       *
+       * \return virtual address of mapped pages in the kernel address space
+       *
+       */
+      void *mmap(const void *paddr, const size_t nr_pages, u16 rights);
+
+      /**
+       * \fn mmap
+       * \brief shared with user land mapping of pages
+       *
+       * \param ad address space where the pages to be shared reside
+       * \param vaddr virtual address in ad of the pages to be shared
+       *
+       * \return virtual address of mapped pages in the kernel address space
+       *
+       */
+      void *mmap(const AddressSpace &ad, const void *vaddr);
+
+      /**
+       * \fn changeRights
+       * \brief change page rights (can't set SHARED)
+       *
+       * \param vaddr virtual address of the pages
+       * \param rights new rights
+       *
+       */
+      bool changeRights(void *vaddr, char rights);
+
+      /**
+       * \fn munmap
+       * \brief unmap pages from the kernel address space
+       *
+       * \param vaddr virtual address of the pages
+       *
+       */
+      bool munmap(void *vaddr);
+
+    private:
+      Set<VirtualMemoryArea> _vmas;
+      PagingInternal *_pi;
+  };
+
+  /**
+   * \class Paging
+   * \brief handle kernl space Address Space (unique in class Paging)
+   */
   class Paging
   {
     public:
-      Paging(const unsigned long limit, const unsigned long offset)
-        : _kernelLimit(limit), _kernelOffset(offset)
-       { }
-
-      enum PageRights
+      enum PageFlags
       {
         READ    = 0x1,
         WRITE   = 0x2,
         EXEC    = 0x4,
-        KERNEL  = 0x8
+        SHARED  = 0x8
       };
 
-      virtual bool init(multiboot_info_t *info) = 0;
-
-      PhysicalMemoryArea *getFreePMA(unsigned int nr_page, bool kernel);
-      PhysicalMemoryArea *setFreePMA(PhysicalMemoryArea &pma);
-
-      const void *kernelLimit()
+      /**
+       * \fn init
+       * \brief init paging
+       *
+       * \param info multiboot header from bootloader
+       *
+       */
+      static bool init(multiboot_info_t *info)
       {
-        return (const void *) _kernelLimit;
+        _pi->init(info);
       }
 
-      void *phys2virt(void *paddr)
+      /**
+       * \fn newAD
+       * \brief get a new user land address space
+       *
+       */
+      static AddressSpace *newAD()
       {
-        return (char *) paddr + _kernelOffset;
+        return new AddressSpace(_pi);
       }
 
-      void *virt2phys(void *vaddr)
-      {
-        return (char *) vaddr - _kernelOffset;
-      }
-
-    protected:
-      virtual void *pageTables_create() = 0;
-      virtual void pageTables_add(void *pd_addr, void *paddr, void *vaddr,
-          char rights) = 0;
-      virtual void pageTables_change(void *pd_addr, char rights) = 0;
-      virtual void pageTables_attachKernel(void *pd_addr);
-      virtual void pageTables_free(void *pd_addr, void *vaddr) = 0;
-
-      const unsigned long _kernelLimit;
-      const unsigned long _kernelOffset;
+      /**
+       * kernel address space object
+       */
+      static KernelAddressSpace kernelAD;
 
     private:
-      Set<PhysicalMemoryArea> _pmas;
+      static PagingInternal *_pi;
   };
-
-  extern Paging* paging;
-
 }
 
 #endif /* !PAGING */
