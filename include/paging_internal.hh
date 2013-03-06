@@ -9,90 +9,33 @@
 
 #define MAXBUCKET 11 // 42 seems to be too big
 
-#include <list.hh>
 #include <multiboot.h>
+#include <map.hh>
 #include <set.hh>
-
-/*
- * TODO:
- *  - check if KERNEL flag from PhysicalMemoryArea is necessary
- *
- */
 
 namespace mem
 {
-  class VMemArea // Virtual Memory Area
-  {
-    public:
-      enum Flags
-      {
-        KERNEL  = 0x10,
-        SWAPPED = 0x20
-      };
-
-      VMemArea(void *vaddr_begin, unsigned long nr_pages)
-        : _vaddr_begin(vaddr_begin)
-      {
-        _vaddr_end = (void *)
-          ((unsigned long) vaddr_begin + (nr_pages << 12) - 1);
-      }
-
-      VMemArea(void *vaddr_begin, void *vaddr_end)
-        : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end)
-      { }
-
-      bool operator <(const VMemArea &vma) const
-      {
-        return (unsigned long) _vaddr_begin < (unsigned long) vma._vaddr_begin;
-      }
-
-      bool getFlag(unsigned int flag)
-      {
-        return _flags & flag;
-      }
-
-      void setFlags(unsigned int flag)
-      {
-        _flags |= flag;
-      }
-
-      void unsetFlags(unsigned int flag)
-      {
-        _flags &= ~flag;
-      }
-
-      void *begin()
-      {
-        return _vaddr_begin;
-      }
-
-      void *end()
-      {
-        return _vaddr_end;
-      }
-
-    private:
-      unsigned int _flags;
-
-      void *_vaddr_begin;
-      void *_vaddr_end;
-  };
-
   class PMemArea // Physical Memory Area
   {
     public:
-      PMemArea(void *paddr_begin, unsigned long nr_pages)
+      PMemArea(void *paddr_begin, unsigned long nr_pages, int order = -1)
         : _paddr_begin(paddr_begin), _count(0)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin + nr_pages);
-        _order = computeOrder();
+        if (order == -1)
+          _order = computeOrder();
+        else
+          _order = order;
       }
 
-      PMemArea(void *paddr_begin, void *paddr_end)
+      PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
         : _paddr_begin(paddr_begin), _paddr_end(paddr_end),
         _count(0)
       {
-        _order = computeOrder()
+        if (order == -1)
+          _order = computeOrder();
+        else
+          _order = order;
       }
 
       bool operator <(const PMemArea &pma) const
@@ -130,39 +73,103 @@ namespace mem
         return _order;
       }
 
+      bool getFlag(unsigned int flag)
+      {
+        return _flags & flag;
+      }
+
+      void setFlags(unsigned int flag)
+      {
+        _flags |= flag;
+      }
+
+      void unsetFlags(unsigned int flag)
+      {
+        _flags &= ~flag;
+      }
+
     private:
       void *_paddr_begin;
       void *_paddr_end;
 
       unsigned int _count;
       int _order;
+      unsigned int _flags;
 
       int computeOrder();
+  };
+
+  class VMemArea // Virtual Memory Area
+  {
+    public:
+      enum Flags
+      {
+        KERNEL  = 0x10,
+        SWAPPED = 0x20
+      };
+
+      VMemArea(PMemArea *pma, void *vaddr_begin, unsigned long nr_pages)
+        : _vaddr_begin(vaddr_begin), _pma(pma)
+      {
+        _vaddr_end = (void *)
+          ((unsigned long) vaddr_begin + (nr_pages << 12) - 1);
+      }
+
+      VMemArea(PMemArea *pma, void *vaddr_begin, void *vaddr_end)
+        : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pma(pma)
+      { }
+
+      bool operator <(const VMemArea &vma) const
+      {
+        return (unsigned long) _vaddr_begin < (unsigned long) vma._vaddr_begin;
+      }
+
+      bool getFlag(unsigned int flag)
+      {
+        return _flags & flag;
+      }
+
+      void setFlags(unsigned int flag)
+      {
+        _flags |= flag;
+      }
+
+      void unsetFlags(unsigned int flag)
+      {
+        _flags &= ~flag;
+      }
+
+      void *begin()
+      {
+        return _vaddr_begin;
+      }
+
+      void *end()
+      {
+        return _vaddr_end;
+      }
+
+      PMemArea *getPMA()
+      {
+        return _pma;
+      }
+
+    private:
+      unsigned int _flags;
+
+      void *_vaddr_begin;
+      void *_vaddr_end;
+
+      PMemArea *_pma;
   };
 
   class ZoneAllocator
   {
     public:
-      bool init(unsigned long start, size_t nrPages, Set<PMemArea> &reserved,
-          Set<PMemArea> &mapped);
+      bool init(unsigned long start, size_t nrPages, Set<PMemArea> &toSet);
 
-      bool allocate(size_t nrPages, PMemArea &pma);
-      bool deallocate(PMemArea &pma);
-
-      bool freeSet(PMemArea *pma)
-      {
-        _pmas.push_front(pma);
-      }
-
-      PMemArea *freeGet()
-      {
-        return _pmas.pop_front();
-      }
-
-      size_t freeNr()
-      {
-        return _listFree.size();
-      }
+      PMemArea *allocate(size_t nrPages);
+      bool deallocate(PMemArea *pma);
 
       unsigned long begin()
       {
@@ -174,9 +181,9 @@ namespace mem
         return _startAddr + (_nrPages << 12) - 1;
       }
 
-      size_t totPages()
+      size_t nrPages()
       {
-        return _totPages;
+        return _nrPages;
       }
 
       size_t allocPages()
@@ -187,25 +194,23 @@ namespace mem
     private:
       struct Bucket
       {
-        List<PMemArea> pmas;
+        Map<unsigned long, PMemArea *> pmas;
         // spinlock
       };
 
-      void split(PMemArea &from, PMemArea &to1, PMemArea &to2);
+      void split(PMemArea *from, PMemArea **to1, PMemArea **to2);
 
       Bucket _buckets[MAXBUCKET];
-      List<PMemArea> _listFree;
-
       unsigned long _startAddr;
       size_t _nrPages;
-
-      size_t _totPages;
       size_t _allocPages;
   };
 
   struct PhysAllocator
   {
+// #ifdef MIKRO_ZONE_DMA
     ZoneAllocator _zoneDMA;
+// #endif /* MIKRO_ZONE_DMA */
     ZoneAllocator _zoneKernel;
     ZoneAllocator _zoneHigh;
   };
@@ -219,15 +224,8 @@ namespace mem
 
       virtual bool init(multiboot_info_t *info) = 0;
 
-      /*
-       * WARNING:
-       * ********
-       * Make sure your don't modify any kernel memory structures before
-       * calling this fonction!!!
-       */
-      // TODO: enough free page checking
-      PMemArea *getFreePMA(size_t nr_page, bool kernel);
-      bool setFreePMA(void *vaddr);
+      PMemArea *getFreePMA(size_t nr_page, char flags);
+      bool setFreePMA(PMemArea *pma);
 
       unsigned long kernelOffset()
       {

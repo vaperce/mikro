@@ -2,5 +2,4 @@ SRC += display/x86/display_writer_i.cc \
 			 memory/x86/gdt_manager.cc \
 			 memory/x86/memory_manager_i.cc \
 			 smp/x86/smp_manager_i.cc \
-			 smp/x86/mp.cc \
-			 memory/x86/paging_i.cc
+			 smp/x86/mp.cc

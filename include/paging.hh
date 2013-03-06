@@ -191,10 +191,13 @@ namespace mem
     public:
       enum PageFlags
       {
-        READ    = 0x1,
-        WRITE   = 0x2,
-        EXEC    = 0x4,
-        SHARED  = 0x8
+        READ        = 0x1,
+        WRITE       = 0x2,
+        EXEC        = 0x4,
+        SHARED      = 0x8,
+        ZONE_DMA    = 0x10,
+        ZONE_KERNEL = 0x11,
+        ZONE_HIGH   = 0x12
       };
 
       /**
