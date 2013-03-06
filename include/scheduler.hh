@@ -13,7 +13,7 @@ namespace scheduler
       virtual void schedule() = 0;
   };
 
-  Scheduler *scheduler;
+  extern Scheduler *scheduler;
 }
 
 #endif /* SCHEDULER_HH_ */

@@ -6,4 +6,6 @@ SRC = main.cc \
 			cpp_support/__cxa_pure_virtual.cc \
 			panic.cc \
 			memory/allocator_internal.cc \
-			display/logger.cc
+			display/logger.cc \
+			schedule/scheduler.cc \
+			schedule/scheduler_rr.cc
