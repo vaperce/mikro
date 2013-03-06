@@ -3,8 +3,13 @@
 
 namespace task
 {
+  struct Task
+  {
+  };
+
   class TaskManager
   {
+    virtual void switchTo(Task *task) = 0;
 
   };
 }

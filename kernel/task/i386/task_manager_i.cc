@@ -2,5 +2,8 @@
 
 namespace task
 {
+  void TaskManagerI386::switchTo(Task *task)
+  {
 
+  }
 }

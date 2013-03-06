@@ -3,9 +3,14 @@
 
 namespace task
 {
-  class TaskManagerI386
+  struct TaskI386 : public Task
   {
 
+  };
+
+  class TaskManagerI386
+  {
+    virtual void switchTo(Task *task);
   };
 }
 
