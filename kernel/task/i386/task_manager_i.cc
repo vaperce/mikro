@@ -5,6 +5,9 @@ namespace task
   TaskManagerI386 manager_i386;
   TaskManager *manager = &manager_i386;
 
+  TaskManagerI386::TaskManagerI386() : TaskManager()
+  {
+  }
 
   /* 1 - Save curent task
    * 2 - Set kernel stack in tss

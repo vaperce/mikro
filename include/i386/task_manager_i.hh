@@ -8,12 +8,14 @@ namespace task
 {
   struct TaskI386 : public Task
   {
+    /* Env */
     irq::RegsDumpI386 regs;
   };
 
   class TaskManagerI386 : public TaskManager
   {
     public:
+      TaskManagerI386();
       virtual void switchTo(Task *task);
   };
 }

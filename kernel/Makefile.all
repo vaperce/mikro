@@ -8,4 +8,5 @@ SRC = main.cc \
 			memory/allocator_internal.cc \
 			display/logger.cc \
 			schedule/scheduler.cc \
+			task/task_manager.cc \
 			schedule/scheduler_rr.cc
