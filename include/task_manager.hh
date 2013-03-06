@@ -9,8 +9,8 @@ namespace task
 
   class TaskManager
   {
-    virtual void switchTo(Task *task) = 0;
-
+    public:
+      virtual void switchTo(Task *task) = 0;
   };
 }
 
