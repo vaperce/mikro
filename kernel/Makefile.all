@@ -9,3 +9,4 @@ SRC = main.cc \
 			memory/allocator_internal.cc \
 			memory/paging_internal.cc \
 			display/logger.cc
+			utils/cstring.cc
