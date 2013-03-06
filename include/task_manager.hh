@@ -16,6 +16,7 @@ namespace task
   {
     public:
       TaskManager();
+      virtual void init() = 0;
       virtual void updateCurrentTime();
       virtual void switchTo(Task *task) = 0;
 

@@ -9,6 +9,14 @@ namespace task
   {
   }
 
+  /*
+   * 1 - Set tss
+   */
+
+  void TaskManagerI386::init()
+  {
+  }
+
   /* 1 - Save curent task
    * 2 - Set kernel stack in tss
    * 3 - Set environement in stack

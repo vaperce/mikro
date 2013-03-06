@@ -16,6 +16,7 @@ namespace task
   {
     public:
       TaskManagerI386();
+      virtual void init();
       virtual void switchTo(Task *task);
   };
 }
