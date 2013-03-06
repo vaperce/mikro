@@ -117,12 +117,13 @@ done
 
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+HOST_ARCH=`uname -m`
 
 if [ $TARGET_ARCH == "armv7" ]
 then
   ARCH_TO_BUILD="arm"
 else
-  ARCH_TO_BUILD=$TARGET_ARCH
+  ARCH_TO_BUILD="$TARGET_ARCH"
 fi
 
 case $HOST_SYSTEM in
@@ -135,7 +136,7 @@ case $HOST_SYSTEM in
     AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
     OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
 
-    if [ $TARGET_ARCH == "x86_64" ]
+    if [ $ARCH_TO_BUILD == "x86_64" ]
     then
       # gdb is biarch for i386/x86_64 just build the i386 version
       check_toolchain_tool gdb gdb "i386"
@@ -152,12 +153,14 @@ case $HOST_SYSTEM in
     check_tools clang sfdisk mkfs.ext2
 
     # Check for the needed tools
-    if [ $HOST_SYSTEM != $TARGET_ARCH ]
+    if [ $HOST_ARCH != $TARGET_ARCH ]
     then
 
-      if [ $HOST_SYSTEM != "x86_64" ] &&\
-          [ $TARGET_ARCH != "i386" ]
+      if [ $HOST_ARCH == "x86_64" ] &&\
+          [ $TARGET_ARCH == "i386" ]
       then
+        break
+      else
         check_toolchain_tool ld binutils $ARCH_TO_BUILD
         LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
         AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
