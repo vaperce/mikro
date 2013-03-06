@@ -23,7 +23,8 @@ namespace scheduler
       return;
    
     task_to = _tasks->pop_front();
-    task::manager->switchTo(task_to);
     _tasks->push_back(task_to);
+    task::manager->switchTo(task_to);
+    // Code not recheable!
   }
 }
