@@ -24,6 +24,8 @@ namespace scheduler
     if (_tasks->empty())
       return;
 
+    /* FIXME: if curTask->run_time > 100 : do switch */
+
     task_to = _tasks->pop_front();
     _tasks->push_back(task_to);
     task::manager->switchTo(task_to);
