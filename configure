@@ -118,15 +118,22 @@ done
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 
+if [ $TARGET_ARCH == "armv7" ]
+then
+  ARCH_TO_BUILD="arm"
+else
+  ARCH_TO_BUILD=$TARGET_ARCH
+fi
+
 case $HOST_SYSTEM in
   "darwin")
     check_tools clang fuse-ext2 fdisk
 
     # On darwin we have to build binutils at least for ld..
-    check_toolchain_tool ld binutils $TARGET_ARCH
-    LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-    AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-    OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+    check_toolchain_tool ld binutils $ARCH_TO_BUILD
+    LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+    AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+    OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
 
     if [ $TARGET_ARCH == "x86_64" ]
     then
@@ -134,8 +141,8 @@ case $HOST_SYSTEM in
       check_toolchain_tool gdb gdb "i386"
       GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
     else
-      check_toolchain_tool gdb gdb $TARGET_ARCH
-      GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+      check_toolchain_tool gdb gdb $ARCH_TO_BUILD
+      GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
     fi
 
     ECHO='echo'
@@ -148,13 +155,13 @@ case $HOST_SYSTEM in
     if [ $HOST_SYSTEM != $TARGET_ARCH ]
     then
 
-      if [ $HOST_SYSTEM == "x86_64" ] &&\
+      if [ $HOST_SYSTEM != "x86_64" ] &&\
           [ $TARGET_ARCH != "i386" ]
       then
-        check_toolchain_tool ld binutils $TARGET_ARCH
-        LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-        AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-        OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+        check_toolchain_tool ld binutils $ARCH_TO_BUILD
+        LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+        AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+        OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
 
         if [ $TARGET_ARCH == "x86_64" ]
         then
@@ -162,8 +169,8 @@ case $HOST_SYSTEM in
           check_toolchain_tool gdb gdb "i386"
           GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
         else
-          check_toolchain_tool gdb gdb $TARGET_ARCH
-          GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+          check_toolchain_tool gdb gdb $ARCH_TO_BUILD
+          GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
         fi
       fi
     fi
