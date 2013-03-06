@@ -27,9 +27,11 @@ namespace dsp
       virtual void writeChar(char c);
 
     private:
+      void _updateCursor();
       void _moveCursor();
       void _displayTab();
       void _clearScreen();
+      void _scroll();
 
       char* _video_mem;
       unsigned char _cursor_c;

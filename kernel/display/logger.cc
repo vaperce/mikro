@@ -20,6 +20,10 @@ Logger<RealLogger> info(Info, "INF");
 Logger<RealLogger> verbose(Verbose, "VRB");
 
 #ifdef DEBUG
+
+const char* log_focus_module = 0;
+const char* log_current_module = 0;
+
 Logger<RealLogger> debug(Debug, "DBG");
 LogLevel global_log_level = Debug;
 #else

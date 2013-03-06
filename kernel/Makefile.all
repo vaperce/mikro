@@ -4,9 +4,11 @@ SRC = main.cc \
 			display/display_manager.cc \
 			display/display_writer.cc \
 			cpp_support/__cxa_pure_virtual.cc \
+			cpp_support/__cxa.cc \
 			panic.cc \
 			memory/allocator_internal.cc \
 			display/logger.cc \
 			schedule/scheduler.cc \
 			task/task_manager.cc \
-			schedule/scheduler_rr.cc
+			schedule/scheduler_rr.cc \
+			utils/cstring.cc
