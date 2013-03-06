@@ -19,9 +19,11 @@ namespace scheduler
   {
     task::Task *task_to;
 
+    task::manager->updateCurrentTime();
+
     if (_tasks->empty())
       return;
-   
+
     task_to = _tasks->pop_front();
     _tasks->push_back(task_to);
     task::manager->switchTo(task_to);
