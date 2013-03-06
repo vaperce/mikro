@@ -12,6 +12,8 @@ namespace task
     public:
       virtual void switchTo(Task *task) = 0;
   };
+
+  extern TaskManager * manager;
 }
 
 #endif /* TASK_MANAGER_HH_ */

@@ -20,7 +20,7 @@ class List
     class ListItem
     {
       public:
-        ListItem(A &item)
+        ListItem(const A &item)
           : _item(item), _next(0), _prev(0)
         { }
 
@@ -31,7 +31,7 @@ class List
 
   public:
     List()
-      : _tail(0), _head(0), _size(0)
+      : _head(0), _tail(0), _size(0)
     { }
 
     ~List()
@@ -138,12 +138,13 @@ class List
       }
       else
       {
-        lit->next = _tail;
-        _tail->prev = lit;
+        lit->_next = _tail;
+        _tail->_prev = lit;
         _tail = lit;
       }
 
       _size++;
+      return true;
     }
 
     A pop_back()
@@ -232,7 +233,7 @@ class List
 
       lit->next = it._cur_it->next;
       it._cur_it->next = lit;
-      lit->prev = it._cur_it;
+      lit->_prev = it._cur_it;
 
       _size++;
       return true;

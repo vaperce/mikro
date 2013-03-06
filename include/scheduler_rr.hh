@@ -6,14 +6,20 @@
  */
 
 # include <scheduler.hh>
+# include <types.hh>
+# include <list.hh>
 
 namespace scheduler
 {
   class RoundRobinScheduler : public Scheduler
   {
     public:
+      RoundRobinScheduler();
       virtual void addTask(task::Task *task);
       virtual void schedule();
+
+    private:
+      List<task::Task*> *_tasks;
   };
 }
 

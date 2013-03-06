@@ -10,7 +10,7 @@ namespace task
 
   };
 
-  class TaskManagerI386
+  class TaskManagerI386 : public TaskManager
   {
     public:
       virtual void switchTo(Task *task);
