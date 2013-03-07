@@ -49,7 +49,8 @@
                           GDT_DPL_0 | \
                           GDT_NOT_SYSTEM)
 
-# define GDT_SIZE 3
+/* FIXME: must be 255? */
+# define GDT_SIZE 10
 
 class GDTManager
 {

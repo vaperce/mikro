@@ -18,6 +18,13 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
+extern "C" void generalFault(struct irq::RegsDump* regs)
+{
+  (void)regs;
+  dsp::kout << "\nGeneral Protection Fault\n";
+  while (1);
+}
+
 namespace irq
 {
 
@@ -41,6 +48,9 @@ void IRQManagerI386::init()
 
   pic_manager.init();
   STI();
+
+  /* set default exceptions */
+  setHandler(0xD, generalFault);
 }
 
 bool IRQManagerI386::setHandler(u32 num, irq_handler h)
