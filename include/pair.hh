@@ -15,7 +15,7 @@ class Pair
       : first(a), second(b)
     { }
 
-    Pair &operator =(const Pair<A, B> &pair) const
+    Pair &operator =(const Pair<A, B> &pair)
     {
       first = pair.first;
       second = pair.second;
