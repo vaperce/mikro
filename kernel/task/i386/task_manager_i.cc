@@ -28,12 +28,13 @@ namespace task
 
   void TaskManagerI386::switchTo(Task *task_from, Task *task_to)
   {
-    TaskI386 *task_to_i = reinterpret_cast<TaskI386*>(task_to);
-    TaskI386 *task_from_i = reinterpret_cast<TaskI386*>(task_from);
+    TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
+    TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
+    irq::IRQManagerI386 *irq_m;
     irq::RegsDumpI386 *cur_regs;
       
     /* 1 */  
-    cur_regs = reinterpret_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
+    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
     memcpy(cur_regs, &task_from_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 2 */
@@ -43,8 +44,11 @@ namespace task
     /* 3 */
 
     /* 4 */
+    irq_m = static_cast<irq::IRQManagerI386*>(irq::manager);
+    irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
 
     /* 5 */
+    AsmI386.set_cr3(task_to_i->cr3);
 
     /* 6 - 7 */
 

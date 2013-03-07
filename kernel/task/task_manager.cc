@@ -3,7 +3,6 @@
 namespace task
 {
   TaskManager::TaskManager()
-    : _current(0)
   {
   }
 

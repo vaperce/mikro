@@ -52,9 +52,12 @@ namespace irq
     public:
       virtual void init();
       virtual bool setHandler(u32 num, irq_handler h);
+
+      /* Set get */
       virtual RegsDump* getCurrentRegsDump();
-      
       void setCurrentRegsDump(RegsDump *regs);
+
+
       PicManager pic_manager;
 
     private:

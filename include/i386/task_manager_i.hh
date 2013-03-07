@@ -3,6 +3,7 @@
 
 # include <task_manager.hh>
 # include <i386/irq_manager_i.hh>
+# include <i386/asm.hh>
 # include <cstring.hh>
 
 namespace task
@@ -11,6 +12,7 @@ namespace task
   {
     /* Env */
     irq::RegsDumpI386   regs;
+
     /* Memory */
     uint32_t            cr3;
   };

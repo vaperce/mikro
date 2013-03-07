@@ -20,7 +20,7 @@ namespace scheduler
     task::Task *task_to;
     task::Task *task_from;
 
-    task::manager->updateCurrentTime();
+    task::manager->updateCurrentTime(_cur_task);
 
     if (_tasks->empty())
       return;
