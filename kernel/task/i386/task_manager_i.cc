@@ -51,8 +51,7 @@ namespace task
     memcpy(cur_regs, &task_from_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 2 */
-
-    /* FIXEM */
+    _tss.esp0 = task_to_i->esp0;
 
     /* 3 */
 

@@ -18,6 +18,7 @@ namespace task
 
     /* Memory */
     uint32_t            cr3;
+    uint32_t            esp0;
   };
 
   struct tss
