@@ -14,3 +14,9 @@ make
 
 To boot the kernel with the bootloader:
 make boot
+
+
+Dependencies:
+-------------
+
+Qemu or Bochs

@@ -36,8 +36,8 @@ class RbTree
     class Node
     {
       public:
-        Node(A &item, Node *father)
-          : _item(item), _left(0), _right(0), _father(father)
+        Node(const A &item, Node *father)
+          : _item(item), _father(father), _left(0), _right(0)
         { }
 
         A _item;
@@ -45,7 +45,7 @@ class RbTree
         Node *_left;
         Node *_right;
 
-        bool color;
+        bool _color;
     };
 
   public:
@@ -77,11 +77,15 @@ class RbTree
           return _cur_it == it._cur_it;
         }
 
-        void operator ++()
+        bool operator !=(const Iterator &it)
+        {
+          return _cur_it != it._cur_it;
+        }
+
+        Iterator &operator ++() // Prefix
         {
           if (!_cur_it)
-            return;
-
+            return *this;
 
           if (_cur_it->_right)
           {
@@ -101,6 +105,34 @@ class RbTree
                 break;
             }
             while (_cur_it->_right == nit);
+          }
+
+          return *this;
+        }
+
+        Iterator &operator --() // Prefix
+        {
+          if (!_cur_it)
+            return *this;
+
+          if (_cur_it->_left)
+          {
+            _cur_it = _cur_it->_left;
+            while (_cur_it->_right)
+              _cur_it = _cur_it->_right;
+          }
+          else
+          {
+            Node *nit;
+            do
+            {
+              nit = _cur_it;
+              _cur_it = _cur_it->_father;
+
+              if (!_cur_it)
+                break;
+            }
+            while (_cur_it->_left == nit);
           }
         }
 
@@ -178,6 +210,11 @@ class RbTree
     Node *_root;
     size_t _size;
 
+    Iterator makeIterator(Node *n) const
+    {
+      return Iterator(n);
+    }
+
     void erase_internal(Node *n)
     {
       Node *child;
@@ -219,7 +256,7 @@ class RbTree
       {
         _root = child;
         if (child)
-          child->color = BLACK;
+          child->_color = BLACK;
       }
 
       child->_left = n->_left;
@@ -330,7 +367,7 @@ restart:
       }
 
       // case 4:
-      if (n == n->_father->_right && n->_parent == gf->_left)
+      if (n == n->_father->_right && n->_father == gf->_left)
       {
         rotate_left(n->_father);
         n = n->_left;
@@ -462,7 +499,7 @@ restart:
           (!s->_left || s->_left->_color == BLACK) &&
           (!s->_right || s->_right->_color == BLACK))
       {
-        s->_color == RED;
+        s->_color = RED;
         n = n->_father;
         goto restart;
       }
@@ -482,8 +519,8 @@ restart:
       // Case 5:
       if (n == n->_father->_left &&
           s->_color == BLACK &&
-          !(!s->_left && s->_left != RED) &&
-          (!s && s->_right == BLACK))
+          !(!s->_left && s->_left->_color != RED) &&
+          (!s->_right || s->_right->_color == BLACK))
       {
         s->_color = RED;
         s->_left->_color = BLACK;
@@ -491,7 +528,7 @@ restart:
       }
       else if (n == n->_father->_right &&
                s->_color == BLACK &&
-               (!s && s->_left == BLACK) &&
+               (s->_left && s->_left->_color == BLACK) &&
                !(!s->_right && s->_right != RED))
       {
         s->_color = RED;

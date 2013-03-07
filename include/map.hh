@@ -46,14 +46,14 @@ class Map
       typename RbTree<Pair<A, B> >::Node *nit = 0;
 
       if (insert_internal(new_item, &nit))
-        return make_pair(typename RbTree<Pair<A, B> >::Iterator(nit), false);
+        return make_pair(RbTree<Pair<A, B> >::makeIterator(nit), false);
       else
-        return make_pair(typename RbTree<Pair<A, B> >::Iterator(nit), true);
+        return make_pair(RbTree<Pair<A, B> >::makeIterator(nit), true);
     }
 
     typename RbTree<Pair<A, B> >::Iterator find(const A &key) const
     {
-      return typename RbTree<Pair<A, B> >::Iterator(find_internal(key));
+      return RbTree<Pair<A, B> >::makeIterator(find_internal(key));
     }
 
   private:
@@ -62,6 +62,11 @@ class Map
     bool inf(const A &a, const Pair<A, B> &b) const
     {
       return _comp(a, b.first);
+    }
+
+    bool inf(const Pair<A, B> &a, const A &b) const
+    {
+      return _comp(a.first, b);
     }
 
     bool eq(const A &a, const Pair<A, B> &b) const
@@ -88,7 +93,7 @@ class Map
           {
             if (!nit->_left)
             {
-              nit->_left = new typename RbTree<Pair<A, B> >::Node(item, n);
+              nit->_left = new typename RbTree<Pair<A, B> >::Node(item, nit);
               nit = nit->_left;
               if (!nit)
               {
@@ -104,7 +109,7 @@ class Map
           {
             if (!nit->_right)
             {
-              nit->_right = new typename RbTree<Pair<A, B> >::Node(item, n);
+              nit->_right = new typename RbTree<Pair<A, B> >::Node(item, nit);
               nit = nit->_right;
               if (!nit)
               {
@@ -120,7 +125,7 @@ class Map
       }
       else
       {
-        nit = new typename RbTree<Pair<A, B> >::Node(item, n);
+        nit = new typename RbTree<Pair<A, B> >::Node(item, 0);
         if (!nit)
         {
           *n = 0;
@@ -129,14 +134,14 @@ class Map
         RbTree<Pair<A, B> >::_root = nit;
       }
 
-      insert_balance(nit);
+      RbTree<Pair<A, B> >::insert_balance(nit);
       RbTree<Pair<A, B> >::_size++;
       *n = nit;
 
       return true;
     }
 
-    typename RbTree<Pair<A, B> >::Node *find_internal(const A &key)
+    typename RbTree<Pair<A, B> >::Node *find_internal(const A &key) const
     {
       typename RbTree<Pair<A, B> >::Node *nit = RbTree<Pair<A, B> >::_root;
 
