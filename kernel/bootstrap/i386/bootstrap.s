@@ -66,6 +66,11 @@ upper:
   cmp  $start_dtors, %ebx
   ja   3b
 
+/* call finalize to execute every callbacks */
+  push $0
+  call __cxa_finalize
+  add $4, %esp
+
   cli
 end:
   hlt

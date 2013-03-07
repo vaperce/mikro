@@ -9,6 +9,9 @@
 #ifndef ICXXABI_HH_
 # define ICXXABI_HH_
 
+extern "C"
+{
+
 /*
  * Register a function to be called at the exit of the kernel.
  * This function returns -1 in case of failure, 0 otherwise.
@@ -20,5 +23,7 @@ int __cxa_atexit(void (*destructor) (void *), void* arg, void* dso);
  * Otherwise call only the specified destructor.
  */
 void __cxa_finalize(void* f);
+
+}
 
 #endif /* !ICXXABI_HH_ */
