@@ -6,6 +6,8 @@
  *
  */
 
+#include <logger.hh>
+
 #include <x86/memory_manager_i.hh>
 
 namespace mem
@@ -16,6 +18,7 @@ MemoryManager* manager = &mem_manager_x86;
 
 void MemoryManagerX86::init()
 {
+  log::info("Memory") << "init";
   _gdtm.initDefaultGDT();
 }
 

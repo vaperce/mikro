@@ -6,7 +6,7 @@
  *
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 #include <x86/gdt_manager.hh>
 
 #include <i386/irq_manager_i.hh>
@@ -37,6 +37,7 @@ IRQManager* manager = &mananger_x86;
 
 void IRQManagerI386::init()
 {
+  log::info("IRQ") << "init";
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
     _handler_table[i] = 0;
 

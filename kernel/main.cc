@@ -14,6 +14,7 @@
 #include <irq_manager.hh>
 #include <panic.hh>
 #include <smp_manager.hh>
+#include <logger.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -23,11 +24,12 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     err::panic("Incorrect multiboot magic.");
   }
   
+  log::info("Mikro") << "Kernel is booting...";
+
   serial::manager->init(serial::COM_1);
 #ifdef CONSOLE_SERIAL
   dsp::dwriter = serial::manager;
 #endif
-  dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
   irq::manager->init();
