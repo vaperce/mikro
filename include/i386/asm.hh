@@ -40,6 +40,4 @@ SET_CRX(4)
 
 };
 
-Asm AsmI386;
-
 #endif /* ASM_HH_ */

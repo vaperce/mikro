@@ -48,7 +48,7 @@ namespace task
     irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
 
     /* 5 */
-    AsmI386.set_cr3(task_to_i->cr3);
+    Asm::set_cr3(task_to_i->cr3);
 
     /* 6 - 7 */
 
