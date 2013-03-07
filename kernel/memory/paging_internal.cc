@@ -53,7 +53,7 @@ bool ZoneAllocator::init(unsigned long start, size_t nrPages,
 
   PMemArea *tmpPMA;
 
-  for (Set<PMemArea>::Iterator it = toSet.begin(); it != toSet.end(); it++)
+  for (Set<PMemArea>::Iterator it = toSet.begin(); it != toSet.end(); ++it)
   {
     if ((unsigned long) (*it).end() < start ||
         (unsigned long) (*it).begin() > endZone)
@@ -357,16 +357,16 @@ bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
 bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, unsigned long max)
 {
   Set<PMemArea>::Iterator itNext = in.begin();
-  itNext++;
+  ++itNext;
 
-  for (Set<PMemArea>::Iterator it = in.begin(); it != in.end(); it++, itNext++)
+  for (Set<PMemArea>::Iterator it = in.begin(); it != in.end(); ++it, ++itNext)
   {
     if (it == in.begin() && (*it).begin() != (void *) 0x0)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res = out.insert(PMemArea(0,
               (void *) ((unsigned long) (*it).begin() - 1)));
 
-      if (ins_res == out.end())
+      if (ins_res.first == out.end())
         return false;
     }
 
@@ -376,10 +376,10 @@ bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, unsigned long max)
         out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
               (void *) ((unsigned long) (*itNext).begin() - 1)));
 
-      if (ins_res == out.end())
+      if (ins_res.first == out.end())
         return false;
     }
-    else if (in.end() != (void *) max)
+    else if ((*it).end() != (void *) max)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res =
         out.insert(PMemArea((void *) ((unsigned long) (*it).begin() - 1),
@@ -389,6 +389,8 @@ bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, unsigned long max)
         return false;
     }
   }
+
+  return true;
 }
 
 }
