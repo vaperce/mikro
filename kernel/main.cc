@@ -15,6 +15,12 @@
 #include <panic.hh>
 #include <smp_manager.hh>
 #include <task_manager.hh>
+#include <scheduler.hh>
+
+extern "C" void toto(void)
+{
+  dsp::kout << "toto\n\n";
+}
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -35,6 +41,9 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   task::manager->init();
 
   info = 0;
+
+  task::Task *task = task::manager->build((u32)&toto, 0);
+  scheduler::scheduler->addTask(task);
 
   while (1)
     ;

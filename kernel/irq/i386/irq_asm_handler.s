@@ -24,6 +24,12 @@
 
 asm_common_stub:
   dump_regs
+  
+  push %eax
+  movw $0x10, %ax
+  movw %ax, %ds
+  pop %eax
+  
   push %esp
   call idtDispatcher
   add $4, %esp

@@ -9,6 +9,7 @@
 #include <display_manager.hh>
 #include <x86/gdt_manager.hh>
 
+#include <i386/asm.hh>
 #include <i386/irq_manager_i.hh>
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
@@ -23,6 +24,14 @@ extern "C" void generalFault(struct irq::RegsDump* regs)
   (void)regs;
   dsp::kout << "\nGeneral Protection Fault\n";
   while (1);
+}
+
+extern "C" void pageFault(struct irq::RegsDump* regs)
+{
+  (void)regs;
+  dsp::kout << "\nPage Fault at " << AsmI386::get_cr2() << "\n";
+
+  /* FIXME: page fault reparation */
 }
 
 namespace irq
@@ -47,17 +56,25 @@ void IRQManagerI386::init()
   LIDT(_idt_ptr);
 
   pic_manager.init();
-  STI();
+  pit_manager.init();
 
   /* set default exceptions */
   setHandler(0xD, generalFault);
+  setHandler(0xE, pageFault);
+
+  STI();
 }
 
 bool IRQManagerI386::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  _handler_table[num] = h;
+  if (num >= PIC_MASTER_INTR &&
+      num < PIC_MASTER_INTR + PIC_IRQ_TABLE_SIZE &&
+      _handler_table[num])
+    pic_manager.setHandler(num - PIC_MASTER_INTR, h);
+  else  
+    _handler_table[num] = h;
   return true;
 }
 

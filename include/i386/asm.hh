@@ -1,6 +1,8 @@
 #ifndef ASM_I_HH_
 # define ASM_I_HH_
 
+# include <types.hh>
+
 struct AsmI386
 {
 

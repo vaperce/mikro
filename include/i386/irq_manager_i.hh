@@ -11,6 +11,7 @@
 
 # include <irq_manager.hh>
 # include <i386/pic_manager.hh>
+# include <i386/pit_manager.hh>
 
 # define LIDT(Value)                       \
   __asm__ __volatile__ ("lidt %0" : : "m"(Value) )
@@ -59,6 +60,7 @@ namespace irq
 
 
       PicManager pic_manager;
+      PitManager pit_manager;
 
     private:
       void _fillIdt(u32 idx, size_t function_addr);

@@ -24,6 +24,8 @@ namespace scheduler
 
     if (_tasks->empty())
       return;
+    if (_tasks->size() == 1 && _cur_task != 0)
+      return;
 
     /* FIXME: if curTask->run_time > 100 : do switch */
 

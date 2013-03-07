@@ -44,20 +44,22 @@ namespace task
     irq::IRQManagerI386 *irq_m;
     irq::RegsDumpI386   *cur_regs;
 
+    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
       
     /* 1 */  
-    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
-    memcpy(cur_regs, &task_from_i->regs, sizeof (irq::RegsDumpI386));
+    if (task_from_i != 0)
+      memcpy(&task_from_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
 
     /* 2 */
     _tss.esp0 = task_to_i->esp0;
 
     /* 3 */
-    memcpy(&task_to_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
+    memcpy(cur_regs, &task_to_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 4 */
     irq_m = static_cast<irq::IRQManagerI386*>(irq::manager);
     irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
+
 
     /* 5 */
     AsmI386::set_cr3(task_to_i->cr3);
@@ -79,9 +81,13 @@ namespace task
     task->esp0 = task->regs.esp;
     
     task->regs.cs = 0x8;
-    task->regs.cs = 0x10;
+    task->regs.ds = 0x10;
     task->regs.ss = 0x10;
+    task->regs.es = 0x10;
+    task->regs.gs = 0x10;
+    task->regs.fs = 0x10;
 
+    task->cr3 = AsmI386::get_cr3();
     /* done */
 
     return task;
