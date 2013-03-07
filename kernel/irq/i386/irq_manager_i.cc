@@ -18,21 +18,11 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
-{
-  if (_handler_table[dump->int_num])
-    _handler_table[dump->int_num](dump);
-  else
-  {
-    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
-  }
-}
-
 namespace irq
 {
 
-IRQManagerI386 mananger_x86;
-IRQManager* manager = &mananger_x86;
+IRQManagerI386 manager_x86;
+IRQManager* manager = &manager_x86;
 
 
 void IRQManagerI386::init()
@@ -95,4 +85,25 @@ void IRQManagerI386::_zeroIdt(u32 idx)
   _idt_table[idx].off_16_31 = 0;
 }
 
+RegsDump* IRQManagerI386::getCurrentRegsDump()
+{
+  return _cur_regs;
+}
+
+void IRQManagerI386::setCurrentRegsDump(RegsDump *regs)
+{
+  _cur_regs = regs;
+}
+
+}
+
+extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
+{
+  irq::manager_x86.setCurrentRegsDump(dump);
+  if (_handler_table[dump->int_num])
+    _handler_table[dump->int_num](dump);
+  else
+  {
+    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
+  }
 }
