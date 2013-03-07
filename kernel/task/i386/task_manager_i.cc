@@ -35,8 +35,6 @@ namespace task
    * 3 - Set environement in stack
    * 4 - Acknolegde interrutpion
    * 5 - Set CR3
-   * 6 - Set register from stack
-   * 7 - IRET
    */
 
   void TaskManagerI386::switchTo(Task *task_from, Task *task_to)
@@ -44,7 +42,8 @@ namespace task
     TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
     TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
     irq::IRQManagerI386 *irq_m;
-    irq::RegsDumpI386 *cur_regs;
+    irq::RegsDumpI386   *cur_regs;
+
       
     /* 1 */  
     cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
@@ -54,6 +53,7 @@ namespace task
     _tss.esp0 = task_to_i->esp0;
 
     /* 3 */
+    memcpy(&task_to_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
 
     /* 4 */
     irq_m = static_cast<irq::IRQManagerI386*>(irq::manager);
@@ -62,8 +62,24 @@ namespace task
     /* 5 */
     AsmI386::set_cr3(task_to_i->cr3);
 
-    /* 6 - 7 */
+  }
 
+  Task* TaskManagerI386::build(uint32_t entry, u8 dlp)
+  {
+    TaskI386 *task = new TaskI386();
 
+    task->regs.eip = entry;
+
+    /* FIXME: when alloc is donne
+     * do:
+     */
+
+    (void)dlp;
+    __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
+    task->esp0 = task->regs.esp;
+
+    /* done */
+
+    return task;
   }
 }

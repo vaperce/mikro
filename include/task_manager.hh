@@ -19,6 +19,7 @@ namespace task
       virtual void init() = 0;
       virtual void updateCurrentTime(Task *task);
       virtual void switchTo(Task *task_from, Task *task_to) = 0;
+      virtual Task* build(uint32_t entry, u8 dpl) = 0;
   };
 
   extern TaskManager * manager;

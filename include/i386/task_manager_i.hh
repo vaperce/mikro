@@ -71,6 +71,7 @@ namespace task
       TaskManagerI386();
       virtual void init();
       virtual void switchTo(Task *from, Task *to);
+      virtual Task* build(uint32_t entry, u8 dpl);
 
     private:
       tss _tss;
