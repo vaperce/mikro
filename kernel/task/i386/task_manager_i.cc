@@ -15,6 +15,19 @@ namespace task
 
   void TaskManagerI386::init()
   {
+    uint16_t tss_id = 3;
+    mem::MemoryManagerX86 *memx;
+
+    memx = static_cast<mem::MemoryManagerX86*>(mem::manager);
+
+    /* 1 */
+    memset(&_tss, 0x0, sizeof (tss));
+    memx->_gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
+                        (u32)&_tss,
+                        sizeof (tss),
+                        GDT_DPL_3 | 0x9,
+                        0);
+    AsmX86::ltrw(tss_id << 3);
   }
 
   /* 1 - Save curent task
@@ -48,7 +61,7 @@ namespace task
     irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
 
     /* 5 */
-    Asm::set_cr3(task_to_i->cr3);
+    AsmI386::set_cr3(task_to_i->cr3);
 
     /* 6 - 7 */
 

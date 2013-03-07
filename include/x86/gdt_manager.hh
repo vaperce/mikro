@@ -38,6 +38,7 @@
 # define GDT_TYPE_CODE 0x8
 # define GDT_TYPE_DATA_WRITE 0x2
 # define GDT_DPL_0 0x0
+# define GDT_DPL_3 0x20
 # define GDT_PRESENT 0x80
 # define GDT_NOT_SYSTEM 0x10
 

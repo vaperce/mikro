@@ -4,6 +4,9 @@
 # include <task_manager.hh>
 # include <i386/irq_manager_i.hh>
 # include <i386/asm.hh>
+# include <x86/asm.hh>
+# include <x86/gdt_manager.hh>
+# include <x86/memory_manager_i.hh>
 # include <cstring.hh>
 
 namespace task
@@ -59,7 +62,7 @@ namespace task
     uint16_t		io;
     u8          io_bitmap[8192];
     u8          io_end;
-  }			__attribute__ ((packed))tss;
+  }			__attribute__ ((packed));
 
   class TaskManagerI386 : public TaskManager
   {
@@ -67,6 +70,9 @@ namespace task
       TaskManagerI386();
       virtual void init();
       virtual void switchTo(Task *from, Task *to);
+
+    private:
+      tss _tss;
   };
 }
 

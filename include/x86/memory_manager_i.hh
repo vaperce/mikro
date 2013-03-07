@@ -21,7 +21,7 @@ namespace mem
     public:
       virtual void init();
 
-    private:
+    // FIXME: private: make possibility to get it
       GDTManager _gdtm;
   };
 
