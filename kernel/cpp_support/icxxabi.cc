@@ -2,11 +2,7 @@
 
 #include <icxxabi.hh>
 
-#include <display_manager.hh>
 # define ATEXIT_MAX_FUNC_ENTRY 128u
-
-extern "C"
-{
 
 void* __dso_handle = 0;
 
@@ -78,6 +74,4 @@ void __cxa_finalize(void* f)
       }
     }
   }
-}
-
 }
