@@ -26,12 +26,27 @@ namespace task
    * 7 - IRET
    */
 
-  void TaskManagerI386::switchTo(Task *task)
+  void TaskManagerI386::switchTo(Task *task_from, Task *task_to)
   {
-    TaskI386 *taski = reinterpret_cast<TaskI386*>(task);
+    TaskI386 *task_to_i = reinterpret_cast<TaskI386*>(task_to);
+    TaskI386 *task_from_i = reinterpret_cast<TaskI386*>(task_from);
+    irq::RegsDumpI386 *cur_regs;
+      
+    /* 1 */  
+    cur_regs = reinterpret_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
+    memcpy(cur_regs, &task_from_i->regs, sizeof (irq::RegsDumpI386));
 
-    /* FIXME */
-    (void)taski;
+    /* 2 */
+
+    /* FIXEM */
+
+    /* 3 */
+
+    /* 4 */
+
+    /* 5 */
+
+    /* 6 - 7 */
 
 
   }

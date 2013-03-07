@@ -7,10 +7,8 @@ namespace task
   {
   }
 
-  void TaskManager::updateCurrentTime()
+  void TaskManager::updateCurrentTime(Task *task)
   {
-    Task *task = _current;
-   
     if (!task)
       return;
 

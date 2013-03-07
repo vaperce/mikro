@@ -20,6 +20,7 @@ namespace scheduler
 
     private:
       List<task::Task*> *_tasks;
+      task::Task        *_cur_task;
   };
 }
 

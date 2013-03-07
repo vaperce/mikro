@@ -3,13 +3,16 @@
 
 # include <task_manager.hh>
 # include <i386/irq_manager_i.hh>
+# include <cstring.hh>
 
 namespace task
 {
   struct TaskI386 : public Task
   {
     /* Env */
-    irq::RegsDumpI386 regs;
+    irq::RegsDumpI386   regs;
+    /* Memory */
+    uint32_t            cr3;
   };
 
   class TaskManagerI386 : public TaskManager
@@ -17,7 +20,7 @@ namespace task
     public:
       TaskManagerI386();
       virtual void init();
-      virtual void switchTo(Task *task);
+      virtual void switchTo(Task *from, Task *to);
   };
 }
 

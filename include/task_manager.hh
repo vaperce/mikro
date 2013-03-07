@@ -17,11 +17,8 @@ namespace task
     public:
       TaskManager();
       virtual void init() = 0;
-      virtual void updateCurrentTime();
-      virtual void switchTo(Task *task) = 0;
-
-    private:
-      Task *_current;
+      virtual void updateCurrentTime(Task *task);
+      virtual void switchTo(Task *task_from, Task *task_to) = 0;
   };
 
   extern TaskManager * manager;
