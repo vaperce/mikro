@@ -19,6 +19,7 @@ StreamBaseHelper dec(10);
 StreamBaseHelper bin(2);
 
 DisplayManager::DisplayManager()
+  : _base(10)
 {
 }
 

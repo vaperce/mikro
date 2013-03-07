@@ -77,6 +77,10 @@ namespace task
     (void)dlp;
     __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
     task->esp0 = task->regs.esp;
+    
+    task->regs.cs = 0x8;
+    task->regs.cs = 0x10;
+    task->regs.ss = 0x10;
 
     /* done */
 
