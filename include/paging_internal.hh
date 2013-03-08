@@ -9,6 +9,9 @@
 
 #define MAXBUCKET 11 // 42 seems to be too big
 
+#define MINRESERVED 42
+
+#include <list.hh>
 #include <multiboot.h>
 #include <map.hh>
 #include <set.hh>
@@ -68,6 +71,11 @@ namespace mem
         return _paddr_end;
       }
 
+      size_t nrPages()
+      {
+        return ((size_t) _paddr_end - (size_t) _paddr_begin + 1) >> 12;
+      }
+
       int order()
       {
         return _order;
@@ -108,15 +116,16 @@ namespace mem
         SWAPPED = 0x20
       };
 
-      VMemArea(PMemArea *pma, void *vaddr_begin, unsigned long nr_pages)
-        : _vaddr_begin(vaddr_begin), _pma(pma)
+      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
+          unsigned long nr_pages)
+        : _vaddr_begin(vaddr_begin), _pmas(pmas)
       {
         _vaddr_end = (void *)
           ((unsigned long) vaddr_begin + (nr_pages << 12) - 1);
       }
 
-      VMemArea(PMemArea *pma, void *vaddr_begin, void *vaddr_end)
-        : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pma(pma)
+      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
+        : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pmas(pmas)
       { }
 
       bool operator <(const VMemArea &vma) const
@@ -149,9 +158,14 @@ namespace mem
         return _vaddr_end;
       }
 
-      PMemArea *getPMA()
+      size_t nrPages()
       {
-        return _pma;
+        return ((size_t) _vaddr_end - (size_t) _vaddr_begin + 1) >> 12;
+      }
+
+      List<PMemArea *> *getPMAS()
+      {
+        return _pmas;
       }
 
     private:
@@ -160,12 +174,49 @@ namespace mem
       void *_vaddr_begin;
       void *_vaddr_end;
 
-      PMemArea *_pma;
+      List<PMemArea *> *_pmas;
+  };
+
+  class KernelReserve
+  {
+    public:
+      KernelReserve()
+        : _reserve(0), _nrReserved(0)
+      { }
+
+      struct ReservedPage
+      {
+        ReservedPage(void *paddr, void *vaddr)
+          : paddr(paddr), vaddr(vaddr), next(0)
+        { }
+
+        void *paddr;
+        void *vaddr;
+
+        ReservedPage *next;
+      };
+
+      bool add(VMemArea &vma);
+      bool addOne(void *paddr, void *vaddr);
+      bool status()
+      {
+        return _nrReserved > MINRESERVED;
+      }
+      ReservedPage *get();
+
+    private:
+      ReservedPage *_reserve;
+      unsigned long _nrReserved;
+      // spin lock
   };
 
   class ZoneAllocator
   {
     public:
+      ZoneAllocator()
+        : _startAddr(0), _nrPages(0), _allocPages(0)
+      { }
+
       bool init(unsigned long start, size_t nrPages, Set<PMemArea> &toSet);
 
       PMemArea *allocate(size_t nrPages);
@@ -222,7 +273,8 @@ namespace mem
         : _kernelOffset(offset)
        { }
 
-      virtual bool init(multiboot_info_t *info) = 0;
+      virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
+          KernelReserve &reserve) = 0;
 
       PMemArea *getFreePMA(size_t nr_page, char flags);
       bool setFreePMA(PMemArea *pma);
@@ -253,7 +305,15 @@ namespace mem
       }
 
     protected:
-      bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved);
+      bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
+          unsigned long &max);
+      bool addToSet(Set<PMemArea> &set, PMemArea &pma);
+      bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
+          unsigned long max);
+      VMemArea *addStartKernelMapping(PMemArea &pma, char rights,
+          bool freeable, Set<PMemArea> &startMapping,
+          Set<VMemArea> &kernelVMAS);
+
       void clearPage(void *page);
 
       const unsigned long _kernelOffset;

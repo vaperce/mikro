@@ -95,7 +95,6 @@ namespace mem
       PagingInternal *_pi;
 
       friend class Paging;
-      friend class KernelAddressSpace;
   };
 
   /**
@@ -178,8 +177,11 @@ namespace mem
       bool munmap(void *vaddr);
 
     private:
+      KernelReserve _kernelReserve;
       Set<VMemArea> _vmas;
       PagingInternal *_pi;
+
+      friend class Paging;
   };
 
   /**
@@ -194,10 +196,11 @@ namespace mem
         READ        = 0x1,
         WRITE       = 0x2,
         EXEC        = 0x4,
-        SHARED      = 0x8,
-        ZONE_DMA    = 0x10,
-        ZONE_KERNEL = 0x11,
-        ZONE_HIGH   = 0x12
+        KERNEL      = 0x8,
+        SHARED      = 0x10,
+        ZONE_DMA    = 0x20,
+        ZONE_KERNEL = 0x40,
+        ZONE_HIGH   = 0x60
       };
 
       /**
@@ -209,7 +212,7 @@ namespace mem
        */
       static bool init(multiboot_info_t *info)
       {
-        return _pi->init(info);
+        return _pi->init(info, kernelAD._vmas, kernelAD._kernelReserve);
       }
 
       /**

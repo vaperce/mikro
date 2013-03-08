@@ -8,7 +8,7 @@
 #define PAGING_INTERNAL_I
 
 #include <x86/paging_macro.hh>
-#include <paging_internal.hh>
+#include <paging.hh>
 
 namespace mem
 {
@@ -27,7 +27,7 @@ namespace mem
     unsigned ign1 : 1;
     unsigned bit7 : 1;
     unsigned ign2 : 4;
-    unsigned addr : 10;
+    unsigned addr : 20;
   };
 
   struct Pte
@@ -42,7 +42,7 @@ namespace mem
     unsigned pat  : 1;
     unsigned g    : 1;
     unsigned ign  : 3;
-    unsigned addr : 10;
+    unsigned addr : 20;
   };
 
   class PagingInternalI386
@@ -53,7 +53,8 @@ namespace mem
         : PagingInternal(KERNEL_AS_OFFSET)
       { }
 
-      virtual bool init(multiboot_info_t *info);
+      virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
+          KernelReserve &reserve);
 
     private:
       virtual void pageTables_create(void **vaddr, void **paddr);
@@ -86,11 +87,6 @@ namespace mem
       {
         return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
-
-      /* Misc functions */
-      PhysicalMemoryArea noOverlap(PhysicalMemoryArea &pma);
-      bool addKernelMapping(PhysicalMemoryArea &pma, unsigned int rights,
-          bool up);
 
       void *_kernel_pts_paddr[KERNEL_NR_PT];
   };
