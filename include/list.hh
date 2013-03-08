@@ -20,7 +20,7 @@ class List
     class ListItem
     {
       public:
-        ListItem(A &item)
+        ListItem(const A &item)
           : _item(item), _next(0), _prev(0)
         { }
 
@@ -70,13 +70,13 @@ class List
     A &front()
     {
       Assert::True(!_head);
-      return _head->item;
+      return _head->_item;
     }
 
     A &back()
     {
       Assert::True(!_tail);
-      return _tail->item;
+      return _tail->_item;
     }
 
     bool push_front(const A &item)
@@ -93,12 +93,13 @@ class List
       }
       else
       {
-        lit->prev = _head;
-        _head->next = lit;
+        lit->_prev = _head;
+        _head->_next = lit;
         _head = lit;
       }
 
       _size++;
+      return true;
     }
 
     A pop_front()
@@ -139,7 +140,7 @@ class List
       else
       {
         lit->next = _tail;
-        _tail->prev = lit;
+        _tail->_prev = lit;
         _tail = lit;
       }
 
@@ -178,8 +179,8 @@ class List
 
         A &operator *()
         {
-          Assert::True(!_cur_it->item);
-          return _cur_it->item;
+          Assert::True(!_cur_it->_item);
+          return _cur_it->_item;
         }
 
         bool operator ==(const Iterator &it)
@@ -187,10 +188,25 @@ class List
           return it._cur_it == _cur_it;
         }
 
-        void operator ++()
+        bool operator !=(const Iterator &it)
+        {
+          return it._cur_it != _cur_it;
+        }
+
+        Iterator &operator ++() // Prefix
         {
           if (_cur_it)
-            _cur_it = _cur_it->next;
+            _cur_it = _cur_it->_next;
+
+          return *this;
+        }
+
+        Iterator &operator --() // Prefix
+        {
+          if (_cur_it)
+            _cur_it = _cur_it->_prev;
+
+          return *this;
         }
 
 
@@ -230,9 +246,9 @@ class List
       if (it._cur_it == _head)
         _head = lit;
 
-      lit->next = it._cur_it->next;
-      it._cur_it->next = lit;
-      lit->prev = it._cur_it;
+      lit->_next = it._cur_it->_next;
+      it._cur_it->_next = lit;
+      lit->_prev = it._cur_it;
 
       _size++;
       return true;
@@ -248,13 +264,13 @@ class List
           _tail = 0;
         }
         else if (it._cur_it == _head)
-          _head = _head->prev;
+          _head = _head->_prev;
         else if (it._cur_it == _tail)
-          _tail = _tail->next;
+          _tail = _tail->_next;
         else
         {
-          it._cur_it->next->prev = it._cur_it->prev;
-          it._cur_it->prev->next = it._cur_it->next;
+          it._cur_it->_next->_prev = it._cur_it->_prev;
+          it._cur_it->_prev->_next = it._cur_it->_next;
         }
 
         delete it._cur_it;
