@@ -139,12 +139,13 @@ class List
       }
       else
       {
-        lit->next = _tail;
+        lit->_next = _tail;
         _tail->_prev = lit;
         _tail = lit;
       }
 
       _size++;
+      return true;
     }
 
     A pop_back()
