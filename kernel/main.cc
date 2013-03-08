@@ -14,6 +14,7 @@
 #include <irq_manager.hh>
 #include <panic.hh>
 #include <smp_manager.hh>
+#include <paging.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -30,6 +31,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
+  mem::Paging::init(info);
   irq::manager->init();
 
   info = 0;

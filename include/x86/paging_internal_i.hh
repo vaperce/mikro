@@ -56,14 +56,14 @@ namespace mem
       virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
           KernelReserve &reserve);
 
-    private:
       virtual void pageTables_create(void **vaddr, void **paddr);
       virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
           char rights, bool kernel);
-      virtual void pageTables_change(void *pd_vaddr, char rights);
+      virtual void pageTables_change(void *pd_vaddr, char rights, bool kernel);
       virtual void pageTables_attachKernel(void *pd_vaddr);
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr);
+      virtual void pageTables_free(void *pd_vaddr, void *vaddr, bool kernel);
 
+    private:
       /* Page Directory functions */
       void pdt_change(void *pde_addr, void *paddr_pt, char rights);
       void pdt_delete(void *pde_addr)
@@ -87,6 +87,10 @@ namespace mem
       {
         return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
+
+      // Control functions
+      void reloadCR3();
+      void invalidate(void *area);
 
       void *_kernel_pts_paddr[KERNEL_NR_PT];
   };

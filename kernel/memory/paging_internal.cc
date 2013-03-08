@@ -26,6 +26,7 @@ unsigned int bucketSize[] =
 
 bool KernelReserve::add(VMemArea &vma)
 {
+  ReservedPage* reserved;
   List<PMemArea *> *pmas = vma.getPMAS();
   unsigned long vaddr = (unsigned long) vma.begin();
 
@@ -36,8 +37,16 @@ bool KernelReserve::add(VMemArea &vma)
 
     for (size_t i = 0; i < nrPages; i++)
     {
-      if (!addOne((void *) paddr, (void *) vaddr))
+      reserved = new ReservedPage((void *) paddr, (void *) vaddr);
+
+      if (!reserved)
         return false;
+
+      // spin lock
+      reserved->next = _reserve;
+      _reserve = reserved;
+      // spin unlock
+      _nrReserved++; // Must be atomic or in spin lock
 
       paddr += 0x1000;
       vaddr += 0x1000;
@@ -47,18 +56,39 @@ bool KernelReserve::add(VMemArea &vma)
   return true;
 }
 
-bool KernelReserve::addOne(void *paddr, void *vaddr)
+bool KernelReserve::add(VMemArea &vma, u32 minus)
 {
-  ReservedPage *reserved = new ReservedPage((void *) paddr, (void *) vaddr);
+  ReservedPage* reserved;
+  List<PMemArea *> *pmas = vma.getPMAS();
+  unsigned long vaddr = (unsigned long) vma.begin();
 
-  if (!reserved)
-    return false;
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  {
+    unsigned long paddr = (unsigned long) (*it)->begin();
+    size_t nrPages = (*it)->nrPages();
 
-  // spin lock
-  reserved->next = _reserve;
-  _reserve = reserved;
-  // spin unlock
-  _nrReserved++; // Must be atomic or in spin lock
+    for (size_t i = 0; i < nrPages; i++)
+    {
+      if (!minus)
+      {
+        reserved = new ReservedPage((void *) paddr, (void *) vaddr);
+
+        if (!reserved)
+          return false;
+
+        // spin lock
+        reserved->next = _reserve;
+        _reserve = reserved;
+        // spin unlock
+        _nrReserved++; // Must be atomic or in spin lock
+
+        paddr += 0x1000;
+        vaddr += 0x1000;
+      }
+      else
+        minus--;
+    }
+  }
 
   return true;
 }
@@ -414,7 +444,7 @@ bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
   return true;
 }
 
-bool PagingInternal::addToSet(Set<PMemArea> &set, PMemArea &pma)
+bool PagingInternal::addToSet(Set<PMemArea> &set, const PMemArea &pma)
 {
   // FIXME: This does not handle case when overlaping multiple zone
   //        For now, I don't care
@@ -487,8 +517,9 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
   return true;
 }
 
-VMemArea *PagingInternal::addStartKernelMapping(PMemArea &pma, char rights,
-    bool freeable, Set<PMemArea> &startMapping, Set<VMemArea> &kernelVMAS)
+VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
+    char rights, bool freeable, Set<PMemArea> &startMapping,
+    Set<VMemArea> &kernelVMAS)
 {
   if (!addToSet(startMapping, pma))
     return 0;
@@ -512,7 +543,7 @@ VMemArea *PagingInternal::addStartKernelMapping(PMemArea &pma, char rights,
         if (!tmpPMA)
           return 0;
 
-        if (!pmas->push_front(tmpPMA))
+        if (!pmas->push_back(tmpPMA))
           return 0;
 
         mapNrPages -= bucketSize[i];
@@ -534,6 +565,31 @@ VMemArea *PagingInternal::addStartKernelMapping(PMemArea &pma, char rights,
   (*ins_res.first).setFlags(rights | Paging::ZONE_DMA | Paging::KERNEL);
 
   return &(*ins_res.first);
+}
+
+unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
+    unsigned long startAddr)
+{
+  multiboot_memory_map_t *map_entry =
+    (multiboot_memory_map_t *) info->mmap_addr;
+  u32 nr_entries = info->mmap_length / sizeof (struct multiboot_mmap_entry);
+
+  if (!nr_entries || (info->flags & MULTIBOOT_INFO_MEM_MAP))
+    return 0;
+
+  for (unsigned int i = 0; i < nr_entries; i++)
+  {
+    if (map_entry->type == MULTIBOOT_MEMORY_AVAILABLE)
+    {
+      if (startAddr >= map_entry->addr &&
+          startAddr < map_entry->addr + map_entry->len)
+        return map_entry->addr + map_entry->len;
+    }
+
+    map_entry++;
+  }
+
+  return 0;
 }
 
 }

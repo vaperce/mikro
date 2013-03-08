@@ -14,7 +14,7 @@ namespace mem
 #ifndef MIKRO64
 /* i386 case */
 
-PagingInternalI386 pi(KERNEL_AS_OFFSET);
+PagingInternalI386 pi;
 PagingInternal *Paging::_pi = &pi;
 KernelAddressSpace Paging::kernelAD(&pi);
 
@@ -22,11 +22,21 @@ KernelAddressSpace Paging::kernelAD(&pi);
 bool PagingInternalI386::init(multiboot_info_t *info,
     Set<VMemArea> &kernelVMAS, KernelReserve &reserve)
 {
-  // FIXME: move kernel code and bss to a an KERNEL zone (current DMA)?
+  // FIXME: move kernel code and bss to KERNEL zone (current DMA)?
 
   /* STEP 1: init kernel allocator */
-  kAllocator.startParameter(KERNEL_FREE_START, KERNEL_FREE_END);
+  // Check max address for start allocator
+  unsigned long maxStartAddr = maxStartAlloc(info, KERNEL_FREE_START);
+  if (!maxStartAddr)
+    return false;
+
+  if (maxStartAddr > KERNEL_FREE_END)
+    maxStartAddr = KERNEL_FREE_END;
+
+  // Init start allocator
+  kAllocator.startParameter(KERNEL_FREE_START, maxStartAddr);
   kAllocator.init();
+
 
   /* STEP 2: init kernel physical areas */
   Set<PMemArea> startMapping;
@@ -34,7 +44,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   unsigned long maxAddr;
 
   // Init reserved memory
-  if (!reserverMemory(info, startMapping, maxAddr))
+  if (!reservedMemory(info, startMapping, maxAddr))
     return false;
 
   // Check if enough memory
@@ -85,6 +95,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   if (!memUp)
       return false;
 
+
   /* STEP 3: Init physical mapping */
   if (!reverseSet(startMapping, physMask, maxAddr))
     return false;
@@ -112,28 +123,19 @@ bool PagingInternalI386::init(multiboot_info_t *info,
       return false;
   }
 
+
   /* STEP 4: Set first Kernel reserve */
-  if (!reserve.add(memDown))
+  if (!reserve.add(*memDown, KERNEL_NR_PT - 1))
     return false;
 
-
-  /* STEP 5: Setting kernel allocator on normal mode */
-  unsigned nrPageUsed = kAllocator.pagingOK();
-
-
-  /* STEP 6: Set second Kernel reserve */
-  
-
-  /* STEP 7: Init all pt for kernel */
-  PMemArea *pts = getFreePMA(KERNEL_NR_PT - 1, true);
-  // TODO: check return cleverly if needed
-  char *pt_page = pts->begin();
+  /* STEP 5: Init pdt for kernel */
+  char *pt_page = (char *) KERNEL_AS_OFFSET;
   Pde *pde = (Pde *) KERNEL_PDT_PADDR + (KERNEL_AS_OFFSET >> 22) + 1;
   _kernel_pts_paddr[0] = (void *) KERNEL_PDT_PADDR;
 
   for (u32 i = 1; i < KERNEL_NR_PT; i++)
   {
-    pageClear((void *) pt_page);
+    clearPage((void *) pt_page);
     pdt_change((void *) pde, (void *) pt_page, Paging::READ | Paging::WRITE |
         Paging::KERNEL);
 
@@ -142,6 +144,19 @@ bool PagingInternalI386::init(multiboot_info_t *info,
     pde++;
     pt_page += 0x1000;
   }
+
+  // Remove start mapping
+  pdt_delete((void *) KERNEL_PDT_PADDR);
+  reloadCR3();
+
+
+  /* STEP 6: Setting kernel allocator on normal mode */
+  unsigned nrPageUsed = kAllocator.pagingOK();
+
+
+  /* STEP 6: Set second Kernel reserve */
+  if (!reserve.add(*memUp, nrPageUsed))
+    return false;
 
   // PAGING IS INITIATED ENJOY :)
   return true;
@@ -224,68 +239,73 @@ void PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
   // TODO: check return cleverly if needed
 
   *paddr = pma->begin();
-  *vaddr = kernelAD.mapInAD(pma->begin());
+  //*vaddr = kernelAD.mapInAD(pma->begin());
+  *vaddr = 0;
 
-  pageClear(pma->begin());
-  return pma->begin();
+  clearPage(pma->begin());
+  //return pma->begin();
 }
 
 void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
     void *vaddr, char rights, bool kernel)
 {
+  (void) kernel;
   unsigned int off_dir = pdt_offset(vaddr);
-  unsigned int off_tab = pte_offset(vaddr);
+  unsigned int off_tab = pt_offset(vaddr);
 
-  Pde *pde = (Pde *) pd_addr;
+  Pde *pde = (Pde *) pd_vaddr;
   pde += off_dir;
-  Pte *pt;
+  Pte *pte;
 
   if (pde->p)
   {
     pdt_change((void *) pde, 0, rights);
 
     pte = (Pte *) (pde->addr << 12);
-    kernelAD.mapInAD((void *) pte);
+    //kernelAD.mapInAD((void *) pte);
     pte += off_tab;
     pt_change((void *) pte, paddr, rights);
-    kernelAD.leaveMapInAD((void *) pte);
+    //kernelAD.leaveMapInAD((void *) pte);
   }
   else
   {
-    PMemArea *pma = getFreePMA(1, kernel);
-    void *newPage = kernelAD.mapInAD(pma->begin());
+    //PMemArea *pma = getFreePMA(1, kernel);
+    //void *newPage = kernelAD.mapInAD(pma->begin());
+    void *newPage = 0;
     // TODO: check return cleverly if needed
 
-    pageClear(newPage);
+    clearPage(newPage);
     pte = (Pte *) newPage;
     pte += off_tab;
     pt_change(pte, paddr, rights);
-    kernelAD.leaveMapInAD((void *) pte);
+    //kernelAD.leaveMapInAD((void *) pte);
   }
 }
 
-void PagingInternalI386::pageTables_change(void *pd_vaddr, char rights)
+void PagingInternalI386::pageTables_change(void *pd_vaddr, char rights,
+    bool kernel)
 {
-  unsigned int off_dir = pdt_offset(vaddr);
-  unsigned int off_tab = pte_offset(vaddr);
+  (void) kernel;
+  unsigned int off_dir = pdt_offset(pd_vaddr);
+  unsigned int off_tab = pt_offset(pd_vaddr);
 
-  Pde *pde = (Pde *) pd_addr;
+  Pde *pde = (Pde *) pd_vaddr;
   pde += off_dir;
-  Pte *pt;
+  Pte *pte;
 
   if (pde->p)
   {
     pdt_change((void *) pde, 0, rights);
 
     pte = (Pte *) (pde->addr << 12);
-    kernelAD.mapInAD((void *) pte);
+    //kernelAD.mapInAD((void *) pte);
     pte += off_tab;
     pt_change((void *) pte, 0, rights);
-    kernelAD.leaveMapInAD((void *) pte);
+    //kernelAD.leaveMapInAD((void *) pte);
   }
 }
 
-void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr, char rights)
+void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
 {
   Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_OFFSET >> 22);
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
@@ -297,22 +317,46 @@ void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr, char rights)
   }
 }
 
-void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr)
+void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
+    bool kernel)
 {
-  Pde *pde = (Pde *) pd_addr;
-  pde += off_dir;
-  Pte *pt;
+  (void)kernel;
+  (void)vaddr;
+  Pde *pde = (Pde *) pd_vaddr;
+  //pde += off_dir;
+  Pte *pte;
 
   if (pde->p)
   {
     pte = (Pte *) (pde->addr << 12);
-    kernelAD.mapInAD((void *) pte);
-    pte += off_tab;
+    //kernelAD.mapInAD((void *) pte);
+    //pte += off_tab;
     pt_delete((void *) pte);
-    kernelAD.leaveMapInAD((void *) pte);
+    //kernelAD.leaveMapInAD((void *) pte);
 
     pdt_delete((void *) pde);
   }
+}
+
+void reloadCR3()
+{
+  __asm__ __volatile__ (
+    "mov %%cr3, %%eax \n"
+    "mov %%eax, %%cr3 \n"
+  :
+  :
+  : "eax"
+  );
+}
+
+void invalidate(void *area)
+{
+  __asm__ __volatile__ (
+    "invlpg (%0) \n"
+  :
+  : "r" (area)
+  :
+  );
 }
 
 #endif /* !MIKRO64 */

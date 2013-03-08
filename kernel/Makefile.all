@@ -8,5 +8,6 @@ SRC = main.cc \
 			panic.cc \
 			memory/allocator_internal.cc \
 			memory/paging_internal.cc \
-			display/logger.cc
+			memory/paging.cc \
+			display/logger.cc \
 			utils/cstring.cc

@@ -56,32 +56,32 @@ namespace mem
         _count--; // TODO: must be atomic dec in SMP
       }
 
-      bool isFree()
+      bool isFree() const
       {
         return !_count;
       }
 
-      void *begin()
+      void *begin() const
       {
         return _paddr_begin;
       }
 
-      void *end()
+      void *end() const
       {
         return _paddr_end;
       }
 
-      size_t nrPages()
+      size_t nrPages() const
       {
         return ((size_t) _paddr_end - (size_t) _paddr_begin + 1) >> 12;
       }
 
-      int order()
+      int order() const
       {
         return _order;
       }
 
-      bool getFlag(unsigned int flag)
+      bool getFlag(unsigned int flag) const
       {
         return _flags & flag;
       }
@@ -197,7 +197,7 @@ namespace mem
       };
 
       bool add(VMemArea &vma);
-      bool addOne(void *paddr, void *vaddr);
+      bool add(VMemArea &vma, u32 minus);
       bool status()
       {
         return _nrReserved > MINRESERVED;
@@ -287,12 +287,11 @@ namespace mem
       virtual void pageTables_create(void **vaddr, void **paddr) = 0;
       virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
           char rights, bool kernel) = 0;
-      virtual void pageTables_change(void *pd_vaddr, char rights) = 0;
+      virtual void pageTables_change(void *pd_vaddr, char rights,
+          bool kernel) = 0;
       virtual void pageTables_attachKernel(void *pd_vaddr);
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr) = 0;
-
-      virtual void *mapInAD(void *paddr, Set<VMemArea> &vmas) = 0;
-      virtual void leaveMapInAD(void *vaddr, Set<VMemArea> &vmas) = 0;
+      virtual void pageTables_free(void *pd_vaddr, void *vaddr,
+          bool kernel) = 0;
 
       void *phys2virt(void *paddr)
       {
@@ -307,12 +306,14 @@ namespace mem
     protected:
       bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
           unsigned long &max);
-      bool addToSet(Set<PMemArea> &set, PMemArea &pma);
+      bool addToSet(Set<PMemArea> &set, const PMemArea &pma);
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
           unsigned long max);
-      VMemArea *addStartKernelMapping(PMemArea &pma, char rights,
+      VMemArea *addStartKernelMapping(const PMemArea &pma, char rights,
           bool freeable, Set<PMemArea> &startMapping,
           Set<VMemArea> &kernelVMAS);
+      unsigned long maxStartAlloc(multiboot_info_t *info,
+          unsigned long startAddr);
 
       void clearPage(void *page);
 
