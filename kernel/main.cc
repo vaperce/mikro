@@ -14,13 +14,9 @@
 #include <irq_manager.hh>
 #include <panic.hh>
 #include <smp_manager.hh>
+#include <logger.hh>
 #include <task_manager.hh>
 #include <scheduler.hh>
-
-extern "C" void toto(void)
-{
-  dsp::kout << "toto\n\n";
-}
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -30,20 +26,18 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     err::panic("Incorrect multiboot magic.");
   }
   
+  log::info("Mikro") << "Kernel is booting...";
+
   serial::manager->init(serial::COM_1);
 #ifdef CONSOLE_SERIAL
   dsp::dwriter = serial::manager;
 #endif
-  dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
   irq::manager->init();
   task::manager->init();
 
   info = 0;
-
-  task::Task *task = task::manager->build((u32)&toto, 0);
-  scheduler::scheduler->addTask(task);
 
   while (1)
     ;

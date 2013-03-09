@@ -28,6 +28,11 @@ DisplayWriterX86::DisplayWriterX86()
   _clearScreen();
 }
 
+void DisplayWriterX86::setAttr(unsigned char attr)
+{
+  _attr = attr;
+}
+
 void DisplayWriterX86::_moveCursor()
 {
   unsigned short position = (_cursor_l * COLUMN_NUMBER) + _cursor_c;

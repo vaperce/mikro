@@ -12,11 +12,12 @@
 namespace dsp
 {
 
-
 DisplayManager kout;
 StreamBaseHelper hex(16);
 StreamBaseHelper dec(10);
 StreamBaseHelper bin(2);
+
+StreamAttributes attr(ATTR_DEFAULT); 
 
 DisplayManager::DisplayManager()
   : _base(10)
@@ -41,6 +42,12 @@ DisplayManager& DisplayManager::operator<<(char c)
 DisplayManager& DisplayManager::operator<<(StreamBaseHelper& sbh)
 {
   _base = sbh.base;
+  return *this;
+}
+
+DisplayManager& DisplayManager::operator<<(StreamAttributes& attr)
+{
+  dwriter->setAttr(attr.attr);
   return *this;
 }
 

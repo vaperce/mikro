@@ -63,9 +63,10 @@ namespace log
   class Logger<RealLogger>
   {
     public:
-      Logger(enum LogLevel l, const char* name)
+      Logger(enum LogLevel l, const char* name, unsigned char color)
         : lvl (l),
-          _name (name)
+          _name (name),
+          _attr (color)
       {
       }
 
@@ -79,10 +80,13 @@ namespace log
             return *this;
 # endif
 
-        *this << "\n[" << _name << "] ";
+        *this << "\n[" 
+              << dsp::attr(_attr) << _name << dsp::attr(ATTR_DEFAULT)
+              << "] ";
 
         if (module)
-          *this << module << " : ";
+          *this << dsp::attr(COLOR_BLACK | COLOR_LIGHT) 
+            << module << dsp::attr(ATTR_DEFAULT) << " : ";
 
         return *this;
       }
@@ -90,8 +94,8 @@ namespace log
       enum LogLevel lvl;
 
     private:
-
       const char* _name;
+      unsigned char _attr;
   };
 
   template<>
