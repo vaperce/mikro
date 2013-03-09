@@ -25,6 +25,8 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   // FIXME: move kernel code and bss to KERNEL zone (current DMA)?
 
   /* STEP 1: init kernel allocator */
+  dsp::kout << "STEP 1\n";
+
   // Check max address for start allocator
   unsigned long maxStartAddr = maxStartAlloc(info, KERNEL_FREE_START);
   if (!maxStartAddr)
@@ -39,19 +41,23 @@ bool PagingInternalI386::init(multiboot_info_t *info,
 
 
   /* STEP 2: init kernel physical areas */
+  dsp::kout << "STEP 2\n";
   Set<PMemArea> startMapping;
   Set<PMemArea> physMask;
   unsigned long maxAddr;
 
   // Init reserved memory
+  dsp::kout << "STEP 2.1\n";
   if (!reservedMemory(info, startMapping, maxAddr))
     return false;
 
   // Check if enough memory
+  dsp::kout << "STEP 2.2 " << dsp::hex << maxAddr << "\n";
   if (maxAddr < KERNEL_MIN_MEMORY)
     return false;
 
   // Below Kernel Adresses
+  dsp::kout << "STEP 2.3\n";
   VMemArea *memDown = addStartKernelMapping(PMemArea((void *) 0,
         (void *) ((char*) KERNEL_LOAD_ADDR - 1)),
       Paging::READ | Paging::WRITE, true, startMapping, kernelVMAS);
@@ -65,16 +71,19 @@ bool PagingInternalI386::init(multiboot_info_t *info,
    *                     code is rewritten at runtime
    *  Issue: missing section information
    */
+  dsp::kout << "STEP 2.4\n";
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_LOAD_ADDR,
           KERNEL_SIZE >> 12), Paging::READ | Paging::WRITE | Paging::EXEC,
         false, startMapping, kernelVMAS))
       return false;
 
   // PDT & PT
+  dsp::kout << "STEP 2.4\n";
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_PDT_PADDR, 1),
         Paging::READ | Paging::WRITE, true, startMapping, kernelVMAS))
       return false;
 
+  dsp::kout << "STEP 2.5\n";
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_PT_PADDR, 1),
         Paging::READ | Paging::WRITE, false, startMapping, kernelVMAS))
       return false;
@@ -84,11 +93,13 @@ bool PagingInternalI386::init(multiboot_info_t *info,
    *  - [SECU] unmap pages before and after stack?
    *  - [SECU] random stack address?
    */
+  dsp::kout << "STEP 2.6\n";
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_STACKP_PADDR, 1),
         Paging::READ | Paging::WRITE, false, startMapping, kernelVMAS))
       return false;
 
   // Upper Kernel Addresses
+  dsp::kout << "STEP 2.7\n";
   VMemArea *memUp = addStartKernelMapping(PMemArea((void *) KERNEL_FREE_START,
         (void *) KERNEL_FREE_END), Paging::READ | Paging::WRITE, true,
       startMapping, kernelVMAS);
@@ -97,6 +108,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
 
 
   /* STEP 3: Init physical mapping */
+  dsp::kout << "STEP 3\n";
   if (!reverseSet(startMapping, physMask, maxAddr))
     return false;
 
@@ -125,13 +137,16 @@ bool PagingInternalI386::init(multiboot_info_t *info,
 
 
   /* STEP 4: Set first Kernel reserve */
+  dsp::kout << "STEP 4\n";
   if (!reserve.add(*memDown, KERNEL_NR_PT - 1))
     return false;
 
   /* STEP 5: Init pdt for kernel */
+  dsp::kout << "STEP 5\n";
   char *pt_page = (char *) KERNEL_AS_OFFSET;
-  Pde *pde = (Pde *) KERNEL_PDT_PADDR + (KERNEL_AS_OFFSET >> 22) + 1;
-  _kernel_pts_paddr[0] = (void *) KERNEL_PDT_PADDR;
+  Pde *pde = (Pde *) KERNEL_PDT_PADDR;
+  pde += (KERNEL_AS_OFFSET >> 22) + 1;
+  _kernel_pts_paddr[0] = (void *) KERNEL_PT_PADDR;
 
   for (u32 i = 1; i < KERNEL_NR_PT; i++)
   {
@@ -151,10 +166,12 @@ bool PagingInternalI386::init(multiboot_info_t *info,
 
 
   /* STEP 6: Setting kernel allocator on normal mode */
+  dsp::kout << "STEP 6\n";
   unsigned nrPageUsed = kAllocator.pagingOK();
 
 
-  /* STEP 6: Set second Kernel reserve */
+  /* STEP 7: Set second Kernel reserve */
+  dsp::kout << "STEP 7\n";
   if (!reserve.add(*memUp, nrPageUsed))
     return false;
 

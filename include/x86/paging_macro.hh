@@ -35,7 +35,7 @@
 #define KERNEL_ZONE_KERNEL_PAGES  0xFF00    // 240MB
 #define KERNEL_ZONE_HIGH_START    0x10000000
 
-#define KERNEL_MIN_MEMORY         0x8000000 // 128 MB
+#define KERNEL_MIN_MEMORY         0x4000000 // 64MB
 
 
 #endif /* !MIKRO64 */

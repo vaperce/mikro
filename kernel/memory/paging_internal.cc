@@ -424,7 +424,7 @@ bool PagingInternal::reservedMemory(multiboot_info_t *info,
   max = 0;
   unsigned long maxAddr;
 
-  if (!nr_entries || (info->flags & MULTIBOOT_INFO_MEM_MAP))
+  if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return false;
 
   for (unsigned int i = 0; i < nr_entries; i++)
@@ -581,7 +581,7 @@ unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
     (multiboot_memory_map_t *) info->mmap_addr;
   u32 nr_entries = info->mmap_length / sizeof (struct multiboot_mmap_entry);
 
-  if (!nr_entries || (info->flags & MULTIBOOT_INFO_MEM_MAP))
+  if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return 0;
 
   for (unsigned int i = 0; i < nr_entries; i++)
