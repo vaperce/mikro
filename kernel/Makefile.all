@@ -1,5 +1,6 @@
 SRC = main.cc \
 			multiboot.cc \
+			test/test.cc \
 			multiboot_info.cc \
 			display/display_manager.cc \
 			display/display_writer.cc \

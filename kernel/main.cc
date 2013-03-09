@@ -16,6 +16,7 @@
 #include <smp_manager.hh>
 #include <logger.hh>
 #include <task_manager.hh>
+#include <test_manager.hh>
 #include <scheduler.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
@@ -28,8 +29,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   
   log::info("Mikro") << "Kernel is booting...";
 
-  serial::manager->init(serial::COM_1);
 #ifdef CONSOLE_SERIAL
+  serial::manager->init(serial::COM_1);
   dsp::dwriter = serial::manager;
 #endif
 
@@ -38,6 +39,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   task::manager->init();
 
   info = 0;
+
+  test::manager->run();
 
   while (1)
     ;
