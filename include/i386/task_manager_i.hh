@@ -8,6 +8,7 @@
 # include <x86/gdt_manager.hh>
 # include <x86/memory_manager_i.hh>
 # include <cstring.hh>
+# include <logger.hh>
 
 namespace task
 {

@@ -18,6 +18,7 @@ namespace task
     uint16_t tss_id = 3;
     mem::MemoryManagerX86 *memx;
 
+    log::info("Task") << "init";
     memx = static_cast<mem::MemoryManagerX86*>(mem::manager);
 
     /* 1 */
