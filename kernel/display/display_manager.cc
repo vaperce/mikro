@@ -60,7 +60,7 @@ DisplayManager& DisplayManager::operator<<(void* ptr)
 DisplayManager& DisplayManager::operator<<(unsigned long val)
 {
   char buff[64];
-  int i = 62;
+  int i = 63;
   
   if (!val)
   {

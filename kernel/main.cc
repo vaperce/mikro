@@ -39,6 +39,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 
   info = 0;
 
+  log::info("test") << dsp::hex << 0x2A;
+
   while (1)
     ;
 }
