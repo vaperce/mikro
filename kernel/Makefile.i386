@@ -1,6 +1,8 @@
 SRC += irq/i386/irq_manager_i.cc \
 			 irq/i386/pic_manager.cc \
-			 serial/i386/serial_manager_i.cc
+			 irq/i386/pit_manager.cc \
+			 serial/i386/serial_manager_i.cc \
+			 task/i386/task_manager_i.cc
 ASM += bootstrap/i386/bootstrap.s \
 			 irq/i386/irq_asm_handler.s
 

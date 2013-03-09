@@ -31,7 +31,7 @@ class List
 
   public:
     List()
-      : _tail(0), _head(0), _size(0)
+      : _head(0), _tail(0), _size(0)
     { }
 
     ~List()

@@ -15,6 +15,8 @@
 #include <panic.hh>
 #include <smp_manager.hh>
 #include <logger.hh>
+#include <task_manager.hh>
+#include <scheduler.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -33,6 +35,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 
   mem::manager->init();
   irq::manager->init();
+  task::manager->init();
 
   info = 0;
 

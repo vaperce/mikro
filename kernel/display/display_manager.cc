@@ -20,6 +20,7 @@ StreamBaseHelper bin(2);
 StreamAttributes attr(ATTR_DEFAULT); 
 
 DisplayManager::DisplayManager()
+  : _base(10)
 {
 }
 

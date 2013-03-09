@@ -1,7 +1,9 @@
-#ifndef ASM_HH_
-# define ASM_HH_
+#ifndef ASM_I_HH_
+# define ASM_I_HH_
 
-struct Asm
+# include <types.hh>
+
+struct AsmI386
 {
 
 # define GET_CRX(x)                     \
@@ -40,6 +42,4 @@ SET_CRX(4)
 
 };
 
-Asm AsmI386;
-
-#endif /* ASM_HH_ */
+#endif /* ASM_I_HH_ */
