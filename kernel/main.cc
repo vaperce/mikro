@@ -31,10 +31,11 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
-  mem::Paging::init(info);
+  if (mem::Paging::init(info))
+    dsp::kout << "mikro VM OK\n\n";
+  else
+    dsp::kout << "mikro VM KO\n\n";
   irq::manager->init();
-
-  info = 0;
 
   while (1)
     ;

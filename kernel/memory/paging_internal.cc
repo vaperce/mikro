@@ -353,6 +353,13 @@ void ZoneAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
   *to2 = new PMemArea((void *) mid, from->end(), from->order() - 1);
 }
 
+PagingInternal::PagingInternal(const unsigned long offset)
+  : _kernelOffset(offset)
+{ }
+
+PagingInternal::~PagingInternal()
+{ }
+
 PMemArea *PagingInternal::getFreePMA(size_t nr_page, char flags)
 {
   PMemArea *res = 0;
@@ -407,8 +414,8 @@ void PagingInternal::clearPage(void *page)
     *data = 0;
 }
 
-bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
-    unsigned long &max)
+bool PagingInternal::reservedMemory(multiboot_info_t *info,
+    Set<PMemArea> &reserved, unsigned long &max)
 {
   multiboot_memory_map_t *map_entry =
     (multiboot_memory_map_t *) info->mmap_addr;

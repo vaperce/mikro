@@ -269,9 +269,8 @@ namespace mem
   class PagingInternal
   {
     public:
-      PagingInternal(const unsigned long offset)
-        : _kernelOffset(offset)
-       { }
+      PagingInternal(const unsigned long offset);
+      virtual ~PagingInternal();
 
       virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
           KernelReserve &reserve) = 0;
@@ -289,7 +288,7 @@ namespace mem
           char rights, bool kernel) = 0;
       virtual void pageTables_change(void *pd_vaddr, char rights,
           bool kernel) = 0;
-      virtual void pageTables_attachKernel(void *pd_vaddr);
+      virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
       virtual void pageTables_free(void *pd_vaddr, void *vaddr,
           bool kernel) = 0;
 

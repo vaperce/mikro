@@ -338,7 +338,7 @@ void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
   }
 }
 
-void reloadCR3()
+void PagingInternalI386::reloadCR3()
 {
   __asm__ __volatile__ (
     "mov %%cr3, %%eax \n"
@@ -349,7 +349,7 @@ void reloadCR3()
   );
 }
 
-void invalidate(void *area)
+void PagingInternalI386::invalidate(void *area)
 {
   __asm__ __volatile__ (
     "invlpg (%0) \n"
