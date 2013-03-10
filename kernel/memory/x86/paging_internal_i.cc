@@ -4,7 +4,7 @@
  * \brief Paging entry point for x86
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 #include <x86/paging_internal_i.hh>
 #include <allocator_internal.hh>
 
@@ -36,12 +36,13 @@ bool PagingInternalI386::init(multiboot_info_t *info,
     maxStartAddr = KERNEL_FREE_END;
 
   // Init start allocator
-  kAllocator.startParameter(KERNEL_FREE_START, maxStartAddr);
+  kAllocator.startParameter(KERNEL_FREE_START + KERNEL_AS_OFFSET,
+      maxStartAddr + KERNEL_AS_OFFSET);
   kAllocator.init();
 
 
   /* STEP 2: init kernel physical areas */
-  dsp::kout << "STEP 2\n";
+  dsp::kout << "STEP 2 " << dsp::hex << maxStartAddr;
   Set<PMemArea> startMapping;
   Set<PMemArea> physMask;
   unsigned long maxAddr;
@@ -141,9 +142,15 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   if (!reserve.add(*memDown, KERNEL_NR_PT - 1))
     return false;
 
-  /* STEP 5: Init pdt for kernel */
+
+  /* STEP 5: Setting kernel allocator on normal mode */
   dsp::kout << "STEP 5\n";
-  char *pt_page = (char *) KERNEL_AS_OFFSET;
+  unsigned nrPageUsed = kAllocator.pagingOK();
+
+
+  /* STEP 6: Init pdt for kernel */
+  dsp::kout << "STEP 6\n";
+  char *pt_page = (char *) KERNEL_FREE_START + nrPageUsed * 0x1000;
   Pde *pde = (Pde *) KERNEL_PDT_PADDR;
   pde += (KERNEL_AS_OFFSET >> 22) + 1;
   _kernel_pts_paddr[0] = (void *) KERNEL_PT_PADDR;
@@ -164,11 +171,8 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   pdt_delete((void *) KERNEL_PDT_PADDR);
   reloadCR3();
 
-
-  /* STEP 6: Setting kernel allocator on normal mode */
-  dsp::kout << "STEP 6\n";
-  unsigned nrPageUsed = kAllocator.pagingOK();
-
+  // TODO: cannot do step 7 until kernel mmap is not coded :D
+  return true;
 
   /* STEP 7: Set second Kernel reserve */
   dsp::kout << "STEP 7\n";

@@ -15,16 +15,17 @@
 #define KERNEL_AS_SIZE            0x40000000
 
 #define KERNEL_LOAD_ADDR          0x10000
-#define KERNEL_SIZE               0x40000 // 256 KB
+#define KERNEL_SIZE               0x40000
+// KERNEL_SIZE = 256KB
 
-#define KERNEL_PDT_PADDR          0x50000
-#define KERNEL_PT_PADDR           0x51000
+#define KERNEL_PDT_PADDR          (KERNEL_SIZE + KERNEL_LOAD_ADDR)
+#define KERNEL_PT_PADDR           (KERNEL_PDT_PADDR + 0x1000)
 
-#define KERNEL_STACKP_PADDR       0x52000
+#define KERNEL_STACKP_PADDR       (KERNEL_PT_PADDR + 0x1000)
 #define KERNEL_STACK_VADDR        (KERNEL_STACKP_PADDR + KERNEL_AS_OFFSET + \
                                   0x1000)
 
-#define KERNEL_FREE_START         0x53000
+#define KERNEL_FREE_START         (KERNEL_STACKP_PADDR + 0x1000)
 #define KERNEL_FREE_END           0x3FFFFF
 
 #define KERNEL_NR_PT              256

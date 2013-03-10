@@ -24,7 +24,8 @@ namespace mem
       PMemArea(void *paddr_begin, unsigned long nr_pages, int order = -1)
         : _paddr_begin(paddr_begin), _count(0)
       {
-        _paddr_end = (void *) ((unsigned long) paddr_begin + nr_pages);
+        _paddr_end = (void *) ((unsigned long) paddr_begin +
+            ((nr_pages - 1) << 12) + 0xFFF);
         if (order == -1)
           _order = computeOrder();
         else

@@ -21,6 +21,7 @@ void KernelAllocator::init()
 
     as->size = FREEBIT | (0x1000 - sizeof(AllocStatus));
     as->next = 0;
+    _list = as;
   }
 }
 

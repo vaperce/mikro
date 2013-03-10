@@ -28,7 +28,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     err::panic("Incorrect multiboot magic.");
   }
   
-  log::info("Mikro") << "Kernel is booting...";
+  //log::info("Mikro") << "Kernel is booting...";
 
 #ifdef CONSOLE_SERIAL
   serial::manager->init(serial::COM_1);
@@ -37,12 +37,12 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 
   mem::manager->init();
   if (mem::Paging::init(info))
-    dsp::kout << "mikro VM OK\n\n";
+    dsp::kout << "mikro VM OK\n";
   else
-    dsp::kout << "mikro VM KO\n\n";
-  irq::manager->init();
+    dsp::kout << "mikro VM KO\n";
+  /*irq::manager->init();
   task::manager->init();
-  test::manager->run();
+  test::manager->run();*/
 
   while (1)
     ;

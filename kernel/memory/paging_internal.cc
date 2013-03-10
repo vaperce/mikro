@@ -423,24 +423,32 @@ bool PagingInternal::reservedMemory(multiboot_info_t *info,
 
   max = 0;
   unsigned long maxAddr;
+  unsigned long nrPages;
+  void *startAddr;
 
   if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return false;
 
   for (unsigned int i = 0; i < nr_entries; i++)
   {
+    startAddr = (void *) (map_entry->addr & ~0xFFF);
+
     if (map_entry->type != MULTIBOOT_MEMORY_AVAILABLE)
     {
+      if (map_entry->len % 0x1000)
+        nrPages = (map_entry->len >> 12) + 1; // not page aligned
+      else
+        nrPages = map_entry->len >> 12; // page aligned
+
       Pair<Set<PMemArea>::Iterator, bool> ins_res =
-        reserved.insert(PMemArea((void *) map_entry->addr,
-            (map_entry->len + 1) >> 12));
+        reserved.insert(PMemArea(startAddr, nrPages));
 
       if (ins_res.first == reserved.end())
         return false;
     }
     else
     {
-      maxAddr = map_entry->addr + map_entry->len;
+      maxAddr = (unsigned long) startAddr + (map_entry->len & ~0xFFF) - 1;
       if (maxAddr > max)
         max = maxAddr;
     }
@@ -453,30 +461,99 @@ bool PagingInternal::reservedMemory(multiboot_info_t *info,
 
 bool PagingInternal::addToSet(Set<PMemArea> &set, const PMemArea &pma)
 {
-  // FIXME: This does not handle case when overlaping multiple zone
-  //        For now, I don't care
-  bool beginIn = false;
-  bool endIn = false;
+  Set<PMemArea>::Iterator beginIn;
+  Set<PMemArea>::Iterator endIn;
+  Set<PMemArea>::Iterator beginOverlap;
+  Set<PMemArea>::Iterator endOverlap;
 
   for(Set<PMemArea>::Iterator it = set.begin(); it != set.end(); ++it)
   {
-    beginIn = (pma.begin() >= (*it).begin() && pma.begin() < (*it).end());
-    endIn = (pma.end() >= (*it).begin() && pma.end() < (*it).end());
+    if (pma.begin() >= (*it).begin() && pma.begin() < (*it).end())
+      beginIn = it;
 
-    if (beginIn && endIn)
-      return true;
-
-    if (beginIn)
+    if (pma.end() >= (*it).begin() && pma.end() < (*it).end())
     {
-      *it = PMemArea((*it).begin(), pma.end());
-      return true;
+      endIn = it;
+
+      if (beginIn == endIn)
+        return true;
+
+      break;
     }
 
-    if (endIn)
+    if (beginOverlap == set.end())
     {
-      *it = PMemArea(pma.begin(), (*it).end());
-      return true;
+      if (pma.begin() < (*it).begin() && pma.end() > (*it).end())
+        beginOverlap = it;
     }
+    else if (!(pma.begin() < (*it).begin() && pma.end() > (*it).end()))
+    {
+      endOverlap = it;
+      --endOverlap;
+      break;
+    }
+  }
+
+  if (beginIn != set.end())
+  {
+    if (endIn != set.end())
+    {
+      *beginIn = PMemArea((*beginIn).begin(), (*endIn).end());
+
+      if (beginIn != endIn)
+      {
+        Set<PMemArea>::Iterator itErase;
+        Set<PMemArea>::Iterator itCur;
+        for (itErase = beginIn, itCur = ++beginIn; itCur != endIn;
+            itErase = itCur, ++itCur)
+          set.erase(itErase);
+        set.erase(endIn);
+      }
+    }
+    else if (endOverlap != set.end())
+    {
+      *beginIn = PMemArea((*beginIn).begin(), pma.end());
+
+      Set<PMemArea>::Iterator itErase;
+      Set<PMemArea>::Iterator itCur;
+      for (itErase = beginIn, itCur = ++beginIn; itCur != endOverlap;
+          itErase = itCur, ++itCur)
+        set.erase(itErase);
+      set.erase(endOverlap);
+    }
+
+    return true;
+  }
+
+  if (beginOverlap != set.end())
+  {
+    if (endIn != set.end())
+    {
+      *beginOverlap = PMemArea(pma.begin(), (*endIn).end());
+
+      Set<PMemArea>::Iterator itErase;
+      Set<PMemArea>::Iterator itCur;
+      for (itErase = beginOverlap, itCur = ++beginOverlap; itCur != endIn;
+          itErase = itCur, ++itCur)
+        set.erase(itErase);
+      set.erase(endIn);
+    }
+    else if (endOverlap != set.end())
+    {
+      *beginOverlap = PMemArea(pma.begin(), pma.end());
+
+      if (beginOverlap != endOverlap)
+      {
+        Set<PMemArea>::Iterator itErase;
+        Set<PMemArea>::Iterator itCur;
+        for (itErase = beginOverlap, itCur = ++beginOverlap;
+            itCur != endOverlap; itErase = itCur, ++itCur)
+          set.erase(itErase);
+        set.erase(endOverlap);
+      }
+    }
+
+    return true;
   }
 
   Pair<Set<PMemArea>::Iterator, bool> ins_res = set.insert(pma);
@@ -492,6 +569,9 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
 
   for (Set<PMemArea>::Iterator it = in.begin(); it != in.end(); ++it, ++itNext)
   {
+    if ((unsigned long) (*it).begin() > max)
+        break;
+
     if (it == in.begin() && (*it).begin() != (void *) 0x0)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res = out.insert(PMemArea(0,
@@ -501,14 +581,17 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
         return false;
     }
 
-    if (itNext != in.end())
+    if (itNext != in.end() && (unsigned long) (*itNext).begin() < max)
     {
-      Pair<Set<PMemArea>::Iterator, bool> ins_res =
-        out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
-              (void *) ((unsigned long) (*itNext).begin() - 1)));
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        Pair<Set<PMemArea>::Iterator, bool> ins_res =
+          out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
+                (void *) ((unsigned long) (*itNext).begin() - 1)));
 
-      if (ins_res.first == out.end())
-        return false;
+        if (ins_res.first == out.end())
+          return false;
+      }
     }
     else if ((*it).end() != (void *) max)
     {
@@ -584,13 +667,18 @@ unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
   if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return 0;
 
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
   for (unsigned int i = 0; i < nr_entries; i++)
   {
     if (map_entry->type == MULTIBOOT_MEMORY_AVAILABLE)
     {
-      if (startAddr >= map_entry->addr &&
-          startAddr < map_entry->addr + map_entry->len)
-        return map_entry->addr + map_entry->len;
+      beginAddr = map_entry->addr & ~0xFFF;
+      endAddr = beginAddr + (map_entry->len & ~0xFFF) - 1;
+
+      if (startAddr >= beginAddr && startAddr < endAddr)
+        return endAddr;
     }
 
     map_entry++;
