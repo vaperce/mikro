@@ -26,6 +26,8 @@ namespace test
         serial::manager->read(serial::COM_1, line + i++, 1);
         if (line[i - 1] == '\n')
           break;
+        if (i == 511)
+          err::panic("Commande Buffer Overflow");
       }
       line[i - 1] = 0;
     

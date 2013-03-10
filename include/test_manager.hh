@@ -4,6 +4,7 @@
 # include <serial_manager.hh>
 # include <display_manager.hh>
 # include <cstring.hh>
+# include <panic.hh>
 
 namespace test
 {
