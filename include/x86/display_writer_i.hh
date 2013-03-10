@@ -12,7 +12,6 @@
 # include <display_writer.hh>
 
 # define DEFAULT_ATTR 0x07
-# define BLUE_ATTR 0x17
 # define LINE_NUMBER 25
 # define COLUMN_NUMBER 80
 
@@ -25,11 +24,14 @@ namespace dsp
       DisplayWriterX86();
 
       virtual void writeChar(char c);
+      virtual void setAttr(unsigned char attr);
 
     private:
+      void _updateCursor();
       void _moveCursor();
       void _displayTab();
       void _clearScreen();
+      void _scroll();
 
       char* _video_mem;
       unsigned char _cursor_c;

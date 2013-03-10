@@ -15,6 +15,10 @@
 #include <panic.hh>
 #include <smp_manager.hh>
 #include <paging.hh>
+#include <logger.hh>
+#include <task_manager.hh>
+#include <test_manager.hh>
+#include <scheduler.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -24,11 +28,12 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     err::panic("Incorrect multiboot magic.");
   }
   
-  serial::manager->init(serial::COM_1);
+  log::info("Mikro") << "Kernel is booting...";
+
 #ifdef CONSOLE_SERIAL
+  serial::manager->init(serial::COM_1);
   dsp::dwriter = serial::manager;
 #endif
-  dsp::kout << "mikro is booting...\n\n";
 
   mem::manager->init();
   if (mem::Paging::init(info))
@@ -36,6 +41,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   else
     dsp::kout << "mikro VM KO\n\n";
   irq::manager->init();
+  task::manager->init();
+  test::manager->run();
 
   while (1)
     ;

@@ -1,0 +1,51 @@
+Use of Logs in Kernel
+=====================
+
+To use log in kernel you want to include : logger.hh.
+
+ex:
+#include <logger.h>
+
+int myfunction()
+{
+  log::info("Myfunction") << "I am in Myfunction";
+}
+
+This exemple will output:
+[INF] Myfunction : I am in Myfunction.
+
+
+Log Levels
+----------
+
+There is six level of logs:
+- Fatal
+- Error
+- Warning
+- Info
+- Verbose
+- Debug
+
+You can choose at run time the level of log with:
+log::log_level = log::Error;
+In this configuration only log with level Fatal or Error will be displayed.
+
+
+Debug logs
+----------
+
+The Debug level is available only in debug configuration.
+You will have to do the follwing: ./configure --debug and then compile.
+
+In debug mode you can also choose to focus on a special module. Only
+logs of this module will be displayed
+
+ex:
+log::log_focus_module = "foo";
+
+log::Error("foo") << "Alert";
+log::Error("bar") << "An error";
+
+This exemple will output:
+[ERR] foo : An error
+

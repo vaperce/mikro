@@ -1,5 +1,6 @@
 SRC = main.cc \
 			multiboot.cc \
+			test/test.cc \
 			multiboot_info.cc \
 			display/display_manager.cc \
 			display/display_writer.cc \
@@ -10,4 +11,7 @@ SRC = main.cc \
 			memory/paging_internal.cc \
 			memory/paging.cc \
 			display/logger.cc \
+			schedule/scheduler.cc \
+			task/task_manager.cc \
+			schedule/scheduler_rr.cc \
 			utils/cstring.cc

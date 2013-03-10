@@ -6,9 +6,10 @@
  *
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 #include <x86/gdt_manager.hh>
 
+#include <i386/asm.hh>
 #include <i386/irq_manager_i.hh>
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
@@ -18,25 +19,31 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
+extern "C" void generalFault(struct irq::RegsDump* regs)
 {
-  if (_handler_table[dump->int_num])
-    _handler_table[dump->int_num](dump);
-  else
-  {
-    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
-  }
+  (void)regs;
+  dsp::kout << "\nGeneral Protection Fault\n";
+  while (1);
+}
+
+extern "C" void pageFault(struct irq::RegsDump* regs)
+{
+  (void)regs;
+  dsp::kout << "\nPage Fault at " << AsmI386::get_cr2() << "\n";
+
+  /* FIXME: page fault reparation */
 }
 
 namespace irq
 {
 
-IRQManagerI386 mananger_x86;
-IRQManager* manager = &mananger_x86;
+IRQManagerI386 manager_x86;
+IRQManager* manager = &manager_x86;
 
 
 void IRQManagerI386::init()
 {
+  log::info("IRQ") << "init";
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
     _handler_table[i] = 0;
 
@@ -50,6 +57,12 @@ void IRQManagerI386::init()
   LIDT(_idt_ptr);
 
   pic_manager.init();
+  pit_manager.init();
+
+  /* set default exceptions */
+  setHandler(0xD, generalFault);
+  setHandler(0xE, pageFault);
+
   STI();
 }
 
@@ -57,7 +70,12 @@ bool IRQManagerI386::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  _handler_table[num] = h;
+  if (num >= PIC_MASTER_INTR &&
+      num < PIC_MASTER_INTR + PIC_IRQ_TABLE_SIZE &&
+      _handler_table[num])
+    pic_manager.setHandler(num - PIC_MASTER_INTR, h);
+  else  
+    _handler_table[num] = h;
   return true;
 }
 
@@ -95,4 +113,25 @@ void IRQManagerI386::_zeroIdt(u32 idx)
   _idt_table[idx].off_16_31 = 0;
 }
 
+RegsDump* IRQManagerI386::getCurrentRegsDump()
+{
+  return _cur_regs;
+}
+
+void IRQManagerI386::setCurrentRegsDump(RegsDump *regs)
+{
+  _cur_regs = regs;
+}
+
+}
+
+extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
+{
+  irq::manager_x86.setCurrentRegsDump(dump);
+  if (_handler_table[dump->int_num])
+    _handler_table[dump->int_num](dump);
+  else
+  {
+    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
+  }
 }

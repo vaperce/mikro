@@ -66,5 +66,39 @@ namespace serial
     }
     return SERIAL_COM_1;
   }
+
+  void SerialManagerI386::read(uint32_t port, char* data, uint32_t size)
+  {
+    u8 status;
+
+    port = _get_real_com(port);
+    while (size)
+    {
+      INB(port + 5, status);
+
+      if (status & 1)
+      {
+        INB(port, *data++);
+        size--;
+      }
+    }
+  }
+
+  void SerialManagerI386::write(uint32_t port, const char* data, uint32_t size)
+  {
+    u8 status;
+
+    port = _get_real_com(port);
+    while(size)
+    {
+      INB(port + 5, status);
+
+      if (status & 0x20)
+      {
+        OUTB(port, *data++);
+        size--;
+      }
+    }
+  }
   
 }

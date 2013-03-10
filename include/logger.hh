@@ -9,6 +9,8 @@
 #ifndef LOGGER_HH_
 # define LOGGER_HH_
 
+# include <cstring.hh>
+
 # include <display_manager.hh>
 
 namespace log
@@ -24,6 +26,11 @@ namespace log
   };
 
   extern LogLevel global_log_level;
+
+# ifdef DEBUG
+  extern const char* log_focus_module;
+  extern const char* log_current_module;
+# endif
 
   /* Only used at compile time to enable/disable logs */
   struct RealLogger
@@ -56,18 +63,30 @@ namespace log
   class Logger<RealLogger>
   {
     public:
-      Logger(enum LogLevel l, const char* name)
+      Logger(enum LogLevel l, const char* name, unsigned char color)
         : lvl (l),
-          _name (name)
+          _name (name),
+          _attr (color)
       {
       }
 
       Logger<RealLogger>& operator()(const char* module)
       {
-        *this << "\n[" << _name << "] ";
+# ifdef DEBUG
+        log_current_module = module;
+
+        if (log_focus_module && log_current_module)
+          if (strcmp(log_focus_module, log_current_module))
+            return *this;
+# endif
+
+        *this << "\n[" 
+              << dsp::attr(_attr) << _name << dsp::attr(ATTR_DEFAULT)
+              << "] ";
 
         if (module)
-          *this << module << " : ";
+          *this << dsp::attr(COLOR_BLACK | COLOR_LIGHT) 
+            << module << dsp::attr(ATTR_DEFAULT) << " : ";
 
         return *this;
       }
@@ -76,6 +95,7 @@ namespace log
 
     private:
       const char* _name;
+      unsigned char _attr;
   };
 
   template<>
@@ -104,6 +124,12 @@ namespace log
   template<typename T>
   inline Logger<RealLogger>& operator<<(Logger<RealLogger>& lg, T t)
   {
+# ifdef DEBUG
+    if (log_focus_module && log_current_module)
+      if (strcmp(log_focus_module, log_current_module))
+        return lg;
+# endif
+
     if (global_log_level < lg.lvl)
       return lg;
 

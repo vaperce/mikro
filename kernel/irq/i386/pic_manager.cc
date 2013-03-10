@@ -105,7 +105,18 @@ void PicManager::maskIrq(char num)
 void PicManager::setHandler(unsigned char num, irq_handler f)
 {
   if (num < PIC_IRQ_TABLE_SIZE)
+  {
     _irq_handler_table[num] = f;
+    unmaskIrq(num);
+  }
+}
+
+void PicManager::acknolegde(u32 irq)
+{
+  if (irq < 6)
+    OUTB(PIC_MASTER_PA, (char)0x20);
+  else
+    OUTB(PIC_SLAVE_PA, (char)0x20);
 }
 
 }

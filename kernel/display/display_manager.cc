@@ -12,13 +12,15 @@
 namespace dsp
 {
 
-
 DisplayManager kout;
 StreamBaseHelper hex(16);
 StreamBaseHelper dec(10);
 StreamBaseHelper bin(2);
 
+StreamAttributes attr(ATTR_DEFAULT); 
+
 DisplayManager::DisplayManager()
+  : _base(10)
 {
 }
 
@@ -43,6 +45,12 @@ DisplayManager& DisplayManager::operator<<(StreamBaseHelper& sbh)
   return *this;
 }
 
+DisplayManager& DisplayManager::operator<<(StreamAttributes& attr)
+{
+  dwriter->setAttr(attr.attr);
+  return *this;
+}
+
 DisplayManager& DisplayManager::operator<<(void* ptr)
 {
   *this << (size_t)ptr;
@@ -52,7 +60,7 @@ DisplayManager& DisplayManager::operator<<(void* ptr)
 DisplayManager& DisplayManager::operator<<(unsigned long val)
 {
   char buff[64];
-  int i = 62;
+  int i = 63;
   
   if (!val)
   {

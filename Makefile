@@ -38,6 +38,8 @@ bootloader:
 
 boot: all vdisk $(EMUL)
 
+boot-test: all vdisk $(EMUL)-test
+
 boot-kernel: kernel $(EMUL)-kernel
 
 boot-bootloader: $(BUILD_PATH)$(FLOPPY) $(EMUL)-bootloader
@@ -50,6 +52,9 @@ boot-debug: all vdisk $(EMUL)-debug
 
 qemu:
 	$(QEMU) -serial file:serial.out -monitor stdio -hda $(BUILD_PATH)$(VDISK)
+
+qemu-test:
+	$(QEMU) -serial tcp:127.0.0.1:33333 -hda $(BUILD_PATH)$(VDISK)
 
 qemu-kernel:
 	$(QEMU) -serial file:serial.out -monitor stdio -kernel $(KERNEL_IMG)

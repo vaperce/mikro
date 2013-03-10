@@ -65,7 +65,7 @@ CFLAGS="$CFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11"
 CFLAGS="$CFLAGS -fno-stack-protector"
 CXX=clang++
 CXXFLAGS=" -integrated-as"
-CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin"
+CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11"
 CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
 CPP=cpp
 ASFLAGS=""
@@ -117,25 +117,33 @@ done
 
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
+HOST_ARCH=`uname -m`
+
+if [ $TARGET_ARCH == "armv7" ]
+then
+  ARCH_TO_BUILD="arm"
+else
+  ARCH_TO_BUILD="$TARGET_ARCH"
+fi
 
 case $HOST_SYSTEM in
   "darwin")
     check_tools clang fuse-ext2 fdisk
 
     # On darwin we have to build binutils at least for ld..
-    check_toolchain_tool ld binutils $TARGET_ARCH
-    LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-    AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-    OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+    check_toolchain_tool ld binutils $ARCH_TO_BUILD
+    LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+    AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+    OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
 
-    if [ $TARGET_ARCH == "x86_64" ]
+    if [ $ARCH_TO_BUILD == "x86_64" ]
     then
       # gdb is biarch for i386/x86_64 just build the i386 version
       check_toolchain_tool gdb gdb "i386"
       GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
     else
-      check_toolchain_tool gdb gdb $TARGET_ARCH
-      GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+      check_toolchain_tool gdb gdb $ARCH_TO_BUILD
+      GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
     fi
 
     ECHO='echo'
@@ -145,16 +153,18 @@ case $HOST_SYSTEM in
     check_tools clang sfdisk mkfs.ext2
 
     # Check for the needed tools
-    if [ $HOST_SYSTEM != $TARGET_ARCH ]
+    if [ $HOST_ARCH != $TARGET_ARCH ]
     then
 
-      if [ $HOST_SYSTEM == "x86_64" ] &&\
-          [ $TARGET_ARCH != "i386" ]
+      if [ $HOST_ARCH == "x86_64" ] &&\
+          [ $TARGET_ARCH == "i386" ]
       then
-        check_toolchain_tool ld binutils $TARGET_ARCH
-        LD=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-ld
-        AS=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-as
-        OBJCOPY=$TOOLCHAIN_PATH$TARGET_ARCH-mikro-elf-objcopy
+        break
+      else
+        check_toolchain_tool ld binutils $ARCH_TO_BUILD
+        LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+        AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+        OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
 
         if [ $TARGET_ARCH == "x86_64" ]
         then
@@ -162,8 +172,8 @@ case $HOST_SYSTEM in
           check_toolchain_tool gdb gdb "i386"
           GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
         else
-          check_toolchain_tool gdb gdb $TARGET_ARCH
-          GDB=${TOOLCHAIN_PATH}${TARGET_ARCH}-mikro-elf-gdb
+          check_toolchain_tool gdb gdb $ARCH_TO_BUILD
+          GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
         fi
       fi
     fi

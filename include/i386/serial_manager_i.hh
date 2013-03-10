@@ -27,6 +27,9 @@ namespace serial
 
       /* Serial management */
       virtual void init(int com);
+      virtual void write(uint32_t port, const char* data, uint32_t size);
+      virtual void read(uint32_t port, char* data, uint32_t size);
+      
 
     private:
       int _get_real_com(int com);

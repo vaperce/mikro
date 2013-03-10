@@ -18,6 +18,9 @@ namespace dsp
       DisplayWriter();
 
       virtual void writeChar(char c) = 0;
+
+      /* Do nothing by default */
+      virtual void setAttr(unsigned char) {};
   };
 
 }

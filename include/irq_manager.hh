@@ -24,6 +24,7 @@ namespace irq
     public:
       virtual void init() = 0;
       virtual bool setHandler(u32 num, irq_handler h) = 0;
+      virtual RegsDump* getCurrentRegsDump() = 0;
   };
 
   extern IRQManager* manager;
