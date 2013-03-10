@@ -7,6 +7,7 @@
  */
 
 #include <logger.hh>
+#include <panic.hh>
 #include <x86/gdt_manager.hh>
 
 #include <i386/asm.hh>
@@ -19,17 +20,19 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void generalFault(struct irq::RegsDump* regs)
+extern "C" void generalFault(struct irq::RegsDump*)
 {
-  (void)regs;
-  dsp::kout << "\nGeneral Protection Fault\n";
-  while (1);
+  err::panic("General Protection Fault");
 }
 
-extern "C" void pageFault(struct irq::RegsDump* regs)
+extern "C" void doubleFault(struct irq::RegsDump*)
 {
-  (void)regs;
-  dsp::kout << "\nPage Fault at " << AsmI386::get_cr2() << "\n";
+  err::panic("Double Fault");
+}
+
+extern "C" void pageFault(struct irq::RegsDump*)
+{
+  log::err("IRQ") << "Page Fault at: " << AsmI386::get_cr2();
 
   /* FIXME: page fault reparation */
 }
@@ -60,6 +63,7 @@ void IRQManagerI386::init()
   pit_manager.init();
 
   /* set default exceptions */
+  setHandler(0x8, doubleFault);
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
 
@@ -132,6 +136,6 @@ extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
     _handler_table[dump->int_num](dump);
   else
   {
-    dsp::kout << "\nUnhandled Interruption : " << dump->int_num << "\n";
+    log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
   }
 }
