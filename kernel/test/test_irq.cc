@@ -6,26 +6,26 @@ namespace test
 
   void TestIRQ::run()
   {
-    TEST_NAME("IRQ");
-    TEST_TAB;
+    printer->name("IRQ");
+    printer->tab();
 
     easyIrq();
 
     easyPic();
 
-    TEST_TAB_END;
-    TEST_END;
+    printer->tabEnd();
+    printer->end();
   }
 
   void TestIRQ::easyIrq()
   {
-    TEST_NAME("Easy irq");
-    TEST_MSG("not implemented");
+    printer->name("Easy irq");
+    printer->msg("not implemented");
   }
 
   void TestIRQ::easyPic()
   {
-    TEST_NAME("Easy pic");
-    TEST_MSG("not implemented");
+    printer->name("Easy pic");
+    printer->msg("not implemented");
   }
 }

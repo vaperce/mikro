@@ -2,12 +2,17 @@
 
 namespace test
 {
-  TestManager manager_all;
-  TestManager *manager = &manager_all;
-  TestHanlde  tests [] = {
+  PrinterSerial printer_serial;
+  PrinterJson   printer_json;
+  TestManager   manager_all;
+  TestManager   *manager = &manager_all;
+
+  TestHanlde    tests [] = {
     {"irq", &TestIRQ::run},
     {0, 0}
   };
+
+  Printer *printer;
 
   void TestManager::run()
   {
@@ -16,7 +21,8 @@ namespace test
 
     serial::manager->init(serial::COM_1);
     dsp::dwriter = serial::manager;
-
+ 
+    printer = &printer_serial;
 
     while (1)
     {
