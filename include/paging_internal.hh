@@ -257,6 +257,10 @@ namespace mem
     private:
       struct Bucket
       {
+        Bucket()
+          : pmas(CRITICAL)
+        { }
+
         Map<unsigned long, PMemArea *> pmas;
         // spinlock
       };

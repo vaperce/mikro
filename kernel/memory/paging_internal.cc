@@ -133,7 +133,7 @@ bool ZoneAllocator::init(unsigned long start, size_t nrPages,
     {
       while (mapNrPages >= bucketSize[i])
       {
-        tmpPMA = new PMemArea((void *) mapStart, mapNrPages);
+        tmpPMA = new(CRITICAL) PMemArea((void *) mapStart, mapNrPages);
         if (!tmpPMA)
           return false;
 
@@ -357,15 +357,16 @@ void ZoneAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
   unsigned long mid = (unsigned long) from->begin() +
     ((unsigned long) from->end() - (unsigned long) from->begin() + 1) / 2;
 
-  *to1 = new PMemArea(from->begin(), (void *) (mid - 1), from->order() - 1);
-  *to2 = new PMemArea((void *) mid, from->end(), from->order() - 1);
+  *to1 = new(CRITICAL) PMemArea(from->begin(), (void *) (mid - 1),
+      from->order() - 1);
+  *to2 = new(CRITICAL) PMemArea((void *) mid, from->end(), from->order() - 1);
 }
 
 PagingInternal::PagingInternal(const unsigned long kADBegin,
     const unsigned long kADEnd, const unsigned long uADBegin,
     const unsigned long uADEnd)
-  : _kernelADBegin(kADBegin), _kernelADEnd(kADEnd), _userADBegin(uADBegin),
-    _userADEnd(uADEnd)
+  : kernelVMAS(CRITICAL), _kernelADBegin(kADBegin), _kernelADEnd(kADEnd),
+    _userADBegin(uADBegin), _userADEnd(uADEnd)
 { }
 
 PagingInternal::~PagingInternal()
@@ -651,7 +652,7 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
   List<PMemArea *> *pmas = 0;
   if (freeable)
   {
-    pmas = new List<PMemArea *>();
+    pmas = new List<PMemArea *>(CRITICAL);
     if (!pmas)
       return 0;
 

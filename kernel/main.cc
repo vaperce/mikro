@@ -27,8 +27,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     /* Something went wrong during boot, abort */
     err::panic("Incorrect multiboot magic.");
   }
-  
-  //log::info("Mikro") << "Kernel is booting...";
+
+  log::info("Mikro") << "Kernel is booting...";
 
 #ifdef CONSOLE_SERIAL
   serial::manager->init(serial::COM_1);
@@ -36,13 +36,27 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 #endif
 
   mem::manager->init();
-  if (mem::Paging::init(info))
-    dsp::kout << "mikro VM OK\n";
-  else
-    dsp::kout << "mikro VM KO\n";
-  /*irq::manager->init();
+  if (!mem::Paging::init(info))
+    err::panic("Paging initialization failed.");
+  irq::manager->init();
   task::manager->init();
-  test::manager->run();*/
+
+  char *toto = (char *)  mem::Paging::kernelAD.mmap(0, 6,
+      mem::Paging::ZONE_KERNEL | mem::Paging::READ | mem::Paging::WRITE);
+
+  for (u32 i = 0; i < 6 * 0x1000; i += 6)
+  {
+    toto[i] = 'V';
+    toto[i + 1] = 'i';
+    toto[i + 2] = 'c';
+    toto[i + 3] = 't';
+    toto[i + 4] = 'o';
+    toto[i + 5] = 'r';
+  }
+
+  log::info("Paging") << "it works!";
+
+  test::manager->run();
 
   while (1)
     ;
