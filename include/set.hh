@@ -119,7 +119,7 @@ class Set
         RbTree<A>::_root = nit;
       }
 
-      RbTree<A>::insert_balance(nit);
+      //RbTree<A>::insert_balance(nit);
       RbTree<A>::_size++;
       *n = nit;
 

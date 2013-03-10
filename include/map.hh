@@ -134,7 +134,7 @@ class Map
         RbTree<Pair<A, B> >::_root = nit;
       }
 
-      RbTree<Pair<A, B> >::insert_balance(nit);
+      //RbTree<Pair<A, B> >::insert_balance(nit);
       RbTree<Pair<A, B> >::_size++;
       *n = nit;
 

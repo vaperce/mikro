@@ -134,6 +134,8 @@ class RbTree
             }
             while (_cur_it->_left == nit);
           }
+
+          return *this;
         }
 
       private:
@@ -225,8 +227,7 @@ class RbTree
         while (pred->_right)
           pred = pred->_right;
 
-        n->_item = pred->_item;
-        n = pred;
+        swapNode(n, pred);
       }
 
       if (n->_left)
@@ -241,7 +242,7 @@ class RbTree
         else
           n->_color = BLACK;
 
-        erase_balance(n);
+        //erase_balance(n);
       }
 
       // Swap child & n
@@ -259,8 +260,8 @@ class RbTree
           child->_color = BLACK;
       }
 
-      child->_left = n->_left;
-      child->_right = n->_right;
+      if (child)
+        child->_father = n->_father;
 
       delete n;
     }
@@ -398,6 +399,42 @@ restart:
     }
 
   private:
+    void swapNode(Node *n1, Node *n2)
+    {
+      Node *tmp;
+
+      tmp = n1->_father;
+      n1->_father = n2->_father;
+      n2->_father = tmp;
+
+      if (!n1->_father)
+        _root = n1;
+      else if (!n2->_father)
+        _root = n2;
+
+      tmp = n1->_left;
+      n1->_left = n2->_left;
+      n2->_left = tmp;
+
+      if (n1->_left)
+        n1->_left->_father = n1;
+      if (n2->_left)
+        n2->_left->_father = n2;
+
+      tmp = n1->_right;
+      n1->_right = n2->_right;
+      n2->_right = tmp;
+
+      if (n1->_right)
+        n1->_right->_father = n1;
+      if (n2->_right)
+        n2->_right->_father = n2;
+
+      bool color = n1->_color;
+      n1->_color = n2->_color;
+      n2->_color = color;
+    }
+
     Node *grandfather(Node *n)
     {
       if (n && n->_father)
