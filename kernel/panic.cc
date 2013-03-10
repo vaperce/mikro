@@ -6,7 +6,7 @@
  *
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 
 #include <panic.hh>
 
@@ -15,7 +15,7 @@ namespace err
 
 void panic(const char* msg)
 {
-  dsp::kout << "Kernel Panic: " << msg;
+  log::fatal("Panic") << msg;
 
   while (1)
     continue;
