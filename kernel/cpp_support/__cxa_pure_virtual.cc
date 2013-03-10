@@ -6,7 +6,7 @@
  *
  */
 
-#include <display_manager.hh>
+#include <panic.hh>
 
 /* 
  * This function is called when a call to a virtual function happen
@@ -14,8 +14,5 @@
  */
 extern "C" void __cxa_pure_virtual()
 {
-  dsp::kout << "Call to a pure virtual function...abort.";
-
-  while (1)
-    continue;
+  err::panic("Call to a pure virtual function");
 }
