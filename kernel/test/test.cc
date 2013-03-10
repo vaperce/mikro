@@ -4,6 +4,10 @@ namespace test
 {
   TestManager manager_all;
   TestManager *manager = &manager_all;
+  TestHanlde  tests [] = {
+    {"irq", &TestIRQ::run},
+    {0, 0}
+  };
 
   void TestManager::run()
   {
@@ -41,11 +45,9 @@ namespace test
 
   void TestManager::_run_all()
   {
-    _helloworld();
-  }
+    u8 i;
 
-  void TestManager::_helloworld()
-  {
-    dsp::kout << "HelloWorld\n";
+    for (i = 0; tests[i].name; i++)
+      tests[i].func();
   }
 }

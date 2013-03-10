@@ -6,8 +6,16 @@
 # include <cstring.hh>
 # include <panic.hh>
 
+# include <test/test_irq.hh>
+
 namespace test
 {
+  struct TestHanlde
+  {
+    const char  *name;
+    void  (*func)(void);
+  };
+
   class TestManager
   {
     public:
@@ -15,7 +23,6 @@ namespace test
 
     private:
       void _run_all();
-      void _helloworld();
   };
 
   extern TestManager *manager;
