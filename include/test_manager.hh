@@ -22,6 +22,7 @@ namespace test
       void run();
 
     private:
+      bool _parse(char *cmd);
       void _run_all();
   };
 

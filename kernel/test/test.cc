@@ -35,12 +35,30 @@ namespace test
       }
       line[i - 1] = 0;
     
-      if (!strcmp("all", line))
-        _run_all();
-      else
+      if (!_parse(line))
         dsp::kout << "Bad cmd: [" << line << "]\n";
     }
 
+  }
+
+  bool TestManager::_parse(char *cmd)
+  {
+    u8 i;
+
+    if (!strcmp("all", cmd))
+    {
+      _run_all();
+      return true;
+    }
+
+    for (i = 0; tests[i].name; i++)
+      if (!strcmp(tests[i].name, cmd))
+      {
+        tests[i].func();
+        return true;
+      }
+
+    return false;
   }
 
   void TestManager::_run_all()
