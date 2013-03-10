@@ -22,8 +22,9 @@ namespace test
     {
       i = 0;
       line[0] = 0;
+#if 0
       dsp::kout << ">";
-
+#endif
 
       while (1)
       {
