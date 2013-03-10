@@ -21,11 +21,11 @@ namespace mem
   class PMemArea // Physical Memory Area
   {
     public:
-      PMemArea(void *paddr_begin, unsigned long nr_pages, int order = -1)
+      PMemArea(void *paddr_begin, unsigned long nrPages, int order = -1)
         : _paddr_begin(paddr_begin), _count(0)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
-            ((nr_pages - 1) << 12) + 0xFFF);
+            ((nrPages - 1) << 12) + 0xFFF);
         if (order == -1)
           _order = computeOrder();
         else
@@ -82,17 +82,17 @@ namespace mem
         return _order;
       }
 
-      bool getFlag(unsigned int flag) const
+      bool getFlag(u16 flag) const
       {
         return _flags & flag;
       }
 
-      void setFlags(unsigned int flag)
+      void setFlags(u16 flag)
       {
         _flags |= flag;
       }
 
-      void unsetFlags(unsigned int flag)
+      void unsetFlags(u16 flag)
       {
         _flags &= ~flag;
       }
@@ -103,7 +103,7 @@ namespace mem
 
       unsigned int _count;
       int _order;
-      unsigned int _flags;
+      u16 _flags;
 
       int computeOrder();
   };
@@ -118,11 +118,11 @@ namespace mem
       };
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
-          unsigned long nr_pages)
+          unsigned long nrPages)
         : _vaddr_begin(vaddr_begin), _pmas(pmas)
       {
         _vaddr_end = (void *)
-          ((unsigned long) vaddr_begin + (nr_pages << 12) - 1);
+          ((unsigned long) vaddr_begin + (nrPages << 12) - 1);
       }
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
@@ -191,23 +191,23 @@ namespace mem
           : paddr(paddr), vaddr(vaddr), next(0)
         { }
 
-        void *paddr;
+        void *paddr; // FIXME: really needed?
         void *vaddr;
 
         ReservedPage *next;
       };
 
-      bool add(VMemArea &vma);
-      bool add(VMemArea &vma, u32 minus);
-      bool status()
+      bool add(VMemArea &vma, long minus = 0);
+      long status()
       {
-        return _nrReserved > MINRESERVED;
+        return MINRESERVED - _nrReserved;
       }
-      ReservedPage *get();
+
+      void *get();
 
     private:
       ReservedPage *_reserve;
-      unsigned long _nrReserved;
+      long _nrReserved;
       // spin lock
   };
 
@@ -215,12 +215,13 @@ namespace mem
   {
     public:
       ZoneAllocator()
-        : _startAddr(0), _nrPages(0), _allocPages(0)
+        : _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
       { }
 
-      bool init(unsigned long start, size_t nrPages, Set<PMemArea> &toSet);
+      bool init(unsigned long start, size_t nrPages, size_t nrPageRealStart,
+          Set<PMemArea> &toSet);
 
-      PMemArea *allocate(size_t nrPages);
+      List<PMemArea*> *allocate(size_t nrPages, u16 flags);
       bool deallocate(PMemArea *pma);
 
       unsigned long begin()
@@ -238,9 +239,19 @@ namespace mem
         return _nrPages;
       }
 
-      size_t allocPages()
+      size_t nrFreePages()
+      {
+        return _freePages;
+      }
+
+      size_t nrAllocPages()
       {
         return _allocPages;
+      }
+
+      bool enabled()
+      {
+        return _nrPages;
       }
 
     private:
@@ -250,11 +261,13 @@ namespace mem
         // spinlock
       };
 
+      PMemArea *allocateOrder(int order);
       void split(PMemArea *from, PMemArea **to1, PMemArea **to2);
 
       Bucket _buckets[MAXBUCKET];
       unsigned long _startAddr;
       size_t _nrPages;
+      size_t _freePages;
       size_t _allocPages;
   };
 
@@ -270,43 +283,65 @@ namespace mem
   class PagingInternal
   {
     public:
-      PagingInternal(const unsigned long offset);
+      PagingInternal(const unsigned long kADBegin, const unsigned long kADEnd,
+          const unsigned long uADBegin, const unsigned long uADEnd);
       virtual ~PagingInternal();
 
-      virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
-          KernelReserve &reserve) = 0;
+      virtual bool init(multiboot_info_t *info) = 0;
 
-      PMemArea *getFreePMA(size_t nr_page, char flags);
-      bool setFreePMA(PMemArea *pma);
+      List<PMemArea *> *getFreePMA(size_t nrPages, u16 flags);
+      bool setFreePMA(List<PMemArea *> *pmas);
 
-      unsigned long kernelOffset()
+      void setUp(List<PMemArea *> *pmas);
+      bool fitInAD(Set<VMemArea> &vmas, unsigned long addr, size_t nrPages,
+          bool kernel);
+      void *findInAD(Set<VMemArea> &vmas, size_t nrPages, bool kernel);
+
+      unsigned long kernelADBegin()
       {
-        return _kernelOffset;
+        return _kernelADBegin;
+      }
+
+      unsigned long kernelADEnd()
+      {
+        return _kernelADEnd;
+      }
+
+      unsigned long userADBegin()
+      {
+        return _userADBegin;
+      }
+
+      unsigned long userADEnd()
+      {
+        return _userADEnd;
       }
 
       virtual void pageTables_create(void **vaddr, void **paddr) = 0;
       virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          char rights, bool kernel) = 0;
-      virtual void pageTables_change(void *pd_vaddr, char rights,
-          bool kernel) = 0;
+          size_t nrPages, u16 flags, bool kernel) = 0;
+      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights, bool kernel) = 0;
       virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr,
+      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPages,
           bool kernel) = 0;
 
       void *phys2virt(void *paddr)
       {
-        return (char *) paddr + _kernelOffset;
+        return (char *) paddr + _kernelADBegin;
       }
 
       void *virt2phys(void *vaddr)
       {
-        return (char *) vaddr - _kernelOffset;
+        return (char *) vaddr - _kernelADBegin;
       }
+
+      KernelReserve kernelReserve;
+      Set<VMemArea> kernelVMAS;
 
     protected:
       bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
           unsigned long &max);
-      bool addToSet(Set<PMemArea> &set, const PMemArea &pma);
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
           unsigned long max);
       VMemArea *addStartKernelMapping(const PMemArea &pma, char rights,
@@ -317,7 +352,11 @@ namespace mem
 
       void clearPage(void *page);
 
-      const unsigned long _kernelOffset;
+      const unsigned long _kernelADBegin;
+      const unsigned long _kernelADEnd;
+      const unsigned long _userADBegin;
+      const unsigned long _userADEnd;
+
       PhysAllocator _physAllocator;
   };
 

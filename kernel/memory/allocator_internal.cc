@@ -16,7 +16,7 @@ void KernelAllocator::init()
 {
   if (!_list)
   {
-    AllocStatus *as = (AllocStatus *) _pageHandler->getPage();
+    AllocStatus *as = (AllocStatus *) _pageHandler->getPage(0);
     Assert::True(!as);
 
     as->size = FREEBIT | (0x1000 - sizeof(AllocStatus));
@@ -25,8 +25,10 @@ void KernelAllocator::init()
   }
 }
 
-void *KernelAllocator::PageHandlerStart::getPage()
+void *KernelAllocator::PageHandlerStart::getPage(u16 flags)
 {
+  (void)flags;
+
   if (_curPage > _paddrEnd)
     return 0;
 
@@ -37,10 +39,10 @@ void *KernelAllocator::PageHandlerStart::getPage()
   return (void *) addr;
 }
 
-void *KernelAllocator::PageHandlerKernel::getPage()
+void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
 {
-  // TODO
-  return 0;
+  return mem::Paging::kernelAD.mmap(0, 1,
+      flags | mem::Paging::READ | mem::Paging::WRITE | mem::Paging::KERNEL);
 }
 
 /*
@@ -54,8 +56,9 @@ void *KernelAllocator::PageHandlerKernel::getPage()
  *  - buddy allocation
  *  - keep it and pray
  */
-void *KernelAllocator::allocate(size_t size)
+void *KernelAllocator::allocate(size_t size, u16 flags)
 {
+  // TODO: change something to respect zones
   Assert::True(!_list);
   /*
    * You can only allocate the size:
@@ -97,7 +100,7 @@ void *KernelAllocator::allocate(size_t size)
     as = as->next;
   }
 
-  AllocStatus *new_as = (AllocStatus *) _pageHandler->getPage();
+  AllocStatus *new_as = (AllocStatus *) _pageHandler->getPage(flags);
   if (!as)
     return 0;
 
@@ -139,9 +142,14 @@ void *KernelAllocator::setNew(AllocStatus *as, unsigned int av_size,
   return 0;
 }
 
+void *operator new(size_t size, u16 flags)
+{
+  return kAllocator.allocate(size, flags);
+}
+
 void *operator new(size_t size)
 {
-  return kAllocator.allocate(size);
+  return kAllocator.allocate(size, mem::Paging::ZONE_DONTCARE);
 }
 
 void operator delete(void *p)

@@ -19,8 +19,7 @@ PagingInternal *Paging::_pi = &pi;
 KernelAddressSpace Paging::kernelAD(&pi);
 
 
-bool PagingInternalI386::init(multiboot_info_t *info,
-    Set<VMemArea> &kernelVMAS, KernelReserve &reserve)
+bool PagingInternalI386::init(multiboot_info_t *info)
 {
   // FIXME: move kernel code and bss to KERNEL zone (current DMA)?
 
@@ -36,8 +35,8 @@ bool PagingInternalI386::init(multiboot_info_t *info,
     maxStartAddr = KERNEL_FREE_END;
 
   // Init start allocator
-  kAllocator.startParameter(KERNEL_FREE_START + KERNEL_AS_OFFSET,
-      maxStartAddr + KERNEL_AS_OFFSET);
+  kAllocator.startParameter(KERNEL_FREE_START + KERNEL_AS_BEGIN,
+      maxStartAddr + KERNEL_AS_BEGIN);
   kAllocator.init();
 
 
@@ -46,6 +45,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   Set<PMemArea> startMapping;
   Set<PMemArea> physMask;
   unsigned long maxAddr;
+  unsigned long nrPageRealDMA = 0;
 
   // Init reserved memory
   dsp::kout << "STEP 2.1\n";
@@ -64,6 +64,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
       Paging::READ | Paging::WRITE, true, startMapping, kernelVMAS);
   if (!memDown)
       return false;
+  nrPageRealDMA += KERNEL_LOAD_ADDR >> 12;
 
   // Kernel Binary
   /*
@@ -83,6 +84,8 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_PDT_PADDR, 1),
         Paging::READ | Paging::WRITE, true, startMapping, kernelVMAS))
       return false;
+  nrPageRealDMA += 1;
+
 
   dsp::kout << "STEP 2.5\n";
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_PT_PADDR, 1),
@@ -102,10 +105,11 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   // Upper Kernel Addresses
   dsp::kout << "STEP 2.7\n";
   VMemArea *memUp = addStartKernelMapping(PMemArea((void *) KERNEL_FREE_START,
-        (void *) KERNEL_FREE_END), Paging::READ | Paging::WRITE, true,
+        (void *) maxStartAddr), Paging::READ | Paging::WRITE, true,
       startMapping, kernelVMAS);
   if (!memUp)
       return false;
+  nrPageRealDMA += (maxStartAddr + 1) >> 12;
 
 
   /* STEP 3: Init physical mapping */
@@ -114,7 +118,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
     return false;
 
   if (!_physAllocator._zoneDMA.init(KERNEL_ZONE_DMA_START,
-        KERNEL_ZONE_DMA_PAGES, physMask))
+        KERNEL_ZONE_DMA_PAGES, nrPageRealDMA, physMask))
     return false;
 
   unsigned long start, nrPages;
@@ -124,7 +128,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   if (start + (nrPages << 12) - 1 > maxAddr)
     nrPages = (maxAddr + 1) >> 12;
 
-  if (!_physAllocator._zoneKernel.init(start, nrPages, physMask))
+  if (!_physAllocator._zoneKernel.init(start, nrPages, 0, physMask))
     return false;
 
   start = KERNEL_ZONE_HIGH_START;
@@ -132,14 +136,14 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   {
     nrPages = (maxAddr - start + 1) >> 12;
 
-    if (!_physAllocator._zoneHigh.init(start, nrPages, physMask))
+    if (!_physAllocator._zoneHigh.init(start, nrPages, 0, physMask))
       return false;
   }
 
 
   /* STEP 4: Set first Kernel reserve */
   dsp::kout << "STEP 4\n";
-  if (!reserve.add(*memDown, KERNEL_NR_PT - 1))
+  if (!kernelReserve.add(*memDown, KERNEL_NR_PT - 1))
     return false;
 
 
@@ -152,7 +156,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   dsp::kout << "STEP 6\n";
   char *pt_page = (char *) KERNEL_FREE_START + nrPageUsed * 0x1000;
   Pde *pde = (Pde *) KERNEL_PDT_PADDR;
-  pde += (KERNEL_AS_OFFSET >> 22) + 1;
+  pde += (KERNEL_AS_BEGIN >> 22) + 1;
   _kernel_pts_paddr[0] = (void *) KERNEL_PT_PADDR;
 
   for (u32 i = 1; i < KERNEL_NR_PT; i++)
@@ -171,12 +175,10 @@ bool PagingInternalI386::init(multiboot_info_t *info,
   pdt_delete((void *) KERNEL_PDT_PADDR);
   reloadCR3();
 
-  // TODO: cannot do step 7 until kernel mmap is not coded :D
-  return true;
 
   /* STEP 7: Set second Kernel reserve */
   dsp::kout << "STEP 7\n";
-  if (!reserve.add(*memUp, nrPageUsed))
+  if (!kernelReserve.add(*memUp, nrPageUsed))
     return false;
 
   // PAGING IS INITIATED ENJOY :)
@@ -184,7 +186,7 @@ bool PagingInternalI386::init(multiboot_info_t *info,
 }
 
 void PagingInternalI386::pdt_change(void *pde_addr, void *paddr_pt,
-    char rights)
+    u16 rights)
 {
   Pde *pde = (Pde *) pde_addr;
 
@@ -219,7 +221,7 @@ void PagingInternalI386::pdt_change(void *pde_addr, void *paddr_pt,
 }
 
 void PagingInternalI386::pt_change(void *pte_addr, void *paddr_page,
-    char rights)
+    u16 rights)
 {
   Pte *pte = (Pte *) pte_addr;
 
@@ -256,79 +258,118 @@ void PagingInternalI386::pt_change(void *pte_addr, void *paddr_page,
 
 void PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
 {
-  PMemArea *pma = getFreePMA(1, true);
-  // TODO: check return cleverly if needed
+  // TODO: review
+  (void)vaddr;
+  (void)paddr;
+
+  /*
+  PMemArea *pma = getFreePMA(1, Paging::ZONE_HIGH);
 
   *paddr = pma->begin();
-  //*vaddr = kernelAD.mapInAD(pma->begin());
+  *vaddr = kernelAD.mapInAD(pma->begin());
   *vaddr = 0;
 
   clearPage(pma->begin());
-  //return pma->begin();
+  */
 }
 
 void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
-    void *vaddr, char rights, bool kernel)
+    void *vaddr, size_t nrPages, u16 flags, bool kernel)
 {
-  (void) kernel;
   unsigned int off_dir = pdt_offset(vaddr);
   unsigned int off_tab = pt_offset(vaddr);
-
-  Pde *pde = (Pde *) pd_vaddr;
-  pde += off_dir;
   Pte *pte;
 
-  if (pde->p)
+  if (kernel)
   {
-    pdt_change((void *) pde, 0, rights);
-
-    pte = (Pte *) (pde->addr << 12);
-    //kernelAD.mapInAD((void *) pte);
+    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
+    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
     pte += off_tab;
-    pt_change((void *) pte, paddr, rights);
-    //kernelAD.leaveMapInAD((void *) pte);
+
+    for (size_t i = 0; i < nrPages; i++)
+    {
+      pt_change((void *) pte, paddr, flags | Paging::KERNEL);
+
+      paddr = (void *) ((u32) paddr + 0x1000);
+      pte++;
+      if (++off_tab == 0x400)
+        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+    }
   }
   else
   {
-    //PMemArea *pma = getFreePMA(1, kernel);
-    //void *newPage = kernelAD.mapInAD(pma->begin());
-    void *newPage = 0;
-    // TODO: check return cleverly if needed
+    Pde *pde = (Pde *) pd_vaddr;
+    pde += off_dir;
 
-    clearPage(newPage);
-    pte = (Pte *) newPage;
-    pte += off_tab;
-    pt_change(pte, paddr, rights);
-    //kernelAD.leaveMapInAD((void *) pte);
+    if (pde->p)
+    {
+      pdt_change((void *) pde, 0, flags);
+
+      pte = (Pte *) (pde->addr << 12);
+      //kernelAD.mapInAD((void *) pte);
+      pte += off_tab;
+      pt_change((void *) pte, paddr, flags);
+      //kernelAD.leaveMapInAD((void *) pte);
+    }
+    else
+    {
+      //PMemArea *pma = getFreePMA(1, kernel);
+      //void *newPage = kernelAD.mapInAD(pma->begin());
+      void *newPage = 0;
+      // TODO: check return cleverly if needed
+
+      clearPage(newPage);
+      pte = (Pte *) newPage;
+      pte += off_tab;
+      pt_change(pte, paddr, flags);
+      //kernelAD.leaveMapInAD((void *) pte);
+    }
   }
 }
 
-void PagingInternalI386::pageTables_change(void *pd_vaddr, char rights,
-    bool kernel)
+void PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
+    size_t nrPages, u16 rights, bool kernel)
 {
-  (void) kernel;
-  unsigned int off_dir = pdt_offset(pd_vaddr);
-  unsigned int off_tab = pt_offset(pd_vaddr);
-
-  Pde *pde = (Pde *) pd_vaddr;
-  pde += off_dir;
+  unsigned int off_dir = pdt_offset(vaddr);
+  unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
-  if (pde->p)
+  if (kernel)
   {
-    pdt_change((void *) pde, 0, rights);
-
-    pte = (Pte *) (pde->addr << 12);
-    //kernelAD.mapInAD((void *) pte);
+    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
+    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
     pte += off_tab;
-    pt_change((void *) pte, 0, rights);
-    //kernelAD.leaveMapInAD((void *) pte);
+
+    for (size_t i = 0; i < nrPages; i++)
+    {
+      pt_change((void *) pte, 0, rights | Paging::KERNEL);
+
+      pte++;
+      if (++off_tab == 0x400)
+        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+    }
+  }
+  else
+  {
+    Pde *pde = (Pde *) pd_vaddr;
+    pde += off_dir;
+
+    if (pde->p)
+    {
+      pdt_change((void *) pde, 0, rights);
+
+      pte = (Pte *) (pde->addr << 12);
+      //kernelAD.mapInAD((void *) pte);
+      pte += off_tab;
+      pt_change((void *) pte, 0, rights);
+      //kernelAD.leaveMapInAD((void *) pte);
+    }
   }
 }
 
 void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
 {
-  Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_OFFSET >> 22);
+  Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_BEGIN >> 22);
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
   {
     pdt_change((void *) pde, (void *) _kernel_pts_paddr[i],
@@ -339,24 +380,47 @@ void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
 }
 
 void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
-    bool kernel)
+    size_t nrPages, bool kernel)
 {
-  (void)kernel;
-  (void)vaddr;
-  Pde *pde = (Pde *) pd_vaddr;
-  //pde += off_dir;
+  unsigned int off_dir = pdt_offset(vaddr);
+  unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
-  if (pde->p)
+  if (kernel)
   {
-    pte = (Pte *) (pde->addr << 12);
-    //kernelAD.mapInAD((void *) pte);
-    //pte += off_tab;
-    pt_delete((void *) pte);
-    //kernelAD.leaveMapInAD((void *) pte);
+    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
+    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+    pte += off_tab;
 
-    pdt_delete((void *) pde);
+    for (size_t i = 0; i < nrPages; i++)
+    {
+      pt_delete((void *) pte);
+
+      pte++;
+      if (++off_tab == 0x400)
+        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+
+      invalidate(vaddr);
+      vaddr = (void *) ((u32) vaddr + 0x1000);
+    }
   }
+  else
+  {
+    Pde *pde = (Pde *) pd_vaddr;
+    pde += off_dir;
+
+    if (pde->p)
+    {
+      pte = (Pte *) (pde->addr << 12);
+      //kernelAD.mapInAD((void *) pte);
+      //pte += off_tab;
+      pt_delete((void *) pte);
+      //kernelAD.leaveMapInAD((void *) pte);
+
+      pdt_delete((void *) pde);
+    }
+  }
+
 }
 
 void PagingInternalI386::reloadCR3()

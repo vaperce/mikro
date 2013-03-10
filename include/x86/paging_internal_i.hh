@@ -50,22 +50,24 @@ namespace mem
   {
     public:
       PagingInternalI386()
-        : PagingInternal(KERNEL_AS_OFFSET)
+        : PagingInternal(KERNEL_AS_BEGIN, KERNEL_AS_END, USER_AS_BEGIN,
+            USER_AS_END)
       { }
 
-      virtual bool init(multiboot_info_t *info, Set<VMemArea> &kernelVMAS,
-          KernelReserve &reserve);
+      virtual bool init(multiboot_info_t *info);
 
       virtual void pageTables_create(void **vaddr, void **paddr);
       virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          char rights, bool kernel);
-      virtual void pageTables_change(void *pd_vaddr, char rights, bool kernel);
+          size_t nrPages, u16 flags, bool kernel);
+      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights, bool kernel);
       virtual void pageTables_attachKernel(void *pd_vaddr);
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr, bool kernel);
+      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPage,
+          bool kernel);
 
     private:
       /* Page Directory functions */
-      void pdt_change(void *pde_addr, void *paddr_pt, char rights);
+      void pdt_change(void *pde_addr, void *paddr_pt, u16 rights);
       void pdt_delete(void *pde_addr)
       {
         Pde *pde = (Pde *) pde_addr;
@@ -77,7 +79,7 @@ namespace mem
       }
 
       /* Page Table functions */
-      void pt_change(void *pte_addr, void *paddr_page, char rights);
+      void pt_change(void *pte_addr, void *paddr_page, u16 rights);
       void pt_delete(void *pte_addr)
       {
         Pte *pte = (Pte *) pte_addr;

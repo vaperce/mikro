@@ -18,7 +18,7 @@ k_entry:
 
   movl $KERNEL_PDT_PADDR, %eax
   movl $(KERNEL_PT_PADDR | 0x7), (%eax)
-  movl $(KERNEL_PDT_PADDR + (KERNEL_AS_OFFSET >> 20)), %eax
+  movl $(KERNEL_PDT_PADDR + (KERNEL_AS_BEGIN >> 20)), %eax
   movl $(KERNEL_PT_PADDR | 0x7), (%eax)
 
 /* init page table */

@@ -18,7 +18,11 @@ class Set
 {
   public:
     Set()
-      : RbTree<A>::RbTree()
+      : RbTree<A>::RbTree(ZONE_DONTCARE)
+    { }
+
+    Set(u16 newFlags)
+      : RbTree<A>::RbTree(newFlags)
     { }
 
     ~Set()
@@ -78,7 +82,8 @@ class Set
           {
             if (!nit->_left)
             {
-              nit->_left = new typename RbTree<A>::Node(item, nit);
+              nit->_left = new(RbTree<A>::_newFlags)
+                typename RbTree<A>::Node(item, nit);
               nit = nit->_left;
               if (!nit)
               {
@@ -94,7 +99,8 @@ class Set
           {
             if (!nit->_right)
             {
-              nit->_right = new typename RbTree<A>::Node(item, nit);
+              nit->_right = new(RbTree<A>::_newFlags)
+                typename RbTree<A>::Node(item, nit);
               nit = nit->_right;
               if (!nit)
               {
@@ -110,7 +116,7 @@ class Set
       }
       else
       {
-        nit = new typename RbTree<A>::Node(item, 0);
+        nit = new(RbTree<A>::_newFlags) typename RbTree<A>::Node(item, 0);
         if (!nit)
         {
           *n = 0;

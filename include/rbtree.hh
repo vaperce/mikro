@@ -205,11 +205,12 @@ class RbTree
     }
 
   protected:
-    RbTree()
-      : _root(0), _size(0)
+    RbTree(u16 newFlags)
+      : _root(0), _newFlags(newFlags), _size(0)
     { }
 
     Node *_root;
+    u16 _newFlags;
     size_t _size;
 
     Iterator makeIterator(Node *n) const
@@ -273,7 +274,7 @@ class RbTree
 
       List<bool> nodeStack;
       nodeStack.push_front(false);
-      _root = new Node(rbtree._root->_item, 0);
+      _root = new(_newFlags) Node(rbtree._root->_item, 0);
       if (!_root)
       {
         clear();
@@ -296,8 +297,8 @@ class RbTree
         {
           if (cur_node_remote->_left)
           {
-            cur_node_local->_left = new Node (cur_node_remote->_left->_item,
-                cur_node_local);
+            cur_node_local->_left = new(_newFlags)
+              Node(cur_node_remote->_left->_item, cur_node_local);
             if (!cur_node_local->_left)
             {
               clear();
@@ -315,8 +316,8 @@ class RbTree
           }
           else
           {
-            cur_node_local->_right = new Node (cur_node_remote->_right->_item,
-                cur_node_local);
+            cur_node_local->_right = new(_newFlags)
+              Node(cur_node_remote->_right->_item, cur_node_local);
             if (!cur_node_local->_right)
             {
               clear();

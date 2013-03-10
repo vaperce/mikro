@@ -19,7 +19,11 @@ class Map
 {
   public:
     Map()
-      : RbTree<Pair<A, B> >()
+      : RbTree<Pair<A, B> >(ZONE_DONTCARE)
+    { }
+
+    Map(u16 newFlags)
+      : RbTree<Pair<A, B> >(newFlags)
     { }
 
     ~Map()
@@ -93,7 +97,8 @@ class Map
           {
             if (!nit->_left)
             {
-              nit->_left = new typename RbTree<Pair<A, B> >::Node(item, nit);
+              nit->_left = new(RbTree<Pair<A, B> >::_newFlags)
+                typename RbTree<Pair<A, B> >::Node(item, nit);
               nit = nit->_left;
               if (!nit)
               {
@@ -109,7 +114,8 @@ class Map
           {
             if (!nit->_right)
             {
-              nit->_right = new typename RbTree<Pair<A, B> >::Node(item, nit);
+              nit->_right = new(RbTree<Pair<A, B> >::_newFlags)
+                typename RbTree<Pair<A, B> >::Node(item, nit);
               nit = nit->_right;
               if (!nit)
               {
@@ -125,7 +131,8 @@ class Map
       }
       else
       {
-        nit = new typename RbTree<Pair<A, B> >::Node(item, 0);
+        nit = new(RbTree<Pair<A, B> >::_newFlags)
+          typename RbTree<Pair<A, B> >::Node(item, 0);
         if (!nit)
         {
           *n = 0;

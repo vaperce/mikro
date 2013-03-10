@@ -34,7 +34,7 @@ class KernelAllocator
   private:
     struct PageHandler
     {
-      virtual void *getPage() = 0;
+      virtual void *getPage(u16 flags) = 0;
       //virtual void leavePage(void *) = 0;
     };
 
@@ -57,7 +57,7 @@ class KernelAllocator
           return _nr_used;
         }
 
-        virtual void *getPage();
+        virtual void *getPage(u16 flags);
         //virtual void leavePage(void *p)
 
       private:
@@ -70,7 +70,7 @@ class KernelAllocator
       : public PageHandler
     {
       public:
-        virtual void *getPage();
+        virtual void *getPage(u16 flags);
         //virtual void leavePage(void *p);
     };
 
@@ -87,9 +87,10 @@ class KernelAllocator
 
     PageHandler *_pageHandler;
 
-    void *allocate(size_t size);
+    void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
 
+    friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);
     friend void operator delete(void *p);
 

@@ -31,7 +31,11 @@ class List
 
   public:
     List()
-      : _head(0), _tail(0), _size(0)
+      : _head(0), _tail(0), _newFlags(ZONE_DONTCARE), _size(0)
+    { }
+
+    List(u16 newFlags)
+      : _head(0), _tail(0), _newFlags(newFlags), _size(0)
     { }
 
     ~List()
@@ -81,7 +85,7 @@ class List
 
     bool push_front(const A &item)
     {
-      ListItem *lit = new ListItem(item);
+      ListItem *lit = new(_newFlags) ListItem(item);
 
       if (!lit)
         return false;
@@ -127,7 +131,7 @@ class List
 
     bool push_back(const A &item)
     {
-      ListItem *lit = new ListItem(item);
+      ListItem *lit = new(_newFlags) ListItem(item);
 
       if (!lit)
         return false;
@@ -239,7 +243,7 @@ class List
         return true;
       }
 
-      ListItem *lit = new ListItem(new_it);
+      ListItem *lit = new(_newFlags) ListItem(new_it);
 
       if (!lit)
         return false;
@@ -302,6 +306,7 @@ class List
   private:
     ListItem *_head;
     ListItem *_tail;
+    u16 _newFlags;
 
     size_t _size;
 
