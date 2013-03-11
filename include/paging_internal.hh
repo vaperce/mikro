@@ -27,7 +27,7 @@ namespace mem
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
         if (order == -1)
-          _order = computeOrder();
+          _order = computeOrder(nrPages);
         else
           _order = order;
       }
@@ -37,7 +37,7 @@ namespace mem
         _count(0)
       {
         if (order == -1)
-          _order = computeOrder();
+          _order = computeOrder(nrPages());
         else
           _order = order;
       }
@@ -97,6 +97,8 @@ namespace mem
         _flags &= ~flag;
       }
 
+      static int computeOrder(size_t nrPage);
+
     private:
       void *_paddr_begin;
       void *_paddr_end;
@@ -104,8 +106,6 @@ namespace mem
       unsigned int _count;
       int _order;
       u16 _flags;
-
-      int computeOrder();
   };
 
   class VMemArea // Virtual Memory Area
@@ -221,7 +221,7 @@ namespace mem
       bool init(unsigned long start, size_t nrPages, size_t nrPageRealStart,
           Set<PMemArea> &toSet);
 
-      List<PMemArea*> *allocate(size_t nrPages, u16 flags);
+      PMemArea *allocate(int order);
       bool deallocate(PMemArea *pma);
 
       unsigned long begin()
@@ -265,7 +265,6 @@ namespace mem
         // spinlock
       };
 
-      PMemArea *allocateOrder(int order);
       void split(PMemArea *from, PMemArea **to1, PMemArea **to2);
 
       Bucket _buckets[MAXBUCKET];
@@ -280,8 +279,7 @@ namespace mem
 // #ifdef MIKRO_ZONE_DMA
     ZoneAllocator _zoneDMA;
 // #endif /* MIKRO_ZONE_DMA */
-    ZoneAllocator _zoneKernel;
-    ZoneAllocator _zoneHigh;
+    ZoneAllocator _zoneNormal;
   };
 
   class PagingInternal
@@ -293,8 +291,8 @@ namespace mem
 
       virtual bool init(multiboot_info_t *info) = 0;
 
-      List<PMemArea *> *getFreePMA(size_t nrPages, u16 flags);
-      bool setFreePMA(List<PMemArea *> *pmas);
+      List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
+      bool setFreePMAS(List<PMemArea *> *pmas);
 
       void setUp(List<PMemArea *> *pmas);
       bool fitInAD(Set<VMemArea> &vmas, unsigned long addr, size_t nrPages,
@@ -362,6 +360,10 @@ namespace mem
       const unsigned long _userADEnd;
 
       PhysAllocator _physAllocator;
+
+    private:
+      PMemArea *getFreePMA(int order, u16 flags);
+      bool setFreePMA(PMemArea *pmas);
   };
 
 }

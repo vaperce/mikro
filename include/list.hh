@@ -31,7 +31,7 @@ class List
 
   public:
     List()
-      : _head(0), _tail(0), _newFlags(ZONE_DONTCARE), _size(0)
+      : _head(0), _tail(0), _newFlags(ZONE_NORMAL), _size(0)
     { }
 
     List(u16 newFlags)

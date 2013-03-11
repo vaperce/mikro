@@ -110,23 +110,11 @@ bool PagingInternalI386::init(multiboot_info_t *info)
     return false;
 
   unsigned long start, nrPages;
-  start = KERNEL_ZONE_KERNEL_START;
-  nrPages = KERNEL_ZONE_KERNEL_PAGES;
+  start = KERNEL_ZONE_NORMAL_START;
+  nrPages = (maxAddr - start + 1) >> 12;
 
-  if (start + (nrPages << 12) - 1 > maxAddr)
-    nrPages = (maxAddr + 1) >> 12;
-
-  if (!_physAllocator._zoneKernel.init(start, nrPages, 0, physMask))
+  if (!_physAllocator._zoneNormal.init(start, nrPages, 0, physMask))
     return false;
-
-  start = KERNEL_ZONE_HIGH_START;
-  if (start < maxAddr)
-  {
-    nrPages = (maxAddr - start + 1) >> 12;
-
-    if (!_physAllocator._zoneHigh.init(start, nrPages, 0, physMask))
-      return false;
-  }
 
 
   /* STEP 4: Set first Kernel reserve */

@@ -42,17 +42,17 @@ namespace mem
 
       /**
        * \fn mmap
-       * \brief mapping of pages at a certain physical address
+       * \brief mapping physical of pages
        *
+       * \param paddr physical address
        * \param vaddr wanted start virtual address
-       * \param paddr start physical address to be mapped
        * \param nr_pages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *paddr, void *vaddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
@@ -133,17 +133,17 @@ namespace mem
 
       /**
        * \fn mmap
-       * \brief mapping of pages at a certain physical address
+       * \brief pysical mapping of pages
        *
+       * \param paddr physical address
        * \param vaddr wanted start virtual address
-       * \param paddr start physical address to be mapped
        * \param nr_pages number of pages to map
        * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *paddr, void *vaddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
@@ -198,9 +198,7 @@ namespace mem
         SHARED          = 0x10,
         CRITICAL        = 0x20,
         ZONE_DMA        = 0x40,
-        ZONE_KERNEL     = 0x80,
-        ZONE_HIGH       = 0xC0,
-        ZONE_DONTCARE   = 0x100
+        ZONE_NORMAL     = 0x80,
       };
 
       /**
@@ -222,7 +220,27 @@ namespace mem
        */
       static AddressSpace *newAD()
       {
-        return new(ZONE_DONTCARE) AddressSpace(_pi);
+        return new AddressSpace(_pi);
+      }
+
+      /**
+       * \fn phys2virt
+       * \brief convert physical address to virtual address
+       *
+       */
+      static void *phys2virt(void *paddr)
+      {
+        return _pi->phys2virt(paddr);
+      }
+
+      /**
+       * \fn virt2phys
+       * \brief convert physical address to virtual address
+       *
+       */
+      static void *virt2phys(void *vaddr)
+      {
+        return _pi->virt2phys(vaddr);
       }
 
       /**

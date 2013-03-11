@@ -13,7 +13,7 @@
 // FIXME: prety simple setting, should be more cleverly set
 #define KERNEL_AS_BEGIN           0xC0000000
 // TODO: must be 0xFFFFFFFF
-#define KERNEL_AS_END             0xC8000000
+#define KERNEL_AS_END             0xD0000000
 
 #define USER_AS_BEGIN             0x1000
 #define USER_AS_END               0xFFFFFFFF
@@ -33,13 +33,11 @@
 #define KERNEL_FREE_END           0x3FFFFF
 
 // TODO: must be 256
-#define KERNEL_NR_PT              32
+#define KERNEL_NR_PT              64
 
 #define KERNEL_ZONE_DMA_START     0
-#define KERNEL_ZONE_DMA_PAGES     0x1000    // 16MB 
-#define KERNEL_ZONE_KERNEL_START  0x1000000
-#define KERNEL_ZONE_KERNEL_PAGES  0xFF00    // 240MB
-#define KERNEL_ZONE_HIGH_START    0x10000000
+#define KERNEL_ZONE_DMA_PAGES     0x1000    // 16MB
+#define KERNEL_ZONE_NORMAL_START  0x1000000
 
 #define KERNEL_MIN_MEMORY         0x4000000 // 64MB
 
