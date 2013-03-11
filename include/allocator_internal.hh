@@ -92,7 +92,9 @@ class KernelAllocator
 
     friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);
+    friend void *operator new[](size_t size);
     friend void operator delete(void *p);
+    friend void operator delete[](void *p);
 
     void *setNew(AllocStatus *as, unsigned int av_size, unsigned int size);
 };

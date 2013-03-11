@@ -4,6 +4,11 @@
  * \brief Paging entry point
  */
 
+/*
+ * Special thanks to Gabriel Laskar for his help and ideas to realise this
+ * paging manager
+ */
+
 #ifndef PAGING
 #define PAGING
 
@@ -199,6 +204,7 @@ namespace mem
         CRITICAL        = 0x20,
         ZONE_DMA        = 0x40,
         ZONE_NORMAL     = 0x80,
+        ZONE_RESERVED   = 0x100,
       };
 
       /**
@@ -221,26 +227,6 @@ namespace mem
       static AddressSpace *newAD()
       {
         return new AddressSpace(_pi);
-      }
-
-      /**
-       * \fn phys2virt
-       * \brief convert physical address to virtual address
-       *
-       */
-      static void *phys2virt(void *paddr)
-      {
-        return _pi->phys2virt(paddr);
-      }
-
-      /**
-       * \fn virt2phys
-       * \brief convert physical address to virtual address
-       *
-       */
-      static void *virt2phys(void *vaddr)
-      {
-        return _pi->virt2phys(vaddr);
       }
 
       /**

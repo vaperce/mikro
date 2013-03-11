@@ -95,7 +95,7 @@ int PMemArea::computeOrder(size_t nrPage)
   return 0;
 }
 
-bool ZoneAllocator::init(unsigned long start, size_t nrPages,
+bool StdAllocator::init(unsigned long start, size_t nrPages,
     size_t nrPageRealStart, Set<PMemArea> &toSet)
 {
   _startAddr = start;
@@ -154,7 +154,7 @@ bool ZoneAllocator::init(unsigned long start, size_t nrPages,
   return true;
 }
 
-PMemArea *ZoneAllocator::allocate(int order)
+PMemArea *StdAllocator::allocate(int order)
 {
   // TODO: do something better to be ok when no mem
   PMemArea *res = 0;
@@ -258,7 +258,7 @@ PMemArea *ZoneAllocator::allocate(int order)
   return res;
 }
 
-bool ZoneAllocator::deallocate(PMemArea *pma)
+bool StdAllocator::deallocate(PMemArea *pma)
 {
   bool res = false;
   unsigned long buddyAddr;
@@ -313,7 +313,7 @@ bool ZoneAllocator::deallocate(PMemArea *pma)
   return res;
 }
 
-void ZoneAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
+void StdAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
 {
   unsigned long mid = (unsigned long) from->begin() +
     ((unsigned long) from->end() - (unsigned long) from->begin() + 1) / 2;
@@ -321,6 +321,76 @@ void ZoneAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
   *to1 = new(CRITICAL) PMemArea(from->begin(), (void *) (mid - 1),
       from->order() - 1);
   *to2 = new(CRITICAL) PMemArea((void *) mid, from->end(), from->order() - 1);
+}
+
+bool ReservedAllocator::init(Set<PMemArea> &reserved)
+{
+  _pmas = new PMemAreaBitField[reserved.size()];
+  _nrPmas = reserved.size();
+
+  unsigned int i = 0;
+  for (Set<PMemArea>::Iterator it = reserved.begin(); it != reserved.end();
+      ++it, ++i)
+    if (!_pmas[i].init((*it).begin(), (*it).nrPages()))
+      return false;
+
+  return true;
+}
+
+PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
+{
+  for (unsigned int i = 0; i < _nrPmas; ++i)
+  {
+    if (_pmas[i].begin() >= paddr &&
+        _pmas[i].end() <= (void *) ((unsigned long) paddr +
+          ((nrPages - 1) << 12) + 0xFFF))
+    {
+      // spin lock
+      unsigned long max = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin() + nrPages;
+
+      for (unsigned long off = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        if (_pmas[i].test(off))
+          return 0;
+
+      for (unsigned long off = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        _pmas[i].set(off);
+      // spin unlock
+
+      return new PMemArea(paddr, nrPages);
+    }
+  }
+
+  return 0;
+}
+
+bool ReservedAllocator::deallocate(PMemArea *pma)
+{
+  for (unsigned int i = 0; i < _nrPmas; ++i)
+  {
+    if (_pmas[i].begin() >= pma->begin() && _pmas[i].end() <= pma->end())
+    {
+      // spin lock
+      unsigned long max = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin() + pma->nrPages();
+
+      for (unsigned long off = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        if (!_pmas[i].test(off))
+          return false;
+
+      for (unsigned long off = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        _pmas[i].unset(off);
+      // spin unlock
+
+      return true;
+    }
+  }
+
+  return false;
 }
 
 PagingInternal::PagingInternal(const unsigned long kADBegin,
@@ -677,8 +747,9 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
   }
 
   Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    kernelVMAS.insert(VMemArea(pmas, phys2virt(pma.begin()),
-            phys2virt(pma.end())));
+    kernelVMAS.insert(VMemArea(pmas, (void *) ((unsigned long) pma.begin() +
+            _kernelADBegin), (void *) ((unsigned long) pma.end() +
+            _kernelADBegin)));
 
   if (ins_res.first == kernelVMAS.end())
     return 0;

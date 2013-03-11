@@ -211,10 +211,10 @@ namespace mem
       // spin lock
   };
 
-  class ZoneAllocator
+  class StdAllocator
   {
     public:
-      ZoneAllocator()
+      StdAllocator()
         : _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
       { }
 
@@ -274,12 +274,87 @@ namespace mem
       size_t _allocPages;
   };
 
+  class ReservedAllocator
+  {
+    public:
+      ReservedAllocator()
+        : _pmas(0), _nrPmas(0)
+      { }
+      bool init(Set<PMemArea> &reserved);
+
+      PMemArea *allocate(void *paddr, size_t nrPages);
+      bool deallocate(PMemArea *pma);
+
+    private:
+      class PMemAreaBitField
+      {
+        public:
+          bool init(void *begin, size_t nrPages)
+          {
+            _begin = begin;
+            _nrPages = nrPages;
+            _bitField = new char[(nrPages >> 8) + 1];
+
+            return _bitField;
+          }
+
+          ~PMemAreaBitField()
+          {
+            delete [] _bitField;
+          }
+
+          void *begin()
+          {
+            return _begin;
+          }
+
+          void *end()
+          {
+            return (void *) ((unsigned long) _begin + ((_nrPages - 1) << 12) +
+                0xFFF);
+          }
+
+          size_t nrPages()
+          {
+            return _nrPages;
+          }
+
+          void set(unsigned long off)
+          {
+            _bitField[off >> 8] |= (off & 0xFF);
+          }
+
+          void unset(unsigned long off)
+          {
+            _bitField[off >> 8] &= ~(off & 0xFF);
+          }
+
+          bool test(unsigned long off)
+          {
+            return _bitField[off >> 8] & (off & 0xFF);
+          }
+
+        private:
+
+        void *_begin;
+        size_t _nrPages;
+
+        char *_bitField;
+      };
+
+      PMemAreaBitField *_pmas;
+      unsigned int _nrPmas;
+      // spinlock
+  };
+
   struct PhysAllocator
   {
 // #ifdef MIKRO_ZONE_DMA
-    ZoneAllocator _zoneDMA;
+    StdAllocator _zoneDMA;
 // #endif /* MIKRO_ZONE_DMA */
-    ZoneAllocator _zoneNormal;
+    StdAllocator _zoneNormal;
+
+    ReservedAllocator _zoneReserved;
   };
 
   class PagingInternal
@@ -327,16 +402,6 @@ namespace mem
       virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
       virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPages,
           bool kernel) = 0;
-
-      void *phys2virt(void *paddr)
-      {
-        return (char *) paddr + _kernelADBegin;
-      }
-
-      void *virt2phys(void *vaddr)
-      {
-        return (char *) vaddr - _kernelADBegin;
-      }
 
       KernelReserve kernelReserve;
       Set<VMemArea> kernelVMAS;

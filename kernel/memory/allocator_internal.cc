@@ -152,7 +152,17 @@ void *operator new(size_t size)
   return kAllocator.allocate(size, mem::Paging::ZONE_NORMAL);
 }
 
+void *operator new[](size_t size)
+{
+  return kAllocator.allocate(size, mem::Paging::ZONE_NORMAL);
+}
+
 void operator delete(void *p)
+{
+  kAllocator.deallocate(p);
+}
+
+void operator delete[](void *p)
 {
   kAllocator.deallocate(p);
 }

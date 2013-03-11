@@ -36,11 +36,28 @@ void *operator new(size_t size, u16 flags);
 void *operator new(size_t size);
 
 /**
+ * \fn operator new[]
+ * \brief define operator new in kernel (Allocate with ZONE_DONTCARE flag only)
+ *
+ * \param size requested memory size
+ * \return NULL if something wrong append, memory address if OK
+ */
+void *operator new[](size_t size);
+
+/**
  * \fn operator delete
  * \brief define operator delete in kernel
  *
  * \param p pointer to delete
  */
 void operator delete(void *p);
+
+/**
+ * \fn operator delete[]
+ * \brief define operator delete in kernel
+ *
+ * \param p pointer to delete
+ */
+void operator delete[](void *p);
 
 #endif /* !ALLOCATOR_HH */
