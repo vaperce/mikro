@@ -104,7 +104,8 @@ bool MPManager::_parseConfigTableHeader()
   /* FIXME: Handle the default config */
   else
   {
-    return true;
+    log::err("MP") << "Default config not supported";
+    return false;
   }
 
   log::err("MP") << "Invalid MP Floating stucture";
