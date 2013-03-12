@@ -24,6 +24,10 @@ namespace smp
 
       MPManager mp_manager;
       LAPICManager lapic_manager;
+
+    private:
+      void _wakeAllAPs();
+      void _wakeAP(u32 local_apic_id);
   };
 }
 

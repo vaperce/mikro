@@ -7,6 +7,7 @@
  */
 
 #include <logger.hh>
+#include <x86/trampoline.hh>
 
 #include <x86/smp_manager_i.hh>
 
@@ -37,6 +38,31 @@ void SMPManagerX86::init()
   // Time to perform some IOAPIC and LAPIC init
   
   // Wake all APs
+  //_wakeAllAPs();
+}
+
+void SMPManagerX86::_wakeAllAPs()
+{
+  /* Do not count the actual processor (BSP) */
+  u32 ap_count = mp_manager.getCpuCount() - 1;
+
+  for (u32 i = 0; i < ap_count; i++)
+    _wakeAP(mp_manager.getAPApicID(i));
+}
+
+void SMPManagerX86::_wakeAP(u32 local_apic_id)
+{
+  log::debug("SMP") << "Wake AP : " << local_apic_id;
+
+  // INIT-SIPI-SIPI sequence
+  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                        LAPICManager::Physical, LAPICManager::INIT, 0x0);
+  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                        LAPICManager::Physical, LAPICManager::StartUP,
+                        TR_START_AP_VECTOR);
+  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                        LAPICManager::Physical, LAPICManager::StartUP,
+                        TR_START_AP_VECTOR);
 }
 
 }
