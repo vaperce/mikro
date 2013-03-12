@@ -22,6 +22,9 @@ void SMPManagerX86::init()
 
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
+  else
+    log::info("SMP") << mp_manager.getCpuCount() << " CPU(s) found";
+
 }
 
 }
