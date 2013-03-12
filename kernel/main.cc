@@ -41,47 +41,6 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   irq::manager->init();
   task::manager->init();
 
-  char *toto = (char *)  mem::Paging::kernelAD.mmap(0, 6,
-      mem::Paging::ZONE_NORMAL | mem::Paging::READ | mem::Paging::WRITE);
-
-  for (u32 i = 0; i < 6 * 0x1000; i += 6)
-  {
-    toto[i] = 'V';
-    toto[i + 1] = 'i';
-    toto[i + 2] = 'c';
-    toto[i + 3] = 't';
-    toto[i + 4] = 'o';
-    toto[i + 5] = 'r';
-  }
-
-  toto = (char *)  mem::Paging::kernelAD.mmap(0, 12,
-      mem::Paging::ZONE_NORMAL | mem::Paging::READ | mem::Paging::WRITE);
-
-  for (u32 i = 0; i < 12 * 0x1000; i += 6)
-  {
-    toto[i] = 'V';
-    toto[i + 1] = 'i';
-    toto[i + 2] = 'c';
-    toto[i + 3] = 't';
-    toto[i + 4] = 'o';
-    toto[i + 5] = 'r';
-  }
-
-  toto = (char *) mem::Paging::kernelAD.mmap(0, (void *) 0x7ffe000, 1,
-      mem::Paging::READ | mem::Paging::WRITE);
-  for (u32 i = 0; i < 0x1000 - 6; i += 6)
-  {
-    toto[i] = 'V';
-    toto[i + 1] = 'i';
-    toto[i + 2] = 'c';
-    toto[i + 3] = 't';
-    toto[i + 4] = 'o';
-    toto[i + 5] = 'r';
-  }
-
-
-  log::info("Paging") << "it works!";
-
   test::manager->run();
 
   while (1)
