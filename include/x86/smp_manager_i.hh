@@ -12,15 +12,18 @@
 # include <smp_manager.hh>
 
 # include <x86/mp.hh>
+# include <x86/lapic_manager.hh>
 
 namespace smp
 {
   class SMPManagerX86 : public SMPManager
   {
     public:
+      SMPManagerX86();
       virtual void init();
 
       MPManager mp_manager;
+      LAPICManager lapic_manager;
   };
 }
 

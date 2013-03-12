@@ -100,6 +100,11 @@ namespace smp
         return _ap_apic_ids[ap_index]; 
       }
 
+      inline u32 getLocalApicAddr()
+      {
+        return _lapic_addr;
+      }
+
 
     private:
       size_t _getEBDAFromBDA();
@@ -115,6 +120,8 @@ namespace smp
 
       struct MPFloating* _mpf;
       struct MPConfigTableHeader* _mcth;
+
+      u32 _lapic_addr;
 
       u32 _ap_count;
       u8 _bsp_apic_id;

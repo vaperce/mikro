@@ -27,6 +27,7 @@ u8 MPManager::_ap_apic_ids[AP_MAX];
 MPManager::MPManager()
   : _mpf (0), 
     _mcth (0),
+    _lapic_addr (0),
     _ap_count (0),
     _bsp_apic_id (0)
 {
@@ -174,6 +175,7 @@ bool MPManager::_parseConfigTableHeader()
           _mcth->signature[2] == MP_TABLE_HEADER_SIGN[2] &&
           _mcth->signature[3] == MP_TABLE_HEADER_SIGN[3])
       {
+        _lapic_addr = _mcth->lapic_addr;
         return _parseBaseTable();
       }
     }
