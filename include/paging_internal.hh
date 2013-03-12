@@ -289,14 +289,7 @@ namespace mem
       class PMemAreaBitField
       {
         public:
-          bool init(void *begin, size_t nrPages)
-          {
-            _begin = begin;
-            _nrPages = nrPages;
-            _bitField = new char[(nrPages >> 8) + 1];
-
-            return _bitField;
-          }
+          bool init(void *begin, size_t nrPages);
 
           ~PMemAreaBitField()
           {
@@ -368,6 +361,16 @@ namespace mem
 
       List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
       bool setFreePMAS(List<PMemArea *> *pmas);
+
+      PMemArea *getReserved(void *paddr, size_t nrPages)
+      {
+        return _physAllocator._zoneReserved.allocate(paddr, nrPages);
+      }
+
+      bool leaveReserved(PMemArea *pma)
+      {
+        return _physAllocator._zoneReserved.deallocate(pma);
+      }
 
       void setUp(List<PMemArea *> *pmas);
       bool fitInAD(Set<VMemArea> &vmas, unsigned long addr, size_t nrPages,

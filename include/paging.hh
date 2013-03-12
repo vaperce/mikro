@@ -49,15 +49,15 @@ namespace mem
        * \fn mmap
        * \brief mapping physical of pages
        *
-       * \param paddr physical address
        * \param vaddr wanted start virtual address
+       * \param paddr physical address
        * \param nr_pages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(void *paddr, void *vaddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
@@ -140,15 +140,15 @@ namespace mem
        * \fn mmap
        * \brief pysical mapping of pages
        *
-       * \param paddr physical address
        * \param vaddr wanted start virtual address
+       * \param paddr physical address
        * \param nr_pages number of pages to map
        * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(void *paddr, void *vaddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap

@@ -342,7 +342,7 @@ PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
   for (unsigned int i = 0; i < _nrPmas; ++i)
   {
     if (_pmas[i].begin() >= paddr &&
-        _pmas[i].end() <= (void *) ((unsigned long) paddr +
+        _pmas[i].end() >= (void *) ((unsigned long) paddr +
           ((nrPages - 1) << 12) + 0xFFF))
     {
       // spin lock
@@ -359,7 +359,13 @@ PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
         _pmas[i].set(off);
       // spin unlock
 
-      return new PMemArea(paddr, nrPages);
+      PMemArea *pma = new PMemArea(paddr, nrPages);
+
+      if (!pma)
+        return 0;
+
+      pma->setFlags(Paging::ZONE_RESERVED);
+      return pma;
     }
   }
 
@@ -391,6 +397,28 @@ bool ReservedAllocator::deallocate(PMemArea *pma)
   }
 
   return false;
+}
+
+bool ReservedAllocator::PMemAreaBitField::init(void *begin, size_t nrPages)
+{
+  _begin = begin;
+  _nrPages = nrPages;
+
+  unsigned long bfSize;
+  if (nrPages & 0xFF)
+    bfSize = (nrPages >> 8) + 1;
+  else
+    bfSize = (nrPages >> 8);
+
+  _bitField = new char[bfSize];
+
+  if (!_bitField)
+    return false;
+
+  for (unsigned long i = 0; i < bfSize; ++i)
+    _bitField[i] = 0x0;
+
+  return true;
 }
 
 PagingInternal::PagingInternal(const unsigned long kADBegin,

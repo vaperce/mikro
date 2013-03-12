@@ -67,6 +67,18 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     toto[i + 5] = 'r';
   }
 
+  toto = (char *) mem::Paging::kernelAD.mmap(0, (void *) 0x7ffe000, 1,
+      mem::Paging::READ | mem::Paging::WRITE);
+  for (u32 i = 0; i < 0x1000 - 6; i += 6)
+  {
+    toto[i] = 'V';
+    toto[i + 1] = 'i';
+    toto[i + 2] = 'c';
+    toto[i + 3] = 't';
+    toto[i + 4] = 'o';
+    toto[i + 5] = 'r';
+  }
+
 
   log::info("Paging") << "it works!";
 

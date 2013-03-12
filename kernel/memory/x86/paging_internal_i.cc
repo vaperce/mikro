@@ -44,12 +44,16 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   unsigned long maxAddr;
   unsigned long nrPageRealDMA = 0;
 
-  // Init reserved memory
+  // Get reserved memory and maxAddr
   if (!reservedMemory(info, startMapping, maxAddr))
     return false;
 
   // Check if enough memory
   if (maxAddr < KERNEL_MIN_MEMORY)
+    return false;
+
+  // Init reserved allocator & set free reserved zones
+  if (!_physAllocator._zoneReserved.init(startMapping))
     return false;
 
   // Below Kernel Adresses
@@ -130,7 +134,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   char *pt_page = (char *) KERNEL_FREE_START + nrPageUsed * 0x1000;
   Pde *pde = (Pde *) KERNEL_PDT_PADDR;
   pde += (KERNEL_AS_BEGIN >> 22) + 1;
-  _kernel_pts_paddr[0] = (void *) KERNEL_PT_PADDR;
+  _kernel_pts_vaddr[0] = (void *) (KERNEL_PT_PADDR+ KERNEL_AS_BEGIN);
 
   for (u32 i = 1; i < KERNEL_NR_PT; i++)
   {
@@ -138,7 +142,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
     pdt_change((void *) pde, (void *) pt_page, Paging::READ | Paging::WRITE |
         Paging::KERNEL);
 
-    _kernel_pts_paddr[i] = (void *) pt_page;
+    _kernel_pts_vaddr[i] = (void *) ((unsigned int) pt_page + KERNEL_AS_BEGIN);
 
     pde++;
     pt_page += 0x1000;
@@ -256,7 +260,7 @@ void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
   if (kernel)
   {
     Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
     pte += off_tab;
 
     for (size_t i = 0; i < nrPages; i++)
@@ -266,7 +270,7 @@ void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
       paddr = (void *) ((u32) paddr + 0x1000);
       pte++;
       if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
     }
   }
   else
@@ -310,7 +314,7 @@ void PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
   if (kernel)
   {
     Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
     pte += off_tab;
 
     for (size_t i = 0; i < nrPages; i++)
@@ -319,7 +323,7 @@ void PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
       pte++;
       if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
     }
   }
   else
@@ -345,7 +349,8 @@ void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
   Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_BEGIN >> 22);
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
   {
-    pdt_change((void *) pde, (void *) _kernel_pts_paddr[i],
+    pdt_change((void *) pde,
+        (void *) ((unsigned int) _kernel_pts_vaddr[i] - KERNEL_AS_BEGIN),
         Paging::READ | Paging::WRITE | Paging::KERNEL);
 
     pde++;
@@ -362,7 +367,7 @@ void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
   if (kernel)
   {
     Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_paddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
     pte += off_tab;
 
     for (size_t i = 0; i < nrPages; i++)
@@ -371,7 +376,7 @@ void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
 
       pte++;
       if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_paddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
 
       invalidate(vaddr);
       vaddr = (void *) ((u32) vaddr + 0x1000);

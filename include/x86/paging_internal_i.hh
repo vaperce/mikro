@@ -94,7 +94,7 @@ namespace mem
       void reloadCR3();
       void invalidate(void *area);
 
-      void *_kernel_pts_paddr[KERNEL_NR_PT];
+      void *_kernel_pts_vaddr[KERNEL_NR_PT];
   };
 
 #endif /* !MIKRO64 */
