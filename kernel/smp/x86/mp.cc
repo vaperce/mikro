@@ -6,7 +6,7 @@
  *
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 
 #include <x86/mp.hh>
 
@@ -83,7 +83,7 @@ bool MPManager::_parseConfigTableHeader()
   if (!_mpf)
     return false;
 
-  dsp::kout << "Multiprocessor Specification v1." << _mpf->spec_rev << "\n";
+  log::verbose("MP") << "Multiprocessor Specification v1." << _mpf->spec_rev;
 
   /* MP Configuration Table present */
   if (!_mpf->mp_features[0])
@@ -107,7 +107,7 @@ bool MPManager::_parseConfigTableHeader()
     return true;
   }
 
-  dsp::kout << "ERR: Invalid MP Floating stucture";
+  log::err("MP") << "Invalid MP Floating stucture";
   return false;
 }
 

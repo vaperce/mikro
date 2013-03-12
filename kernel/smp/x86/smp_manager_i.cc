@@ -6,7 +6,7 @@
  *
  */
 
-#include <display_manager.hh>
+#include <logger.hh>
 
 #include <x86/smp_manager_i.hh>
 
@@ -18,8 +18,10 @@ SMPManager* manager = &manager_x86;
 
 void SMPManagerX86::init()
 {
+  log::info("SMP") << "init";
+
   if (! mp_manager.init())
-    dsp::kout << "WARN: SMP could not be initialized\n";
+    log::err("SMP") << "SMP init fail, continue in mono-processor mode";
 }
 
 }
