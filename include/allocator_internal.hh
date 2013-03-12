@@ -25,15 +25,16 @@ class KernelAllocator
       _pHStart.init(paddrStart, paddrEnd);
     }
 
-    void pagingOK()
+    unsigned int pagingOK()
     {
       _pageHandler = &_pHKernel;
+      return _pHStart.pageUsed();
     }
 
   private:
     struct PageHandler
     {
-      virtual void *getPage() = 0;
+      virtual void *getPage(u16 flags) = 0;
       //virtual void leavePage(void *) = 0;
     };
 
@@ -42,7 +43,7 @@ class KernelAllocator
     {
       public:
         PageHandlerStart()
-          : _paddrEnd(0), _curPage(0)
+          : _paddrEnd(0), _curPage(0), _nr_used(0)
         { }
 
         void init(unsigned long paddrStart, unsigned long paddrEnd)
@@ -51,19 +52,25 @@ class KernelAllocator
           _paddrEnd = paddrEnd;
         }
 
-        virtual void *getPage();
+        unsigned int pageUsed()
+        {
+          return _nr_used;
+        }
+
+        virtual void *getPage(u16 flags);
         //virtual void leavePage(void *p)
 
       private:
         unsigned long _paddrEnd;
         unsigned long _curPage;
+        unsigned int _nr_used;
     };
 
     class PageHandlerKernel
       : public PageHandler
     {
       public:
-        virtual void *getPage();
+        virtual void *getPage(u16 flags);
         //virtual void leavePage(void *p);
     };
 
@@ -80,11 +87,14 @@ class KernelAllocator
 
     PageHandler *_pageHandler;
 
-    void *allocate(size_t size);
+    void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
 
+    friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);
+    friend void *operator new[](size_t size);
     friend void operator delete(void *p);
+    friend void operator delete[](void *p);
 
     void *setNew(AllocStatus *as, unsigned int av_size, unsigned int size);
 };

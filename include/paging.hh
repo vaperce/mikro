@@ -4,12 +4,17 @@
  * \brief Paging entry point
  */
 
+/*
+ * Special thanks to Gabriel Laskar for his help and ideas to realise this
+ * paging manager
+ */
+
 #ifndef PAGING
 #define PAGING
 
-#include <list.h>
-#include <multiboot.h>
-//#include <paging_internal.h>
+#include <allocator.hh>
+#include <list.hh>
+#include <paging_internal.hh>
 #include <set.hh>
 
 namespace mem
@@ -31,26 +36,28 @@ namespace mem
        * \fn mmap
        * \brief anonymous mapping of pages
        *
+       * \param vaddr wanted start virtual address
        * \param nr_pages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(const size_t nr_pages, char flags);
+      void *mmap(void *vaddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
-       * \brief mapping of pages at a certain physical address
+       * \brief mapping physical of pages
        *
-       * \param paddr start physical address to be mapped
+       * \param vaddr wanted start virtual address
+       * \param paddr physical address
        * \param nr_pages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(const void *paddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
@@ -62,7 +69,7 @@ namespace mem
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(const AddressSpace &ad, const void *vaddr);
+      void *mmap(const AddressSpace &ad, void *vaddr);
 
       /**
        * \fn changeRights
@@ -72,7 +79,7 @@ namespace mem
        * \param rights new rights
        *
        */
-      bool changeRights(void *vaddr, char rights);
+      bool changeRights(void *vaddr, u16 flags);
 
       /**
        * \fn munmap
@@ -92,11 +99,10 @@ namespace mem
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
-      Set<VirtualMemoryArea> _vmas;
+      Set<VMemArea> _vmas;
       PagingInternal *_pi;
 
       friend class Paging;
-      friend class KernelAddressSpace;
   };
 
   /**
@@ -113,39 +119,36 @@ namespace mem
        * \param pi PagingInternal class for the architecture
        *
        */
-      KernelAddressSpace(PagingInternal *pi);
-
-      /**
-       * \fn ~KernelAddressSpace
-       * \brief destructor
-       *
-       */
-      ~KernelAddressSpace();
+      KernelAddressSpace(PagingInternal *pi)
+        : _pi(pi)
+      { }
 
       /**
        * \fn mmap
        * \brief anonymous mapping of pages
        *
+       * \param vaddr wanted start virtual address
        * \param nr_pages number of pages to map
-       * \param rights page rights (see Paging::PageFlags, can't be SHARED)
+       * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(const size_t nr_pages, u16 rights);
+      void *mmap(void *vaddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
-       * \brief mapping of pages at a certain physical address
+       * \brief pysical mapping of pages
        *
-       * \param paddr start physical address to be mapped
+       * \param vaddr wanted start virtual address
+       * \param paddr physical address
        * \param nr_pages number of pages to map
-       * \param rights page rights (see Paging::PageFlags, can't be SHARED)
+       * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(const void *paddr, const size_t nr_pages, u16 rights);
+      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
 
       /**
        * \fn mmap
@@ -157,7 +160,7 @@ namespace mem
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(const AddressSpace &ad, const void *vaddr);
+      void *mmap(const AddressSpace &ad, void *vaddr);
 
       /**
        * \fn changeRights
@@ -167,7 +170,7 @@ namespace mem
        * \param rights new rights
        *
        */
-      bool changeRights(void *vaddr, char rights);
+      bool changeRights(void *vaddr, u16 rights);
 
       /**
        * \fn munmap
@@ -179,7 +182,8 @@ namespace mem
       bool munmap(void *vaddr);
 
     private:
-      Set<VirtualMemoryArea> _vmas;
+      bool checkReserve();
+
       PagingInternal *_pi;
   };
 
@@ -192,10 +196,15 @@ namespace mem
     public:
       enum PageFlags
       {
-        READ    = 0x1,
-        WRITE   = 0x2,
-        EXEC    = 0x4,
-        SHARED  = 0x8
+        READ            = 0x1,
+        WRITE           = 0x2,
+        EXEC            = 0x4,
+        KERNEL          = 0x8,
+        SHARED          = 0x10,
+        CRITICAL        = 0x20,
+        ZONE_DMA        = 0x40,
+        ZONE_NORMAL     = 0x80,
+        ZONE_RESERVED   = 0x100,
       };
 
       /**
@@ -207,7 +216,7 @@ namespace mem
        */
       static bool init(multiboot_info_t *info)
       {
-        _pi->init(info);
+        return _pi->init(info);
       }
 
       /**

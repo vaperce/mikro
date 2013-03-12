@@ -1,0 +1,924 @@
+/**
+ * \file paging_internal.cc
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
+ * \brief Paging internal tools
+ */
+
+#include <paging.hh>
+
+namespace mem
+{
+
+unsigned int bucketSize[] =
+{
+  1,
+  2,
+  4,
+  8,
+  16,
+  32,
+  64,
+  128,
+  256,
+  512,
+  1024
+};
+
+bool KernelReserve::add(VMemArea &vma, long minus)
+{
+  ReservedPage* reserved;
+  List<PMemArea *> *pmas = vma.getPMAS();
+  unsigned long vaddr = (unsigned long) vma.begin();
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  {
+    unsigned long paddr = (unsigned long) (*it)->begin();
+    size_t nrPages = (*it)->nrPages();
+
+    for (size_t i = 0; i < nrPages; i++)
+    {
+      if (!minus)
+      {
+        reserved = new(CRITICAL) ReservedPage((void *) paddr, (void *) vaddr);
+
+        if (!reserved)
+          return false;
+
+      // TODO: won't work with interrupts, stop interrupts or make it lock free
+        // spin lock
+        reserved->next = _reserve;
+        _reserve = reserved;
+        // spin unlock
+        _nrReserved++; // Must be atomic or in spin lock
+
+        paddr += 0x1000;
+        vaddr += 0x1000;
+      }
+      else
+        minus--;
+    }
+  }
+
+  return true;
+}
+
+void *KernelReserve::get()
+{
+  if (!_nrReserved)
+    return 0;
+
+  ReservedPage *reserved;
+  void *res;
+
+  // TODO: won't work with interrupts, stop interrupts or make it lock free
+  // spin lock
+  reserved = _reserve;
+  _reserve = reserved->next;
+  // spin unlock
+  _nrReserved--; // Must be atomic or in spin lock
+
+  res = reserved->vaddr;
+  return res;
+}
+
+int PMemArea::computeOrder(size_t nrPage)
+{
+  if (nrPage > bucketSize[MAXBUCKET - 1])
+    return -1;
+
+  for (int i = MAXBUCKET - 1; i > 0; i--)
+  {
+    if (nrPage > bucketSize[i - 1] && nrPage <= bucketSize[i])
+      return i;
+  }
+
+  return 0;
+}
+
+bool StdAllocator::init(unsigned long start, size_t nrPages,
+    size_t nrPageRealStart, Set<PMemArea> &toSet)
+{
+  _startAddr = start;
+  _nrPages = nrPages;
+  unsigned long nrPageReal = nrPageRealStart;
+
+  unsigned long endZone = start + (nrPages << 12) - 1;
+
+  unsigned long mapStart;
+  size_t mapNrPages;
+
+  PMemArea *tmpPMA;
+
+  for (Set<PMemArea>::Iterator it = toSet.begin(); it != toSet.end(); ++it)
+  {
+    if ((unsigned long) (*it).end() < start ||
+        (unsigned long) (*it).begin() > endZone)
+      continue;
+
+    if ((unsigned long) (*it).begin() < start)
+      mapStart = start;
+    else
+      mapStart = (unsigned long) (*it).begin();
+
+    if ((unsigned long) (*it).end() > endZone)
+      mapNrPages = (endZone - mapStart + 1) >> 12;
+    else
+      mapNrPages = ((unsigned long) (*it).end() - mapStart + 1) >> 12;
+
+    nrPageReal += mapNrPages;
+
+    for (int order = MAXBUCKET - 1; order >= 0; --order)
+    {
+      while (mapNrPages >= bucketSize[order])
+      {
+        tmpPMA = new PMemArea((void *) mapStart, bucketSize[order], order);
+        if (!tmpPMA)
+          return false;
+
+        Pair<Map<unsigned long, PMemArea*>::Iterator, bool> ins_res =
+          _buckets[order].pmas.insert(make_pair(mapStart, tmpPMA));
+        if (ins_res.first == _buckets[order].pmas.end())
+          return false;
+
+        _allocPages += bucketSize[order];
+        mapNrPages -= bucketSize[order];
+        mapStart += (bucketSize[order] << 12);
+      }
+
+      if (!mapNrPages)
+        break;
+    }
+  }
+
+  _freePages = nrPageReal - _allocPages;
+  return true;
+}
+
+PMemArea *StdAllocator::allocate(int order)
+{
+  // TODO: do something better to be ok when no mem
+  PMemArea *res = 0;
+  Map<unsigned long, PMemArea *>::Iterator it;
+
+  // spin[order] lock
+  if (!_buckets[order].pmas.empty())
+  {
+    it = _buckets[order].pmas.begin();
+    res = (*it).second;
+    _buckets[order].pmas.erase(it);
+
+    // spin[order] unlock
+  }
+  else
+  {
+    int curOrder = order + 1;
+
+    // spin[curOrder] lock
+    while (true)
+    {
+      if (!_buckets[curOrder].pmas.empty())
+      {
+        if (curOrder == order + 1)
+        {
+          PMemArea *splited;
+
+          it = _buckets[curOrder].pmas.begin();
+          split((*it).second, &res, &splited);
+
+          delete (*it).second;
+          _buckets[curOrder].pmas.erase(it);
+
+          Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
+            _buckets[curOrder - 1].pmas.insert(
+                make_pair((unsigned long) splited->begin(), splited));
+
+          if (ins_res.first == _buckets[curOrder - 1].pmas.end())
+          {
+            delete res;
+            delete splited;
+            res = 0;
+          }
+          break;
+        }
+        else
+        {
+          PMemArea *splited1;
+          PMemArea *splited2;
+
+          it = _buckets[curOrder].pmas.begin();
+          split((*it).second, &splited1, &splited2);
+
+          delete (*it).second;
+          _buckets[curOrder].pmas.erase(it);
+
+          curOrder--;
+          Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res1 =
+            _buckets[curOrder].pmas.insert(
+                make_pair((unsigned long) splited1->begin(), splited1));
+
+          if (ins_res1.first == _buckets[curOrder].pmas.end())
+          {
+            delete splited1;
+            delete splited2;
+            break;
+          }
+
+          Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res2 =
+            _buckets[curOrder].pmas.insert(
+                make_pair((unsigned long) splited2->begin(), splited2));
+
+          if (ins_res2.first == _buckets[curOrder].pmas.end())
+          {
+            delete splited2;
+            break;
+          }
+        }
+      }
+      else
+      {
+        if (curOrder == MAXBUCKET - 1)
+          break;
+
+        curOrder++;
+
+        // spin[curOrder] lock
+      }
+    }
+
+    for (int i = curOrder; i >= order; i--)
+      // spin[i] unlock
+      ;
+  }
+
+  if (res)
+  {
+    _allocPages += bucketSize[order]; // TODO: must be atomic
+    _freePages -= bucketSize[order]; // TODO: must be atomic
+  }
+  return res;
+}
+
+bool StdAllocator::deallocate(PMemArea *pma)
+{
+  bool res = false;
+  unsigned long buddyAddr;
+  int order = pma->order();
+  int curOrder = pma->order();
+  Map<unsigned long, PMemArea *>::Iterator it;
+
+  // spin[order] lock
+  while (true)
+  {
+    buddyAddr = (unsigned long) pma->begin() ^
+        bucketSize[pma->order()];
+
+    it = _buckets[pma->order()].pmas.find(buddyAddr);
+    if (it != _buckets[pma->order()].pmas.end())
+    {
+      if (buddyAddr < (unsigned long) pma->begin())
+        *pma = PMemArea((void *) buddyAddr, pma->end(), pma->order() + 1);
+      else
+        *pma = PMemArea(pma->begin(), (*it).second->end() , pma->order() + 1);
+
+      delete (*it).second;
+      _buckets[pma->order()].pmas.erase(it);
+
+      if (curOrder == MAXBUCKET - 1)
+        break;
+
+      curOrder++;
+
+      // spin[curOrder] lock
+    }
+    else
+      break;
+  }
+
+  Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
+    _buckets[curOrder].pmas.insert(
+        make_pair((unsigned long) pma->begin(), pma));
+
+  res = (ins_res.first != _buckets[curOrder].pmas.end());
+
+  for (int i = curOrder; i >= order; i--)
+    // spin[i] unlock
+    ;
+
+  if (res)
+  {
+    _allocPages -= bucketSize[order]; // TODO: must be atomic
+    _freePages += bucketSize[order]; // TODO: must be atomic
+  }
+
+  return res;
+}
+
+void StdAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
+{
+  unsigned long mid = (unsigned long) from->begin() +
+    ((unsigned long) from->end() - (unsigned long) from->begin() + 1) / 2;
+
+  *to1 = new(CRITICAL) PMemArea(from->begin(), (void *) (mid - 1),
+      from->order() - 1);
+  *to2 = new(CRITICAL) PMemArea((void *) mid, from->end(), from->order() - 1);
+}
+
+bool ReservedAllocator::init(Set<PMemArea> &reserved)
+{
+  _pmas = new PMemAreaBitField[reserved.size()];
+  _nrPmas = reserved.size();
+
+  unsigned int i = 0;
+  for (Set<PMemArea>::Iterator it = reserved.begin(); it != reserved.end();
+      ++it, ++i)
+    if (!_pmas[i].init((*it).begin(), (*it).nrPages()))
+      return false;
+
+  return true;
+}
+
+PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
+{
+  for (unsigned int i = 0; i < _nrPmas; ++i)
+  {
+    if (_pmas[i].begin() >= paddr &&
+        _pmas[i].end() >= (void *) ((unsigned long) paddr +
+          ((nrPages - 1) << 12) + 0xFFF))
+    {
+      // spin lock
+      unsigned long max = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin() + nrPages;
+
+      for (unsigned long off = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        if (_pmas[i].test(off))
+          return 0;
+
+      for (unsigned long off = (unsigned long) paddr -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        _pmas[i].set(off);
+      // spin unlock
+
+      PMemArea *pma = new PMemArea(paddr, nrPages);
+
+      if (!pma)
+        return 0;
+
+      pma->setFlags(Paging::ZONE_RESERVED);
+      return pma;
+    }
+  }
+
+  return 0;
+}
+
+bool ReservedAllocator::deallocate(PMemArea *pma)
+{
+  for (unsigned int i = 0; i < _nrPmas; ++i)
+  {
+    if (_pmas[i].begin() >= pma->begin() && _pmas[i].end() <= pma->end())
+    {
+      // spin lock
+      unsigned long max = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin() + pma->nrPages();
+
+      for (unsigned long off = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        if (!_pmas[i].test(off))
+          return false;
+
+      for (unsigned long off = (unsigned long) pma->begin() -
+          (unsigned long) _pmas[i].begin(); off < max; ++off)
+        _pmas[i].unset(off);
+      // spin unlock
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+bool ReservedAllocator::PMemAreaBitField::init(void *begin, size_t nrPages)
+{
+  _begin = begin;
+  _nrPages = nrPages;
+
+  unsigned long bfSize;
+  if (nrPages & 0xFF)
+    bfSize = (nrPages >> 8) + 1;
+  else
+    bfSize = (nrPages >> 8);
+
+  _bitField = new char[bfSize];
+
+  if (!_bitField)
+    return false;
+
+  for (unsigned long i = 0; i < bfSize; ++i)
+    _bitField[i] = 0x0;
+
+  return true;
+}
+
+PagingInternal::PagingInternal(const unsigned long kADBegin,
+    const unsigned long kADEnd, const unsigned long uADBegin,
+    const unsigned long uADEnd)
+  : kernelVMAS(CRITICAL), _kernelADBegin(kADBegin), _kernelADEnd(kADEnd),
+    _userADBegin(uADBegin), _userADEnd(uADEnd)
+{ }
+
+PagingInternal::~PagingInternal()
+{ }
+
+List<PMemArea *> *PagingInternal::getFreePMAS(size_t nrPages, u16 flags)
+{
+  PMemArea *pma;
+  List<PMemArea *> *res = new(CRITICAL) List<PMemArea*>(CRITICAL);
+
+  if (!res)
+    return 0;
+
+  while (nrPages > bucketSize[MAXBUCKET - 1])
+  {
+    pma = getFreePMA(MAXBUCKET - 1, flags);
+    if (!pma)
+    {
+      delete res;
+      return 0;
+    }
+
+    if (!res->push_front(pma))
+    {
+      delete res;
+      return 0;
+    }
+
+    nrPages -= bucketSize[MAXBUCKET - 1];
+  }
+
+  if (nrPages)
+  {
+    pma = getFreePMA(PMemArea::computeOrder(nrPages), flags);
+    if (!pma)
+    {
+      delete res;
+      return 0;
+    }
+
+    if (!res->push_front(pma))
+    {
+      delete res;
+      return 0;
+    }
+  }
+
+  return res;
+}
+
+PMemArea *PagingInternal::getFreePMA(int order, u16 flags)
+{
+  PMemArea *res = 0;
+
+// #ifdef MIKRO_ZONE_DMA
+  if (flags & Paging::ZONE_DMA)
+  {
+    res = _physAllocator._zoneDMA.allocate(order);
+    res->setFlags(Paging::ZONE_DMA);
+  }
+// #endif /* MIKRO_ZONE_DMA */
+
+  if (flags & Paging::ZONE_NORMAL)
+  {
+    res = _physAllocator._zoneNormal.allocate(order);
+    res->setFlags(Paging::ZONE_NORMAL);
+  }
+
+  return res;
+}
+
+bool PagingInternal::setFreePMAS(List<PMemArea *> *pmas)
+{
+  Assert::True(!pmas);
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+    if (!setFreePMA(*it))
+      return false;
+
+  return true;
+}
+
+bool PagingInternal::setFreePMA(PMemArea *pma)
+{
+  Assert::True(!pma);
+
+  pma->down();
+
+  if (pma->isFree())
+  {
+// #ifdef MIKRO_ZONE_DMA
+    if (pma->getFlag(Paging::ZONE_DMA) &&
+        !_physAllocator._zoneDMA.deallocate(pma))
+      return false;
+// #endif /* MIKRO_ZONE_DMA */
+
+    if (pma->getFlag(Paging::ZONE_NORMAL) &&
+        !_physAllocator._zoneNormal.deallocate(pma))
+      return false;
+  }
+
+  return true;
+}
+
+void PagingInternal::clearPage(void *page)
+{
+  unsigned long *data = (unsigned long *) page;
+
+  // In compiler, we trust
+  for (u32 i = 0; i < 0x1000; i++, data++)
+    *data = 0;
+}
+
+bool PagingInternal::reservedMemory(multiboot_info_t *info,
+    Set<PMemArea> &reserved, unsigned long &max)
+{
+  multiboot_memory_map_t *map_entry =
+    (multiboot_memory_map_t *) info->mmap_addr;
+  u32 nr_entries = info->mmap_length / sizeof (struct multiboot_mmap_entry);
+
+  max = 0;
+  unsigned long maxAddr;
+  unsigned long nrPages;
+  void *startAddr;
+
+  if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
+    return false;
+
+  for (unsigned int i = 0; i < nr_entries; i++)
+  {
+    startAddr = (void *) (map_entry->addr & ~0xFFF);
+
+    if (map_entry->type != MULTIBOOT_MEMORY_AVAILABLE)
+    {
+      if (map_entry->len % 0x1000)
+        nrPages = (map_entry->len >> 12) + 1; // not page aligned
+      else
+        nrPages = map_entry->len >> 12; // page aligned
+
+      Pair<Set<PMemArea>::Iterator, bool> ins_res =
+        reserved.insert(PMemArea(startAddr, nrPages));
+
+      if (ins_res.first == reserved.end())
+        return false;
+    }
+    else
+    {
+      maxAddr = (unsigned long) startAddr + (map_entry->len & ~0xFFF) - 1;
+      if (maxAddr > max)
+        max = maxAddr;
+    }
+
+    map_entry++;
+  }
+
+  return true;
+}
+
+/* FIXME: not used any more maybe used later
+bool PagingInternal::addToSet(Set<PMemArea> &set, const PMemArea &pma)
+{
+  Set<PMemArea>::Iterator beginIn;
+  Set<PMemArea>::Iterator endIn;
+  Set<PMemArea>::Iterator beginOverlap;
+  Set<PMemArea>::Iterator endOverlap;
+
+  for(Set<PMemArea>::Iterator it = set.begin(); it != set.end(); ++it)
+  {
+    if (pma.begin() >= (*it).begin() && pma.begin() < (*it).end())
+      beginIn = it;
+
+    if (pma.end() >= (*it).begin() && pma.end() < (*it).end())
+    {
+      endIn = it;
+
+      if (beginIn == endIn)
+        return true;
+
+      break;
+    }
+
+    if (beginOverlap == set.end())
+    {
+      if (pma.begin() < (*it).begin() && pma.end() > (*it).end())
+        beginOverlap = it;
+    }
+    else if (!(pma.begin() < (*it).begin() && pma.end() > (*it).end()))
+    {
+      endOverlap = it;
+      --endOverlap;
+      break;
+    }
+  }
+
+  if (beginIn != set.end())
+  {
+    if (endIn != set.end())
+    {
+      *beginIn = PMemArea((*beginIn).begin(), (*endIn).end());
+
+      if (beginIn != endIn)
+      {
+        Set<PMemArea>::Iterator itErase;
+        Set<PMemArea>::Iterator itCur;
+        for (itErase = beginIn, itCur = ++beginIn; itCur != endIn;
+            itErase = itCur, ++itCur)
+          set.erase(itErase);
+        set.erase(endIn);
+      }
+    }
+    else if (endOverlap != set.end())
+    {
+      *beginIn = PMemArea((*beginIn).begin(), pma.end());
+
+      Set<PMemArea>::Iterator itErase;
+      Set<PMemArea>::Iterator itCur;
+      for (itErase = beginIn, itCur = ++beginIn; itCur != endOverlap;
+          itErase = itCur, ++itCur)
+        set.erase(itErase);
+      set.erase(endOverlap);
+    }
+
+    return true;
+  }
+
+  if (beginOverlap != set.end())
+  {
+    if (endIn != set.end())
+    {
+      *beginOverlap = PMemArea(pma.begin(), (*endIn).end());
+
+      Set<PMemArea>::Iterator itErase;
+      Set<PMemArea>::Iterator itCur;
+      for (itErase = beginOverlap, itCur = ++beginOverlap; itCur != endIn;
+          itErase = itCur, ++itCur)
+        set.erase(itErase);
+      set.erase(endIn);
+    }
+    else if (endOverlap != set.end())
+    {
+      *beginOverlap = PMemArea(pma.begin(), pma.end());
+
+      if (beginOverlap != endOverlap)
+      {
+        Set<PMemArea>::Iterator itErase;
+        Set<PMemArea>::Iterator itCur;
+        for (itErase = beginOverlap, itCur = ++beginOverlap;
+            itCur != endOverlap; itErase = itCur, ++itCur)
+          set.erase(itErase);
+        set.erase(endOverlap);
+      }
+    }
+
+    return true;
+  }
+
+  Pair<Set<PMemArea>::Iterator, bool> ins_res = set.insert(pma);
+
+  return (ins_res.first != set.end());
+}
+*/
+
+bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
+    unsigned long max)
+{
+  Set<PMemArea>::Iterator itNext = in.begin();
+  ++itNext;
+
+  for (Set<PMemArea>::Iterator it = in.begin(); it != in.end(); ++it, ++itNext)
+  {
+    if ((unsigned long) (*it).begin() > max)
+        break;
+
+    if (it == in.begin() && (*it).begin() != (void *) 0x0)
+    {
+      Pair<Set<PMemArea>::Iterator, bool> ins_res = out.insert(PMemArea(0,
+              (void *) ((unsigned long) (*it).begin() - 1)));
+
+      if (ins_res.first == out.end())
+        return false;
+    }
+
+    if (itNext != in.end() && (unsigned long) (*itNext).begin() < max)
+    {
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        Pair<Set<PMemArea>::Iterator, bool> ins_res =
+          out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
+                (void *) ((unsigned long) (*itNext).begin() - 1)));
+
+        if (ins_res.first == out.end())
+          return false;
+      }
+    }
+    else if ((*it).end() != (void *) max)
+    {
+      Pair<Set<PMemArea>::Iterator, bool> ins_res =
+        out.insert(PMemArea((void *) ((unsigned long) (*it).begin() - 1),
+              (void *) max));
+
+      if (ins_res.first == out.end())
+        return false;
+    }
+  }
+
+  return true;
+}
+
+VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
+    char rights, bool freeable, Set<PMemArea> &startMapping,
+    Set<VMemArea> &kernelVMAS)
+{
+  Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
+
+  if (ins_res2.first == startMapping.end())
+    return 0;
+
+  List<PMemArea *> *pmas = 0;
+  if (freeable)
+  {
+    pmas = new List<PMemArea *>(CRITICAL);
+    if (!pmas)
+      return 0;
+
+    size_t mapNrPages = pma.nrPages();
+    unsigned long mapStart = (unsigned long) pma.begin();
+    PMemArea *tmpPMA;
+
+    for (int i = MAXBUCKET - 1; i >= 0; i--)
+    {
+      while (mapNrPages >= bucketSize[i])
+      {
+        tmpPMA = new PMemArea((void *) mapStart, mapNrPages);
+        if (!tmpPMA)
+          return 0;
+
+        if (!pmas->push_back(tmpPMA))
+          return 0;
+
+        mapNrPages -= bucketSize[i];
+        mapStart += (bucketSize[i] << 12);
+      }
+
+      if (!mapNrPages)
+        break;
+    }
+  }
+
+  Pair<Set<VMemArea>::Iterator, bool> ins_res =
+    kernelVMAS.insert(VMemArea(pmas, (void *) ((unsigned long) pma.begin() +
+            _kernelADBegin), (void *) ((unsigned long) pma.end() +
+            _kernelADBegin)));
+
+  if (ins_res.first == kernelVMAS.end())
+    return 0;
+
+  (*ins_res.first).setFlags(rights | Paging::ZONE_DMA | Paging::KERNEL);
+
+  return &(*ins_res.first);
+}
+
+unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
+    unsigned long startAddr)
+{
+  multiboot_memory_map_t *map_entry =
+    (multiboot_memory_map_t *) info->mmap_addr;
+  u32 nr_entries = info->mmap_length / sizeof (struct multiboot_mmap_entry);
+
+  if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
+    return 0;
+
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
+  for (unsigned int i = 0; i < nr_entries; i++)
+  {
+    if (map_entry->type == MULTIBOOT_MEMORY_AVAILABLE)
+    {
+      beginAddr = map_entry->addr & ~0xFFF;
+      endAddr = beginAddr + (map_entry->len & ~0xFFF) - 1;
+
+      if (startAddr >= beginAddr && startAddr < endAddr)
+        return endAddr;
+    }
+
+    map_entry++;
+  }
+
+  return 0;
+}
+
+bool PagingInternal::fitInAD(Set<VMemArea> &vmas, unsigned long addr,
+    size_t nrPages, bool kernel)
+{
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
+  if (kernel)
+  {
+    beginAddr = _kernelADBegin;
+    endAddr = _kernelADEnd;
+  }
+  else
+  {
+    beginAddr = _userADBegin;
+    endAddr = _userADEnd;
+  }
+
+  Set<VMemArea>::Iterator itNext = vmas.begin();
+  ++itNext;
+
+  for (Set<VMemArea>::Iterator it = vmas.begin(); it != vmas.end(); ++it,
+      ++itNext)
+  {
+    if (it == vmas.begin() && (unsigned long) (*it).begin() != beginAddr)
+    {
+      if (addr >= beginAddr &&
+          addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
+        return true;
+    }
+
+    if (itNext != vmas.end())
+    {
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        if (addr > (unsigned long) (*it).end() &&
+            addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
+          return true;
+      }
+    }
+    else if ((unsigned long) (*it).end() != endAddr)
+    {
+      if (addr > (unsigned long) (*it).end() &&
+          (addr - 1) + (nrPages << 12) <= endAddr)
+        return true;
+    }
+  }
+
+  return false;
+}
+
+void *PagingInternal::findInAD(Set<VMemArea> &vmas, size_t nrPages,
+    bool kernel)
+{
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
+  if (kernel)
+  {
+    beginAddr = _kernelADBegin;
+    endAddr = _kernelADEnd;
+  }
+  else
+  {
+    beginAddr = _userADBegin;
+    endAddr = _userADEnd;
+  }
+
+  Set<VMemArea>::Iterator itNext = vmas.begin();
+  ++itNext;
+
+  for (Set<VMemArea>::Iterator it = vmas.begin(); it != vmas.end(); ++it,
+      ++itNext)
+  {
+    if (it == vmas.begin() && (unsigned long) (*it).begin() != beginAddr)
+    {
+      if (((unsigned long) (*itNext).begin() - beginAddr) >> 12 >= nrPages)
+        return (void *) beginAddr;
+    }
+
+    if (itNext != vmas.end())
+    {
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        if (((unsigned long) (*itNext).begin() - (unsigned long) (*it).end()
+              + 1) >> 12 >= nrPages)
+          return (void *) ((unsigned long) (*it).end() + 1);
+      }
+    }
+    else if ((unsigned long) (*it).end() != endAddr)
+    {
+      if ((endAddr - (unsigned long) (*it).end()) >> 12 >= nrPages)
+        return (void *) ((unsigned long) (*it).end() + 1);
+    }
+  }
+
+  return 0;
+}
+
+void PagingInternal::setUp(List<PMemArea *> *pmas)
+{
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+    (*it)->up();
+}
+
+}
