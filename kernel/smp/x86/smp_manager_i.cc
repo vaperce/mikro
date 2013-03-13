@@ -11,6 +11,9 @@
 
 #include <x86/smp_manager_i.hh>
 
+extern "C" char trampoline_start[];
+extern "C" char trampoline_end[];
+
 namespace smp
 {
 
@@ -38,13 +41,20 @@ void SMPManagerX86::init()
   // Time to perform some IOAPIC and LAPIC init
   
   // Wake all APs
-  //_wakeAllAPs();
+  _wakeAllAPs();
 }
 
 void SMPManagerX86::_wakeAllAPs()
 {
   /* Do not count the actual processor (BSP) */
   u32 ap_count = mp_manager.getCpuCount() - 1;
+
+  // Prepare the trampoline
+  memcpy((void*)(TR_START_AP_ADDR),
+         trampoline_start,
+         trampoline_end - trampoline_start);
+
+  return;
 
   for (u32 i = 0; i < ap_count; i++)
     _wakeAP(mp_manager.getAPApicID(i));

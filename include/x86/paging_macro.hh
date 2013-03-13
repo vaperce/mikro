@@ -33,10 +33,11 @@
 
 #define KERNEL_START_NR_PAGES     20
 
-#define KERNEL_SMP_PAGE           0x1000
 #define KERNEL_VIDEO_MEM          0xB0000
 #define KERNEL_VIDEO_MEM_SIZE     0x10000
 
+#define KERNEL_SMP_VECT           0x1
+#define KERNEL_SMP_PAGE           (KERNEL_SMP_VECT << 12)
 
 #endif /* !MIKRO64 */
 #endif /* !PAGING_MACRO */

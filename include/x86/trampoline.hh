@@ -9,8 +9,10 @@
 #ifndef TRAMPOLINE_HH_
 # define TRAMPOLINE_HH_
 
-# define TR_START_AP_VECTOR 0x42
-# define TR_START_AD_ADDR (TR_START_AP_VECTOR << 12)
+# include <x86/paging_macro.hh>
+
+# define TR_START_AP_VECTOR KERNEL_SMP_VECT
+# define TR_START_AP_ADDR (KERNEL_SMP_PAGE + KERNEL_AS_BEGIN)
 # define TR_START_AP_SIZE 0x1000
 
 #endif /* !TRAMPOLINE_HH_ */
