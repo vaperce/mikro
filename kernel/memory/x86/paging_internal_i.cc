@@ -96,6 +96,12 @@ bool PagingInternalI386::init(multiboot_info_t *info)
         Paging::READ | Paging::WRITE, false, startMapping, kernelVMAS))
       return false;
 
+  // SMP init page
+  if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
+        Paging::READ | Paging::WRITE | Paging::EXEC, true,
+        startMapping, kernelVMAS))
+      return false;
+
   // Upper Kernel Addresses
   VMemArea *memUp = addStartKernelMapping(PMemArea((void *) KERNEL_FREE_START,
         (void *) maxStartAddr), Paging::READ | Paging::WRITE, true,

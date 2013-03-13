@@ -41,6 +41,7 @@
 
 #define KERNEL_MIN_MEMORY         0x4000000 // 64MB
 
+#define KERNEL_SMP_PAGE           0x500
 
 #endif /* !MIKRO64 */
 #endif /* !PAGING_MACRO */
