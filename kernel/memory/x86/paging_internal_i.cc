@@ -56,6 +56,12 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   if (!_physAllocator._zoneReserved.init(startMapping))
     return false;
 
+  // SMP init page
+  if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
+        Paging::READ | Paging::WRITE | Paging::EXEC, true,
+        startMapping, kernelVMAS))
+      return false;
+
   // Below Kernel Adresses
   VMemArea *memDown = addStartKernelMapping(PMemArea((void *) 0,
         (void *) ((char*) KERNEL_LOAD_ADDR - 1)),
@@ -94,12 +100,6 @@ bool PagingInternalI386::init(multiboot_info_t *info)
    */
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_STACKP_PADDR, 1),
         Paging::READ | Paging::WRITE, false, startMapping, kernelVMAS))
-      return false;
-
-  // SMP init page
-  if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
-        Paging::READ | Paging::WRITE | Paging::EXEC, true,
-        startMapping, kernelVMAS))
       return false;
 
   // Upper Kernel Addresses
