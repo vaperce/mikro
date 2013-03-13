@@ -59,6 +59,7 @@ namespace smp
       };
 
       LAPICManager(void* addr);
+      ~LAPICManager();
       void sendIPI(u8 cpu_apic_id,
                    enum DestinationShortand destination_shorthand,
                    enum DestinationMode destination_mode,

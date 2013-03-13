@@ -54,8 +54,6 @@ void SMPManagerX86::_wakeAllAPs()
          trampoline_start,
          trampoline_end - trampoline_start);
 
-  return;
-
   for (u32 i = 0; i < ap_count; i++)
     _wakeAP(mp_manager.getAPApicID(i));
 }
