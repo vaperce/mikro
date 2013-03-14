@@ -539,6 +539,26 @@ void PagingInternal::clearPage(void *page)
     *data = 0;
 }
 
+void *PagingInternal::temporyMap(void *paddr)
+{
+  // spin kernelVMAS lock
+  void *vaddr = findInAD(kernelVMAS, 1, true);
+  if (!vaddr)
+  {
+    // spin kernelVMAS unlock
+    return 0;
+  }
+
+  pageTables_add(0, paddr, vaddr, 1, Paging::READ | Paging::WRITE, true);
+  return vaddr;
+}
+
+void PagingInternal::temporyUnmap(void *vaddr)
+{
+  pageTables_free(0, vaddr, 1, true);
+  // spin kernelVMAS unlock
+}
+
 bool PagingInternal::reservedMemory(multiboot_info_t *info,
     Set<PMemArea> &reserved, unsigned long &max)
 {

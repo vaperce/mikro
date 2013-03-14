@@ -397,17 +397,26 @@ namespace mem
         return _userADEnd;
       }
 
-      virtual void pageTables_create(void **vaddr, void **paddr) = 0;
-      virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          size_t nrPages, u16 flags, bool kernel) = 0;
-      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
-          size_t nrPages, u16 rights, bool kernel) = 0;
-      virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPages,
-          bool kernel) = 0;
+      /* Kernel page table management */
+      virtual void pageTablesKernel_add(void *paddr, void *vaddr,
+          size_t nrPages, u16 flags) = 0;
+      virtual void pageTablesKernel_change(void *vaddr, size_t nrPages,
+          u16 rights) = 0;
+      virtual void pageTablesKernel_free(void *vaddr, size_t nrPages) = 0;
+
+      /* User page table management */
+      virtual bool pageTables_create(void **vaddr, void **paddr) = 0;
+      virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
+          size_t nrPages, u16 flags) = 0;
+      virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights) = 0;
+      virtual bool pageTables_attachKernel(void *pd_vaddr) = 0;
+      virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
+          size_t nrPages) = 0;
 
       KernelReserve kernelReserve;
       Set<VMemArea> kernelVMAS;
+      // spin lock kernelVMAS
 
     protected:
       bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
@@ -421,6 +430,11 @@ namespace mem
           unsigned long startAddr);
 
       void clearPage(void *page);
+
+      void *temporyMap(void *paddr);
+      void temporyUnmap(void *vaddr);
+
+      unsigned long divUp
 
       const unsigned long _kernelADBegin;
       const unsigned long _kernelADEnd;

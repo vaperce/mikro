@@ -256,58 +256,63 @@ void PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
   */
 }
 
-void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
-    void *vaddr, size_t nrPages, u16 flags, bool kernel)
+bool PagingInternalI386::pageTables_add(void *paddr, void *vaddr,
+    size_t nrPages, u16 flags)
 {
   unsigned int off_dir = pdt_offset(vaddr);
   unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
-  if (kernel)
+  Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
+  pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+  pte += off_tab;
+
+  for (size_t i = 0; i < nrPages; i++)
   {
-    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
+    pt_change((void *) pte, paddr, flags | Paging::KERNEL);
+
+    paddr = (void *) ((u32) paddr + 0x1000);
+    pte++;
+    if (++off_tab == 0x400)
+      pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
+  }
+}
+
+bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
+    void *vaddr, size_t nrPages, u16 flags)
+{
+  unsigned int off_dir = pdt_offset(vaddr);
+  unsigned int off_tab = pt_offset(vaddr);
+  Pte *pte;
+
+  Pde *pde = (Pde *) pd_vaddr;
+
+  for (pde += off_dir; pde < (pd_vaddr + 
+  if (pde->p)
+  {
+    pdt_change((void *) pde, 0, flags);
+
+    pte = (Pte *) temporyMap((void *) (pde->addr << 12));
+    if (!pte)
+      return false;
     pte += off_tab;
-
-    for (size_t i = 0; i < nrPages; i++)
-    {
-      pt_change((void *) pte, paddr, flags | Paging::KERNEL);
-
-      paddr = (void *) ((u32) paddr + 0x1000);
-      pte++;
-      if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
-    }
+    pt_change((void *) pte, paddr, flags);
   }
   else
   {
-    Pde *pde = (Pde *) pd_vaddr;
-    pde += off_dir;
+    //PMemArea *pma = getFreePMA(1, kernel);
+    //void *newPage = kernelAD.mapInAD(pma->begin());
+    void *newPage = 0;
+    // TODO: check return cleverly if needed
 
-    if (pde->p)
-    {
-      pdt_change((void *) pde, 0, flags);
-
-      pte = (Pte *) (pde->addr << 12);
-      //kernelAD.mapInAD((void *) pte);
-      pte += off_tab;
-      pt_change((void *) pte, paddr, flags);
-      //kernelAD.leaveMapInAD((void *) pte);
-    }
-    else
-    {
-      //PMemArea *pma = getFreePMA(1, kernel);
-      //void *newPage = kernelAD.mapInAD(pma->begin());
-      void *newPage = 0;
-      // TODO: check return cleverly if needed
-
-      clearPage(newPage);
-      pte = (Pte *) newPage;
-      pte += off_tab;
-      pt_change(pte, paddr, flags);
-      //kernelAD.leaveMapInAD((void *) pte);
-    }
+    clearPage(newPage);
+    pte = (Pte *) newPage;
+    pte += off_tab;
+    pt_change(pte, paddr, flags);
+    //kernelAD.leaveMapInAD((void *) pte);
   }
+
+  return true;
 }
 
 void PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,

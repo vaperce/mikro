@@ -56,14 +56,22 @@ namespace mem
 
       virtual bool init(multiboot_info_t *info);
 
-      virtual void pageTables_create(void **vaddr, void **paddr);
-      virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          size_t nrPages, u16 flags, bool kernel);
-      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
-          size_t nrPages, u16 rights, bool kernel);
-      virtual void pageTables_attachKernel(void *pd_vaddr);
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPage,
-          bool kernel);
+      /* Kernel page table management */
+      virtual void pageTablesKernel_add(void *paddr, void *vaddr,
+          size_t nrPages, u16 flags);
+      virtual void pageTablesKernel_change(void *vaddr, size_t nrPages,
+          u16 rights);
+      virtual void pageTablesKernel_free(void *vaddr, size_t nrPages);
+
+      /* User page table management */
+      virtual bool pageTables_create(void **vaddr, void **paddr);
+      virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
+          size_t nrPages, u16 flags);
+      virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights);
+      virtual bool pageTables_attachKernel(void *pd_vaddr);
+      virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
+          size_t nrPages);
 
     private:
       /* Page Directory functions */
@@ -90,7 +98,7 @@ namespace mem
         return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
 
-      // Control functions
+      /* Control functions */
       void reloadCR3();
       void invalidate(void *area);
 
