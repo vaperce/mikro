@@ -51,6 +51,16 @@ class Set
       return RbTree<A>::makeIterator(find_internal(item));
     }
 
+    typename RbTree<A>::Iterator lower_bound(const A &item) const
+    {
+      return RbTree<A>::makeIterator(lbound_internal(item));
+    }
+
+    typename RbTree<A>::Iterator upper_bound(const A &item) const
+    {
+      return RbTree<A>::makeIterator(ubound_internal(item));
+    }
+
   private:
     Compare _comp;
 
@@ -150,6 +160,50 @@ class Set
       return 0;
     }
 
+    typename RbTree<A>::Node *lbound_internal(const A &item) const
+    {
+      typename RbTree<A>::Node *res = 0;
+      typename RbTree<A>::Node *nit = RbTree<A>::_root;
+
+      while (nit)
+      {
+        if (eq(nit->_item, item))
+          return nit;
+
+        if (inf(item, nit->_item))
+        {
+          if (!res || !inf(nit->_item, res->_item))
+            res = nit;
+
+          nit = nit->_left;
+        }
+        else
+          nit = nit->_right;
+      }
+
+      return res;
+    }
+
+    typename RbTree<A>::Node *ubound_internal(const A &item) const
+    {
+      typename RbTree<A>::Node *res = 0;
+      typename RbTree<A>::Node *nit = RbTree<A>::_root;
+
+      while (nit)
+      {
+        if (inf(item, nit->_item))
+          nit = nit->_left;
+        else
+        {
+          if (!eq(nit->_item, item) && (!res || inf(nit->_item, res->_item)))
+            res = nit;
+
+          nit = nit->_right;
+        }
+      }
+
+      return res;
+    }
 
     Set (const Set<A, Compare> &set)
     {
