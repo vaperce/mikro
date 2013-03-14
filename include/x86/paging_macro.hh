@@ -22,6 +22,8 @@
 // KERNEL_SIZE = 256KB
 #define KERNEL_SIZE               0x40000
 
+#define VIRT2PHYS(addr)           ((addr) - KERNEL_AS_BEGIN)
+
 #define KERNEL_PDT_PADDR          (KERNEL_SIZE + KERNEL_LOAD_ADDR)
 #define KERNEL_PT_PADDR           (KERNEL_PDT_PADDR + 0x1000)
 
