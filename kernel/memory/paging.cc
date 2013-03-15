@@ -125,7 +125,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 
   if (!checkReserve())
     return 0;
-
+  /*
   PMemArea *pma = _pi->getReserved(paddr, nr_pages);
 
   if (!pma)
@@ -137,7 +137,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 
   if (!pmas->push_front(pma))
     return 0;
-
+  */
   // spin lock
   if (vaddr)
     if (_pi->fitInAD(_pi->kernelVMAS, (unsigned long) vaddr, nr_pages, true))
@@ -153,7 +153,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
   }
 
   Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    _pi->kernelVMAS.insert(VMemArea(pmas, realVaddr, nr_pages));
+    _pi->kernelVMAS.insert(VMemArea(0, realVaddr, nr_pages));
 
   if (ins_res.first == _pi->kernelVMAS.end())
   {
