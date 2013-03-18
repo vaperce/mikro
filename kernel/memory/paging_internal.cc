@@ -100,7 +100,7 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
 {
   _startAddr = start;
   _nrPages = nrPages;
-  unsigned long nrPageReal = nrPageRealStart;
+  _allocPages = nrPageRealStart;
 
   unsigned long endZone = start + (nrPages << 12) - 1;
 
@@ -125,8 +125,6 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
     else
       mapNrPages = ((unsigned long) (*it).end() - mapStart + 1) >> 12;
 
-    nrPageReal += mapNrPages;
-
     for (int order = MAXBUCKET - 1; order >= 0; --order)
     {
       while (mapNrPages >= bucketSize[order])
@@ -150,7 +148,7 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
     }
   }
 
-  _freePages = nrPageReal - _allocPages;
+  _freePages = nrPages - _allocPages;
   return true;
 }
 
@@ -548,31 +546,26 @@ bool PagingInternal::reservedMemory(multiboot_info_t *info,
 
   max = 0;
   unsigned long maxAddr;
-  unsigned long nrPages;
+  size_t nrPages;
   void *startAddr;
+  Set<PMemArea> free;
 
   if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return false;
 
   for (unsigned int i = 0; i < nr_entries; i++)
   {
-    startAddr = (void *) (map_entry->addr & ~0xFFF);
-
-    if (map_entry->type != MULTIBOOT_MEMORY_AVAILABLE)
+    if (map_entry->type == MULTIBOOT_MEMORY_AVAILABLE)
     {
-      if (map_entry->len % 0x1000)
-        nrPages = (map_entry->len >> 12) + 1; // not page aligned
-      else
-        nrPages = map_entry->len >> 12; // page aligned
+      startAddr = (void *) (map_entry->addr & ~0xFFF);
+      nrPages = map_entry->len >> 12;
 
       Pair<Set<PMemArea>::Iterator, bool> ins_res =
-        reserved.insert(PMemArea(startAddr, nrPages));
+        free.insert(PMemArea(startAddr, nrPages));
 
       if (ins_res.first == reserved.end())
         return false;
-    }
-    else
-    {
+
       maxAddr = (unsigned long) startAddr + (map_entry->len & ~0xFFF) - 1;
       if (maxAddr > max)
         max = maxAddr;
@@ -580,6 +573,9 @@ bool PagingInternal::reservedMemory(multiboot_info_t *info,
 
     map_entry++;
   }
+
+  if (!reverseSet(free, reserved, 0xFFFFFFFF))
+    return false;
 
   return true;
 }
@@ -735,8 +731,7 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
 }
 
 VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
-    char rights, bool freeable, Set<PMemArea> &startMapping,
-    Set<VMemArea> &kernelVMAS)
+    char flags, Set<PMemArea> &startMapping)
 {
   Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
 
@@ -744,7 +739,7 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
     return 0;
 
   List<PMemArea *> *pmas = 0;
-  if (freeable)
+  if (flags & 0x1) // Freeable
   {
     pmas = new List<PMemArea *>(CRITICAL);
     if (!pmas)
@@ -754,6 +749,7 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
     unsigned long mapStart = (unsigned long) pma.begin();
     PMemArea *tmpPMA;
 
+    // TODO: use other algorithm like in ZoneAllocator::allocate
     for (int i = MAXBUCKET - 1; i >= 0; i--)
     {
       while (mapNrPages >= bucketSize[i])
@@ -761,6 +757,13 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
         tmpPMA = new PMemArea((void *) mapStart, mapNrPages);
         if (!tmpPMA)
           return 0;
+
+// #ifdef MIKRO_ZONE_DMA
+        if (flags & 0x2) // ZONE_DMA
+          tmpPMA->setFlags(Paging::ZONE_DMA);
+        else
+// #endif /* MIKRO_ZONE_DMA */
+          tmpPMA->setFlags(Paging::ZONE_NORMAL);
 
         if (!pmas->push_back(tmpPMA))
           return 0;
@@ -782,13 +785,11 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
   if (ins_res.first == kernelVMAS.end())
     return 0;
 
-  (*ins_res.first).setFlags(rights | Paging::ZONE_DMA | Paging::KERNEL);
-
   return &(*ins_res.first);
 }
 
-unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
-    unsigned long startAddr)
+void *PagingInternal::bestArea(multiboot_info_t *info, unsigned long after,
+    size_t size)
 {
   multiboot_memory_map_t *map_entry =
     (multiboot_memory_map_t *) info->mmap_addr;
@@ -797,18 +798,17 @@ unsigned long PagingInternal::maxStartAlloc(multiboot_info_t *info,
   if (!nr_entries || !(info->flags & MULTIBOOT_INFO_MEM_MAP))
     return 0;
 
-  unsigned long beginAddr;
-  unsigned long endAddr;
-
   for (unsigned int i = 0; i < nr_entries; i++)
   {
     if (map_entry->type == MULTIBOOT_MEMORY_AVAILABLE)
     {
-      beginAddr = map_entry->addr & ~0xFFF;
-      endAddr = beginAddr + (map_entry->len & ~0xFFF) - 1;
+      if (map_entry->addr >= after && map_entry->len >= size)
+        return (void *) map_entry->addr;
 
-      if (startAddr >= beginAddr && startAddr < endAddr)
-        return endAddr;
+      if (map_entry->addr < after &&
+          map_entry->addr + map_entry->len > after &&
+          map_entry->len >= (after - map_entry->addr) + size)
+        return (void *) after;
     }
 
     map_entry++;

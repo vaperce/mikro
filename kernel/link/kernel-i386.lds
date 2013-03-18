@@ -37,7 +37,6 @@ SECTIONS
     _sdata = .;
     *(.data)
       *(.gnu.linkonce.d*)
-    _edata = .;
   }
 
   .bss :

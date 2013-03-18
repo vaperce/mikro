@@ -51,7 +51,7 @@ k_entry:
 upper:
 
 /* set the new stack */
-  mov $(_bootstack + KERNEL_AS_BEGIN), %esp
+  mov $_bootstack, %esp
   push %ebx
   push %ecx
 
