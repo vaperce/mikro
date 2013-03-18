@@ -198,7 +198,10 @@ void PagingInternalI386::pdt_change(void *pde_addr, void *paddr_pt,
   // bit 7 for 4K pages
   pde->bit7 = 0;
   if (paddr_pt)
+  {
     pde->addr = ((unsigned int) paddr_pt) >> 12;
+    pde->p = 1;
+  }
 }
 
 void PagingInternalI386::pt_change(void *pte_addr, void *paddr_page,
@@ -234,7 +237,10 @@ void PagingInternalI386::pt_change(void *pte_addr, void *paddr_page,
   pte->g = 0;
 
   if (paddr_page)
+  {
     pte->addr = ((unsigned int) paddr_page) >> 12;
+    pte->p = 1;
+  }
 }
 
 void PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
@@ -453,7 +459,7 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   /* compute and find where to put kernel in memory */
   u32 textSize = ((unsigned int) &_etext - (unsigned int) &_stext + 1);
   u32 textSizeAligned = textSize + (0x1000 - (textSize & 0xFFF));
-  u32 rodataSize = ((unsigned int) &_srodata - (unsigned int) &_erodata + 1);
+  u32 rodataSize = ((unsigned int) &_erodata - (unsigned int) &_srodata + 1);
   u32 rodataSizeAligned = rodataSize + (0x1000 - (rodataSize & 0xFFF));
   u32 dataSize = ((unsigned int) &_ebss - (unsigned int) &_sdata + 1);
   u32 dataSizeAligned = dataSize + (0x1000 - (dataSize & 0xFFF));
@@ -471,7 +477,7 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
     return false;
 
   /* add page table to map the final location */
-  Pte *pte = (Pte *) &_extrapt;
+  Pte *pte = (Pte *) VIRT2PHYS((u32) &_extrapt);
   u32 paddr = kmap.kAddr;
   for (u32 i = 0; i < 0x400; i++)
   {
@@ -490,8 +496,8 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
 
   Pde *pde = (Pde *) &_bootpdt;
   pde += pdt_offset((void *) KERNEL_COPY_VADDR);
-  pdt_change((void *) pde, &_extrapt, Paging::READ | Paging::WRITE |
-      Paging::KERNEL);
+  pdt_change((void *) pde, (void *) VIRT2PHYS((u32) &_extrapt), Paging::READ |
+      Paging::WRITE | Paging::KERNEL);
 
   /* copy kernel */
   u32 dest = KERNEL_COPY_VADDR;
@@ -509,12 +515,12 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   u32 pt_paddr = (u32) kmap.kAddr + kbinsize;
   u32 pt_vaddr = KERNEL_AS_BEGIN + KERNEL_LOAD_ADDR + kbinsize;
 
-  u32 pdt_paddr = dest + KERNEL_NR_PT * 0x1000;
+  u32 pdt_vaddr = dest + KERNEL_NR_PT * 0x1000;
   // Add low mem start mapping
-  pdt_change((void *) pdt_paddr, (void *) VIRT2PHYS((u32) &_bootpt),
+  pdt_change((void *) pdt_vaddr, (void *) VIRT2PHYS((u32) &_bootpt),
       Paging::READ | Paging::KERNEL);
 
-  u32 *nullPde = (u32 *) pdt_paddr;
+  u32 *nullPde = (u32 *) pdt_vaddr;
   nullPde++;
   for (u32 i = 1; i < (KERNEL_AS_BEGIN >> 22); i++, nullPde++)
     *nullPde = 0;
@@ -536,7 +542,8 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   }
 
   /* init pt entries for kernel mapping */
-  pte = (Pte *) KERNEL_COPY_OFFSET + ((kbinsize + KERNEL_LOAD_ADDR) >> 12);
+  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte += KERNEL_LOAD_ADDR >> 12;
   u32 page_paddr = (u32) kmap.kAddr;
   for (u32 i = 0; i < (kmap.kSize >> 12); i++)
   {
@@ -551,22 +558,24 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
           Paging::WRITE | Paging::KERNEL);
 
     page_paddr += 0x1000;
-    pde++;
+    pte++;
   }
 
   /* add stack mapping */
-  pte = (Pte *) KERNEL_COPY_OFFSET + ((kbinsize +
-        VIRT2PHYS((u32) &_bootstack)) >> 12) - 1;
+  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte += (VIRT2PHYS((u32) &_bootstack) >> 12) - 1;
   pt_change((void *) pte, (void *) (VIRT2PHYS((u32) &_bootstack) - 1),
       Paging::READ | Paging::WRITE | Paging::KERNEL);
 
   /* add SMP page mapping */
-  pte = (Pte *) KERNEL_COPY_OFFSET + ((kbinsize + KERNEL_SMP_PAGE) >> 12);
+  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte += KERNEL_SMP_PAGE >> 12;
   pt_change((void *) pte, (void *) KERNEL_SMP_PAGE, Paging::READ |
       Paging::WRITE | Paging::EXEC | Paging::KERNEL);
 
   /* add video memory mapping */
-  pte = (Pte *) KERNEL_COPY_OFFSET + ((kbinsize + KERNEL_VIDEO_MEM) >> 12);
+  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte += KERNEL_VIDEO_MEM >> 12;
   page_paddr = KERNEL_VIDEO_MEM;
   for (u32 i = 0; i < (KERNEL_VIDEO_MEM_SIZE >> 12); i++)
   {
@@ -578,6 +587,7 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   }
 
   /* load new page directory */
+  u32 pdt_paddr = (u32) kmap.kAddr + kbinsize + KERNEL_NR_PT * 0x1000;
   __asm__ __volatile__ (
     "mov %%eax, %%cr3 \n"
   :
