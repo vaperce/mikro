@@ -20,12 +20,10 @@ LAPICManager::LAPICManager(void* addr)
   // consider the addr 0 as invalid
   if (addr)
   {
-    log::debug("Physical addr requested") << "addr = " << dsp::hex << (void*)addr;
     _addr = (volatile char*)mem::Paging::
                             kernelAD.mmap(0, addr, 1,
                                           mem::Paging::READ 
                                           | mem::Paging::WRITE);
-    log::debug("Virtual addr") << "_addr = " << (void*)_addr;
   }
 }
 
@@ -49,8 +47,6 @@ void LAPICManager::sendIPI(u8 cpu_apic_id,
              | vector;
 
   /* Wait for Idle to send the ipi */
-  log::debug("I am stuck here : ") << "Value = " << dsp::bin << _getReg(LAPIC_ICR_LOW);
-
   while (_getReg(LAPIC_ICR_LOW) & LAPIC_PENDING_IPI)
     continue;
 
