@@ -45,6 +45,13 @@ namespace mem
     unsigned addr : 20;
   };
 
+  struct KernelMapping
+  {
+    u32 paddr;
+    u32 binSize;
+    u32 dataSize;
+  };
+
   class PagingInternalI386
     : public PagingInternal
   {
@@ -94,7 +101,11 @@ namespace mem
       void reloadCR3();
       void invalidate(void *area);
 
-      void *_kernel_pts_vaddr[KERNEL_NR_PT];
+      // Kernel move function
+      bool moveKernel(multiboot_info_t *info, KernelMapping &kmap);
+
+      u32 _kernel_pts_paddr;
+      u32 _kernel_pts_vaddr;
   };
 
 #endif /* !MIKRO64 */

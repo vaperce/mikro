@@ -7,32 +7,41 @@ k_entry:
 /* multiboot info: ebx, magic: eax */
   mov %eax, %ecx
 
-/* init page directory */
+/* clean .bss */
   mov $0x0, %eax
-  mov $(KERNEL_PDT_PADDR + 0x4), %edi
+  mov $VIRT2PHYS(_sbss), %edi
 
 1:
   stosl
-  cmp $(KERNEL_PDT_PADDR + 0x1000), %edi
+  cmp $VIRT2PHYS(_ebss), %edi
   jne 1b
 
-  movl $KERNEL_PDT_PADDR, %eax
-  movl $(KERNEL_PT_PADDR | 0x7), (%eax)
-  movl $(KERNEL_PDT_PADDR + (KERNEL_AS_BEGIN >> 20)), %eax
-  movl $(KERNEL_PT_PADDR | 0x7), (%eax)
-
-/* init page table */
-  mov $0x7, %eax
-  mov $KERNEL_PT_PADDR, %edi
+/* init page directory */
+  mov $0x0, %eax
+  mov $VIRT2PHYS(_bootpdt + 0x4), %edi
 
 2:
   stosl
-  add $0x1000, %eax
-  cmp $(KERNEL_PT_PADDR + 0x1000), %edi
+  cmp $VIRT2PHYS(_bootpdt + 0x1000), %edi
   jne 2b
 
+  movl $VIRT2PHYS(_bootpdt), %eax
+  movl $VIRT2PHYS(_bootpt_entry), (%eax)
+  movl $VIRT2PHYS(_bootpdt + (KERNEL_AS_BEGIN >> 20)), %eax
+  movl $VIRT2PHYS(_bootpt_entry), (%eax)
+
+/* init page table */
+  mov $0x7, %eax
+  mov $VIRT2PHYS(_bootpt), %edi
+
+3:
+  stosl
+  add $0x1000, %eax
+  cmp $VIRT2PHYS(_bootpt + 0x1000), %edi
+  jne 3b
+
 /* enable paging */
-  movl $KERNEL_PDT_PADDR, %eax
+  movl $VIRT2PHYS(_bootpdt), %eax
   movl %eax, %cr3
   mov %cr0, %eax
   orl $0x80000000, %eax
@@ -42,7 +51,7 @@ k_entry:
 upper:
 
 /* set the new stack */
-  mov $KERNEL_STACK_VADDR, %esp
+  mov $_bootstack, %esp
   push %ebx
   push %ecx
 
