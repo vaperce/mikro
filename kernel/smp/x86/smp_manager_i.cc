@@ -18,11 +18,9 @@
 
 extern "C" char trampoline_start[];
 extern "C" char trampoline_end[];
-extern "C" char trampoline_data_start[];
-extern "C" char trampoline_data_end[];
 
-extern "C" u32 trampolineCR3;
-extern "C" u32 trampolineStack;
+extern "C" char trampolineCR3[];
+extern "C" char trampolineStack[];
 
 static u32 wakeCPUCount;
 
@@ -65,42 +63,40 @@ void SMPManagerX86::init()
 void SMPManagerX86::_wakeAllAPs()
 {
   /* Do not count the actual processor (BSP) */
-  u32 ap_count = mp_manager.getCpuCount() - 1;
+  //u32 ap_count = mp_manager.getCpuCount() - 1;
+  wakeCPUCount = 1;
 
   // Prepare the trampoline
   memcpy((void*)(TR_START_AP_ADDR_VIRT),
          trampoline_start,
          trampoline_end - trampoline_start);
 
-  for (u32 i = 0; i < ap_count; i++)
+  //for (u32 i = 0; i < ap_count; i++)
+  for (u32 i = 0; i < 1; i++)
     _wakeAP(mp_manager.getAPApicID(i));
-
-  log::info("AP") << trampolineCR3;
 }
 
 void SMPManagerX86::_wakeAP(u32 local_apic_id)
 {
-  u32 currentCpuCount = wakeCPUCount;
+  u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineCR3 - trampoline_start));
+  u32* trampoline_stack = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineStack - trampoline_start));
+  //u32 currentCpuCount = wakeCPUCount;
 
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 
   // FIXME: Unmap this page later ?
-  void* stack = mem::Paging::kernelAD.mmap(0, 1, mem::Paging::ZONE_NORMAL
-                                               | mem::Paging::READ
-                                               | mem::Paging::WRITE);
+  //void* stack = mem::Paging::kernelAD.mmap(0, 1, mem::Paging::ZONE_NORMAL
+    //                                           | mem::Paging::READ
+      //                                         | mem::Paging::WRITE);
   
 #ifdef MIKRO32
-  trampolineCR3 = AsmI386::get_cr3();
+  trampoline_cr3[0] = AsmI386::get_cr3();
 #else
-  trampolineCR3 = 0;
+  trampoline_cr3[0] = 0;
 #endif
 
-  trampolineStack = (u32)stack;
-
-  // Copy the data to the right place
-  memcpy((void*)(TR_START_AP_ADDR_VIRT + (trampoline_data_start - trampoline_start)),
-         trampoline_data_start,
-         trampoline_data_end - trampoline_data_start);
+  trampoline_stack[0] = (u32)0x4242;
+  //trampolineStack = (u32)stack;
 
   // INIT-SIPI-SIPI sequence
   lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
@@ -113,8 +109,8 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
                         TR_START_AP_VECTOR);
 
   /* Wait for the AP */
-  while (currentCpuCount == wakeCPUCount)
-    continue;
+  //while (currentCpuCount == wakeCPUCount)
+   // continue;
 }
 
 }
