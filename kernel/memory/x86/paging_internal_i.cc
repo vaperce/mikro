@@ -162,10 +162,11 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
 
   /* STEP 8: remove low memory mapping */
-  pdt_delete((void *) (KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        KERNEL_NR_PT * 0x1000));
-  reloadCR3();
-
+  /* TODO: add this features when needed
+   * pdt_delete((void *) (KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+   *     KERNEL_NR_PT * 0x1000));
+   * reloadCR3();
+   */
 
   // PAGING IS INITIATED ENJOY :)
   return true;
