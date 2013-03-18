@@ -7,12 +7,31 @@
  */
 
 #include <logger.hh>
+#include <paging.hh>
 #include <x86/trampoline.hh>
+
+#ifdef MIKRO32
+# include <i386/asm.hh>
+#endif
 
 #include <x86/smp_manager_i.hh>
 
 extern "C" char trampoline_start[];
 extern "C" char trampoline_end[];
+extern "C" char trampoline_data_start[];
+extern "C" char trampoline_data_end[];
+
+extern "C" u32 trampolineCR3;
+extern "C" u32 trampolineStack;
+
+static u32 wakeCPUCount;
+
+extern "C" void startAPKernel()
+{
+  /* Entry point in kernel for APs */
+  wakeCPUCount++;
+  log::info("AP") << "Up!";
+}
 
 namespace smp
 {
@@ -35,7 +54,6 @@ void SMPManagerX86::init()
   else
     log::info("SMP") << mp_manager.getCpuCount() << " CPU(s) found";
 
-  // FIXME: Change the addr of the lapic manager to the virtual addr
   lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
 
   // Time to perform some IOAPIC and LAPIC init
@@ -56,11 +74,33 @@ void SMPManagerX86::_wakeAllAPs()
 
   for (u32 i = 0; i < ap_count; i++)
     _wakeAP(mp_manager.getAPApicID(i));
+
+  log::info("AP") << trampolineCR3;
 }
 
 void SMPManagerX86::_wakeAP(u32 local_apic_id)
 {
+  u32 currentCpuCount = wakeCPUCount;
+
   log::debug("SMP") << "Wake AP : " << local_apic_id;
+
+  // FIXME: Unmap this page later ?
+  void* stack = mem::Paging::kernelAD.mmap(0, 1, mem::Paging::ZONE_NORMAL
+                                               | mem::Paging::READ
+                                               | mem::Paging::WRITE);
+  
+#ifdef MIKRO32
+  trampolineCR3 = AsmI386::get_cr3();
+#else
+  trampolineCR3 = 0;
+#endif
+
+  trampolineStack = (u32)stack;
+
+  // Copy the data to the right place
+  memcpy((void*)(TR_START_AP_ADDR_VIRT + (trampoline_data_start - trampoline_start)),
+         trampoline_data_start,
+         trampoline_data_end - trampoline_data_start);
 
   // INIT-SIPI-SIPI sequence
   lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
@@ -71,6 +111,10 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
   lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
                         LAPICManager::Physical, LAPICManager::StartUP,
                         TR_START_AP_VECTOR);
+
+  /* Wait for the AP */
+  while (currentCpuCount == wakeCPUCount)
+    continue;
 }
 
 }

@@ -44,8 +44,34 @@ gdt_end:
 
 .code32
 protected:
-  mov $84, %eax
-  jmp protected
+
+  # init paging
+  movl $trampolineCR3, %eax
+  movl %eax, %cr3
+  mov %cr0, %eax
+  orl $0x80000000, %eax
+  movl %eax, %cr0
+
+  # init stack
+  mov $trampolineStack, %esp
+
+  # call C++ code
+  mov $startAPKernel, %eax
+  jmp *%eax
+
+.global trampoline_data_start
+trampoline_data_start:
+
+.global trampolineCR3
+trampolineCR3:
+  .long 0
+
+.global trampolineStack
+trampolineStack:
+  .long 0
+
+.global trampoline_data_end
+trampoline_data_end:
 
 .global trampoline_end
 trampoline_end:
