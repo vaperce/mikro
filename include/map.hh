@@ -60,6 +60,16 @@ class Map
       return RbTree<Pair<A, B> >::makeIterator(find_internal(key));
     }
 
+    typename RbTree<A>::Iterator lower_bound(const A &key) const
+    {
+      return RbTree<A>::makeIterator(lbound_internal(key));
+    }
+
+    typename RbTree<A>::Iterator upper_bound(const A &key) const
+    {
+      return RbTree<A>::makeIterator(ubound_internal(key));
+    }
+
   private:
     Compare _comp;
 
@@ -71,6 +81,11 @@ class Map
     bool inf(const Pair<A, B> &a, const A &b) const
     {
       return _comp(a.first, b);
+    }
+
+    bool inf(const Pair<A, B> &a, const Pair<A, B> &b) const
+    {
+      return _comp(a.first, b.first);
     }
 
     bool eq(const A &a, const Pair<A, B> &b) const
@@ -164,6 +179,51 @@ class Map
       }
 
       return 0;
+    }
+
+    typename RbTree<Pair<A, B> >::Node *lbound_internal(const A &key) const
+    {
+      typename RbTree<Pair<A, B> >::Node *res = 0;
+      typename RbTree<Pair<A, B> >::Node *nit = RbTree<A>::_root;
+
+      while (nit)
+      {
+        if (eq(key, nit->_item))
+          return nit;
+
+        if (inf(key, nit->_item))
+        {
+          if (!res || !inf(nit->_item, res->_item))
+            res = nit;
+
+          nit = nit->_left;
+        }
+        else
+          nit = nit->_right;
+      }
+
+      return res;
+    }
+
+    typename RbTree<Pair<A, B> >::Node *ubound_internal(const A &key) const
+    {
+      typename RbTree<Pair<A, B> >::Node *res = 0;
+      typename RbTree<Pair<A, B> >::Node *nit = RbTree<A>::_root;
+
+      while (nit)
+      {
+        if (inf(key, nit->_item))
+          nit = nit->_left;
+        else
+        {
+          if (!eq(key, nit->_item) && (!res || inf(nit->_item, res->_item)))
+            res = nit;
+
+          nit = nit->_right;
+        }
+      }
+
+      return res;
     }
 
     Map &operator =(const Map<A, B, Compare> &map)

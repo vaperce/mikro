@@ -19,7 +19,7 @@ DisplayWriter* dwriter = &dwriter_x86;
 
 DisplayWriterX86::DisplayWriterX86()
   : DisplayWriter(),
-    _video_mem ((char*)0xb8000),
+    _video_mem ((char*)0xc00b8000),
     _cursor_c (0),
     _cursor_l (0),
     _attr (DEFAULT_ATTR)
