@@ -50,7 +50,7 @@ void SMPManagerX86::_wakeAllAPs()
   u32 ap_count = mp_manager.getCpuCount() - 1;
 
   // Prepare the trampoline
-  memcpy((void*)(TR_START_AP_ADDR),
+  memcpy((void*)(TR_START_AP_ADDR_VIRT),
          trampoline_start,
          trampoline_end - trampoline_start);
 
