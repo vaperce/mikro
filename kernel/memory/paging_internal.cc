@@ -530,11 +530,19 @@ bool PagingInternal::setFreePMA(PMemArea *pma)
 
 void PagingInternal::clearPage(void *page)
 {
-  unsigned long *data = (unsigned long *) page;
+#ifdef MIKRO64
+  u64 *data = (u64 *) page;
 
   // In compiler, we trust
-  for (u32 i = 0; i < 0x1000; i++, data++)
+  for (u32 i = 0; i < 0x200; i++, data++)
     *data = 0;
+#else /* MIKRO64 */
+  u32 *data = (u32 *) page;
+
+  // In compiler, we trust
+  for (u32 i = 0; i < 0x400; i++, data++)
+    *data = 0;
+#endif /* MIKRO64 */
 }
 
 bool PagingInternal::reservedMemory(multiboot_info_t *info,

@@ -40,9 +40,10 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
 
   /* STEP 2: init kernel allocator */
-  kAllocator.startParameter(PHYS2VIRT(kmap.kAddr +
-        (kmap.kSize - KERNEL_START_NR_PAGES * 0x1000)),
-        PHYS2VIRT(kmap.kAddr + kmap.kSize - 1));
+  kAllocator.startParameter(
+      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        kmap.dataSize - KERNEL_START_NR_PAGES * 0x1000),
+      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + kmap.dataSize - 1));
   kAllocator.init();
 
 
@@ -78,31 +79,34 @@ bool PagingInternalI386::init(multiboot_info_t *info)
       return false;
   nrPageRealDMA += KERNEL_VIDEO_MEM_SIZE >> 12;
 
-  // Kernel Binary + Data + Page tables
-  if (!addStartKernelMapping(PMemArea((void *) KERNEL_LOAD_ADDR,
-          (kmap.kSize >> 12) - KERNEL_START_NR_PAGES - MINRESERVED - 1),
-        PagingInternal::UNFREEABLE, startMapping))
+  // Kernel Binary + Data
+  if (!addStartKernelMapping(PMemArea((void *) kmap.paddr, kmap.binSize >> 12),
+        PagingInternal::UNFREEABLE, startMapping, VIRT2PHYS((u32) &_stext)))
       return false;
-  nrPageRealNormal += (kmap.kSize >> 12) - KERNEL_START_NR_PAGES - MINRESERVED
-    - 1;
+  nrPageRealNormal += (kmap.binSize >> 12);
+
+  // Kernel page tables
+  if (!addStartKernelMapping(
+        PMemArea((void *) kmap.paddr + kmap.binSize, KERNEL_NR_PT),
+        PagingInternal::UNFREEABLE, startMapping, KERNEL_VIDEO_MEM +
+        KERNEL_VIDEO_MEM_SIZE))
+      return false;
+  nrPageRealNormal += KERNEL_NR_PT;
 
   // Kernel page directory
   if (!addStartKernelMapping(
-        PMemArea((void *) (kmap.kAddr + (kmap.kSize -
-              (KERNEL_START_NR_PAGES + MINRESERVED) * 0x1000) - 0x1000), 1),
-        PagingInternal::FREEABLE_NORMAL, startMapping))
+        PMemArea((void *) (kmap.paddr + kmap.binSize + KERNEL_NR_PT * 0x1000),
+            1), PagingInternal::FREEABLE_NORMAL, startMapping,
+          KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000))
       return false;
   nrPageRealNormal += 1;
 
   // Stack
-  /* FIXME:
-   *  - [SECU] unmap pages before and after stack?
-   *  - [SECU] random stack address?
-   *  - Freeable?
-   */
+  // FIXME: Freeable?
   if (!addStartKernelMapping(
         PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x1000), 1),
-        PagingInternal::UNFREEABLE, startMapping))
+        PagingInternal::UNFREEABLE, startMapping, KERNEL_VIDEO_MEM +
+        KERNEL_VIDEO_MEM_SIZE + kmap.dataSize + 0x1000))
       return false;
   nrPageRealDMA += 1;
 
@@ -263,15 +267,13 @@ void PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
 void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
     void *vaddr, size_t nrPages, u16 flags, bool kernel)
 {
-  unsigned int off_dir = pdt_offset(vaddr);
-  unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
   if (kernel)
   {
-    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
-    pte += off_tab;
+    Assert::True((u32) vaddr < KERNEL_AS_BEGIN);
+    pte = (Pte *) _kernel_pts_vaddr;
+    pte += VIRT2PHYS((u32) vaddr) >> 12;
 
     for (size_t i = 0; i < nrPages; i++)
     {
@@ -279,12 +281,12 @@ void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 
       paddr = (void *) ((u32) paddr + 0x1000);
       pte++;
-      if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
     }
   }
   else
   {
+    unsigned int off_dir = pdt_offset(vaddr);
+    unsigned int off_tab = pt_offset(vaddr);
     Pde *pde = (Pde *) pd_vaddr;
     pde += off_dir;
 
@@ -317,27 +319,25 @@ void PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 void PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
     size_t nrPages, u16 rights, bool kernel)
 {
-  unsigned int off_dir = pdt_offset(vaddr);
-  unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
   if (kernel)
   {
-    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
-    pte += off_tab;
+    Assert::True((u32) vaddr < KERNEL_AS_BEGIN);
+    pte = (Pte *) _kernel_pts_vaddr;
+    pte += VIRT2PHYS((u32) vaddr) >> 12;
 
     for (size_t i = 0; i < nrPages; i++)
     {
       pt_change((void *) pte, 0, rights | Paging::KERNEL);
 
       pte++;
-      if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
     }
   }
   else
   {
+    unsigned int off_dir = pdt_offset(vaddr);
+    unsigned int off_tab = pt_offset(vaddr);
     Pde *pde = (Pde *) pd_vaddr;
     pde += off_dir;
 
@@ -359,9 +359,8 @@ void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
   Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_BEGIN >> 22);
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
   {
-    pdt_change((void *) pde,
-        (void *) ((unsigned int) _kernel_pts_vaddr[i] - KERNEL_AS_BEGIN),
-        Paging::READ | Paging::WRITE | Paging::KERNEL);
+    pdt_change((void *) pde, (void *) (_kernel_pts_paddr + (i << 12)),
+        Paging::READ | Paging::WRITE | Paging::EXEC | Paging::KERNEL);
 
     pde++;
   }
@@ -370,30 +369,27 @@ void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
 void PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
     size_t nrPages, bool kernel)
 {
-  unsigned int off_dir = pdt_offset(vaddr);
-  unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
 
   if (kernel)
   {
-    Assert::True(off_dir < (KERNEL_AS_BEGIN >> 22));
-    pte = (Pte *) _kernel_pts_vaddr[off_dir - (KERNEL_AS_BEGIN >> 22)];
-    pte += off_tab;
+    Assert::True((u32) vaddr < KERNEL_AS_BEGIN);
+    pte = (Pte *) _kernel_pts_vaddr;
+    pte += VIRT2PHYS((u32) vaddr) >> 12;
 
     for (size_t i = 0; i < nrPages; i++)
     {
       pt_delete((void *) pte);
+      invalidate(vaddr);
 
       pte++;
-      if (++off_tab == 0x400)
-        pte = (Pte *) _kernel_pts_vaddr[++off_dir - (KERNEL_AS_BEGIN >> 22)];
-
-      invalidate(vaddr);
       vaddr = (void *) ((u32) vaddr + 0x1000);
     }
   }
   else
   {
+    unsigned int off_dir = pdt_offset(vaddr);
+    //unsigned int off_tab = pt_offset(vaddr);
     Pde *pde = (Pde *) pd_vaddr;
     pde += off_dir;
 
@@ -439,7 +435,12 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
    * KERNEL MAPPING
    * **************
    *
-   * Begining at kmap.kAddr (fron low to high addresses):
+   * PHYSICAL MAPPING (from low to high addresses)
+   * > Low memory overlaping:
+   *  - SMP Page
+   *  - Kernel stack
+   *  - Video Memory
+   * > Begining at kmap.paddr:
    *  - Section .text
    *  - Section .rodata
    *  - Section .data
@@ -449,11 +450,24 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
    *  - Kernel reserve start pages
    *  - Start allocator pages
    *
-   * Other mapped things:
-   *  - Boot stack in place
-   *  - SMP page
+   * VIRTUAL MEMORY (from low to high addresses, new lines are holes)
+   *  - Low memory
+   *
+   *  - SMP Page
+   *
+   *  - Section .text
+   *  - Section .rodata
+   *  - Section .data
+   *  - Section .bss
+   *
    *  - Video memory
-   *  - Low mapping for multiboot data access is preserved
+   *  - Kernel page tables
+   *  - Kernel (temporary) page directory
+   *  - Kernel reserve start pages
+   *  - Start allocator pages
+   *  - Kernel stack dead page
+   *  - Kernel stack
+   *
    */
 
   /* compute and find where to put kernel in memory */
@@ -464,24 +478,25 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   u32 dataSize = ((unsigned int) &_ebss - (unsigned int) &_sdata + 1);
   u32 dataSizeAligned = dataSize + (0x1000 - (dataSize & 0xFFF));
 
-  u32 kbinsize = textSizeAligned + rodataSizeAligned + dataSizeAligned;
+  kmap.binSize = textSizeAligned + rodataSizeAligned + dataSizeAligned;
 
-  kmap.kSize = kbinsize;
-  kmap.kSize += KERNEL_NR_PT * 0x1000; // Kernel Page Tables
-  kmap.kSize += 0x1000; // Kernel Page Directory
-  kmap.kSize += MINRESERVED * 0x1000; // Minimal reserved pages
-  kmap.kSize += KERNEL_START_NR_PAGES * 0x1000; // Start allocator pages
+  kmap.dataSize = KERNEL_NR_PT * 0x1000; // Kernel Page Tables
+  kmap.dataSize += 0x1000; // Kernel Page Directory
+  kmap.dataSize += MINRESERVED * 0x1000; // Minimal reserved pages
+  kmap.dataSize += KERNEL_START_NR_PAGES * 0x1000; // Start allocator pages
 
-  kmap.kAddr = (u32) bestArea(info, KERNEL_ZONE_NORMAL_START, kmap.kSize);
-  if (!kmap.kAddr)
+  u32 totSize = kmap.binSize + kmap.dataSize;
+
+  kmap.paddr = (u32) bestArea(info, KERNEL_ZONE_NORMAL_START, totSize);
+  if (!kmap.paddr)
     return false;
 
   /* add page table to map the final location */
   Pte *pte = (Pte *) VIRT2PHYS((u32) &_extrapt);
-  u32 paddr = kmap.kAddr;
+  u32 paddr = kmap.paddr;
   for (u32 i = 0; i < 0x400; i++)
   {
-    if (i < (kmap.kSize >> 12))
+    if (i < (totSize >> 12))
     {
       pt_change((void *) pte, (void *) paddr, Paging::READ | Paging::WRITE |
           Paging::KERNEL);
@@ -499,22 +514,14 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   pdt_change((void *) pde, (void *) VIRT2PHYS((u32) &_extrapt), Paging::READ |
       Paging::WRITE | Paging::KERNEL);
 
-  /* copy kernel */
-  u32 dest = KERNEL_COPY_VADDR;
+  /* init pd entries for kernel mapping */
+  u32 dest = KERNEL_COPY_VADDR + kmap.binSize;
+  u32 pt_paddr = (u32) kmap.paddr + kmap.binSize;
+  _kernel_pts_vaddr = KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM +
+    KERNEL_VIDEO_MEM_SIZE;
+  _kernel_pts_paddr = pt_paddr;
 
-  memcpy((void *) dest, &_stext, textSize);
-  dest += textSizeAligned;
-
-  memcpy((void *) dest, &_srodata, rodataSize);
-  dest += rodataSizeAligned;
-
-  memcpy((void *) dest, &_sdata, dataSize);
-  dest += dataSizeAligned;
-
-  /* init pts */
-  u32 pt_paddr = (u32) kmap.kAddr + kbinsize;
-  u32 pt_vaddr = KERNEL_AS_BEGIN + KERNEL_LOAD_ADDR + kbinsize;
-
+  u32 pdt_paddr = pt_paddr + KERNEL_NR_PT * 0x1000;
   u32 pdt_vaddr = dest + KERNEL_NR_PT * 0x1000;
   // Add low mem start mapping
   pdt_change((void *) pdt_vaddr, (void *) VIRT2PHYS((u32) &_bootpt),
@@ -533,19 +540,16 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
     pdt_change((void *) pde, (void *) pt_paddr, Paging::READ | Paging::WRITE |
         Paging::EXEC | Paging::KERNEL);
 
-    _kernel_pts_vaddr[i] = (void *) pt_vaddr;
-
     pde++;
     pt_paddr += 0x1000;
-    pt_vaddr += 0x1000;
     dest += 0x1000;
   }
 
-  /* init pt entries for kernel mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
-  pte += KERNEL_LOAD_ADDR >> 12;
-  u32 page_paddr = (u32) kmap.kAddr;
-  for (u32 i = 0; i < (kmap.kSize >> 12); i++)
+  /* add kernel binary mapping */
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
+  pte += VIRT2PHYS((u32) &_stext) >> 12;
+  u32 page_paddr = (u32) kmap.paddr;
+  for (u32 i = 0; i < (kmap.binSize >> 12); i++)
   {
     if (i < (textSizeAligned >> 12))
       pt_change((void *) pte, (void *) page_paddr, Paging::READ |
@@ -561,20 +565,34 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
     pte++;
   }
 
+  /* add needed page for kernel start mapping */
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
+  pte += VIRT2PHYS(_kernel_pts_vaddr) >> 12;
+  page_paddr = (u32) kmap.paddr + kmap.binSize;
+  for (u32 i = 0; i < (kmap.dataSize >> 12); i++)
+  {
+    pt_change((void *) pte, (void *) page_paddr, Paging::READ |
+        Paging::WRITE | Paging::KERNEL);
+
+    page_paddr += 0x1000;
+    pte++;
+  }
+
   /* add stack mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
-  pte += (VIRT2PHYS((u32) &_bootstack) >> 12) - 1;
-  pt_change((void *) pte, (void *) (VIRT2PHYS((u32) &_bootstack) - 1),
+  u32 newSP = _kernel_pts_vaddr + kmap.dataSize + 0x1000;
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
+  pte += (VIRT2PHYS(newSP) >> 12);
+  pt_change((void *) pte, (void *) (VIRT2PHYS((u32) &_bootstack) - 0x1000),
       Paging::READ | Paging::WRITE | Paging::KERNEL);
 
   /* add SMP page mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
   pte += KERNEL_SMP_PAGE >> 12;
   pt_change((void *) pte, (void *) KERNEL_SMP_PAGE, Paging::READ |
       Paging::WRITE | Paging::EXEC | Paging::KERNEL);
 
   /* add video memory mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kbinsize);
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
   pte += KERNEL_VIDEO_MEM >> 12;
   page_paddr = KERNEL_VIDEO_MEM;
   for (u32 i = 0; i < (KERNEL_VIDEO_MEM_SIZE >> 12); i++)
@@ -586,13 +604,32 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
     page_paddr += 0x1000;
   }
 
-  /* load new page directory */
-  u32 pdt_paddr = (u32) kmap.kAddr + kbinsize + KERNEL_NR_PT * 0x1000;
+  /* copy kernel sections */
+  dest = KERNEL_COPY_VADDR;
+
+  memcpy((void *) dest, &_stext, textSize);
+  dest += textSizeAligned;
+
+  memcpy((void *) dest, &_srodata, rodataSize);
+  dest += rodataSizeAligned;
+
+  memcpy((void *) dest, &_sdata, dataSize);
+  dest += dataSizeAligned;
+
+  /* load new page directory + new ESP/EBP */
   __asm__ __volatile__ (
     "mov %%eax, %%cr3 \n"
+    "mov %%esp, %%eax \n"
+    "and $0xFFF, %%eax \n"
+    "or %1, %%eax \n"
+    "mov %%eax, %%esp \n"
+    "mov %%ebp, %%eax \n"
+    "and $0xFFF, %%eax \n"
+    "or %1, %%eax \n"
+    "mov %%eax, %%ebp \n"
   :
-  : "a" (pdt_paddr)
-  : "eax"
+  : "a" (pdt_paddr), "r" (newSP)
+  : "eax", "esp", "ebp"
   );
 
   return true;

@@ -50,6 +50,12 @@ SECTIONS
     _ebss = .;
   }
 
+  .kstack ALIGN(0x1000) (NOLOAD) :
+  {
+    . = . + 0x1000;
+    _bootstack = .;
+  }
+
   .pagetables ALIGN(0x1000) (NOLOAD) :
   {
     _bootpdt = .;
@@ -59,12 +65,6 @@ SECTIONS
     . = . + 0x1000;
     _extrapt = .;
     . = . + 0x1000;
-  }
-
-  .kstack ALIGN(0x1000) (NOLOAD) :
-  {
-    . = . + 0x1000;
-    _bootstack = .;
   }
 
   /DISCARD/ :

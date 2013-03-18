@@ -47,8 +47,9 @@ namespace mem
 
   struct KernelMapping
   {
-    u32 kAddr;
-    u32 kSize;
+    u32 paddr;
+    u32 binSize;
+    u32 dataSize;
   };
 
   class PagingInternalI386
@@ -103,7 +104,8 @@ namespace mem
       // Kernel move function
       bool moveKernel(multiboot_info_t *info, KernelMapping &kmap);
 
-      void *_kernel_pts_vaddr[KERNEL_NR_PT];
+      u32 _kernel_pts_paddr;
+      u32 _kernel_pts_vaddr;
   };
 
 #endif /* !MIKRO64 */
