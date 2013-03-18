@@ -38,7 +38,6 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   if (!moveKernel(info, kmap))
     return false;
 
-
   /* STEP 2: init kernel allocator */
   kAllocator.startParameter(
       PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
@@ -63,8 +62,8 @@ bool PagingInternalI386::init(multiboot_info_t *info)
     return false;
 
   // Init reserved allocator
-  if (!_physAllocator._zoneReserved.init(startMapping))
-    return false;
+  /*if (!_physAllocator._zoneReserved.init(startMapping))
+    return false;*/
 
   // SMP init page
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
@@ -87,7 +86,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
   // Kernel page tables
   if (!addStartKernelMapping(
-        PMemArea((void *) kmap.paddr + kmap.binSize, KERNEL_NR_PT),
+        PMemArea((void *) (kmap.paddr + kmap.binSize), KERNEL_NR_PT),
         PagingInternal::UNFREEABLE, startMapping, KERNEL_VIDEO_MEM +
         KERNEL_VIDEO_MEM_SIZE))
       return false;
@@ -104,26 +103,28 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   // Stack
   // FIXME: Freeable?
   if (!addStartKernelMapping(
-        PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x1000), 1),
-        PagingInternal::UNFREEABLE, startMapping, KERNEL_VIDEO_MEM +
-        KERNEL_VIDEO_MEM_SIZE + kmap.dataSize + 0x1000))
+        PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x2000), 2),
+        PagingInternal::UNFREEABLE, startMapping))
       return false;
   nrPageRealDMA += 1;
 
   // Reserved kernel pages
   VMemArea *memReserve = addStartKernelMapping(
-      PMemArea((void *) (kmap.kAddr + (kmap.kSize -
-            (KERNEL_START_NR_PAGES + MINRESERVED) * 0x1000)), MINRESERVED),
-      PagingInternal::FREEABLE_NORMAL, startMapping);
+      PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
+          (MINRESERVED + KERNEL_START_NR_PAGES) * 0x1000), MINRESERVED),
+      PagingInternal::FREEABLE_NORMAL, startMapping, KERNEL_VIDEO_MEM +
+      KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000 + 0x1000);
   if (!memReserve)
       return false;
   nrPageRealNormal += MINRESERVED;
 
   // Start allocator kernel pages
   VMemArea *memStAlloc = addStartKernelMapping(
-      PMemArea((void *) (kmap.kAddr + (kmap.kSize -
-            KERNEL_START_NR_PAGES * 0x1000)), KERNEL_START_NR_PAGES),
-      PagingInternal::FREEABLE_NORMAL, startMapping);
+      PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
+          KERNEL_START_NR_PAGES * 0x1000), KERNEL_START_NR_PAGES),
+      PagingInternal::FREEABLE_NORMAL, startMapping, KERNEL_VIDEO_MEM +
+      KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000
+      + 0x1000);
   if (!memStAlloc)
       return false;
   nrPageRealNormal += KERNEL_START_NR_PAGES;
@@ -161,8 +162,8 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
 
   /* STEP 8: remove low memory mapping */
-  pdt_delete((void *) (kmap.kAddr + kmap.kSize -
-          (KERNEL_START_NR_PAGES + MINRESERVED) * 0x1000 - 0x1000));
+  pdt_delete((void *) (KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        KERNEL_NR_PT * 0x1000));
   reloadCR3();
 
 
@@ -460,13 +461,14 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
    *  - Section .data
    *  - Section .bss
    *
+   *  - Kernel stack dead page
+   *  - Kernel stack
+   *
    *  - Video memory
    *  - Kernel page tables
    *  - Kernel (temporary) page directory
    *  - Kernel reserve start pages
    *  - Start allocator pages
-   *  - Kernel stack dead page
-   *  - Kernel stack
    *
    */
 
@@ -525,7 +527,7 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   u32 pdt_vaddr = dest + KERNEL_NR_PT * 0x1000;
   // Add low mem start mapping
   pdt_change((void *) pdt_vaddr, (void *) VIRT2PHYS((u32) &_bootpt),
-      Paging::READ | Paging::KERNEL);
+      Paging::READ | Paging::WRITE | Paging::KERNEL);
 
   u32 *nullPde = (u32 *) pdt_vaddr;
   nullPde++;
@@ -549,17 +551,32 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
   pte += VIRT2PHYS((u32) &_stext) >> 12;
   u32 page_paddr = (u32) kmap.paddr;
-  for (u32 i = 0; i < (kmap.binSize >> 12); i++)
+  for (u32 i = 0; i < (textSizeAligned >> 12); i++)
   {
-    if (i < (textSizeAligned >> 12))
-      pt_change((void *) pte, (void *) page_paddr, Paging::READ |
-          Paging::EXEC | Paging::KERNEL);
-    else if (i < ((textSizeAligned + rodataSizeAligned) >> 12))
-      pt_change((void *) pte, (void *) page_paddr, Paging::READ |
-          Paging::KERNEL);
-    else
-      pt_change((void *) pte, (void *) page_paddr, Paging::READ |
-          Paging::WRITE | Paging::KERNEL);
+    pt_change((void *) pte, (void *) page_paddr, Paging::READ |
+        Paging::EXEC | Paging::KERNEL);
+
+    page_paddr += 0x1000;
+    pte++;
+  }
+
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
+  pte += VIRT2PHYS((u32) &_srodata) >> 12;
+  for (u32 i = 0; i < (rodataSizeAligned >> 12); i++)
+  {
+    pt_change((void *) pte, (void *) page_paddr, Paging::READ |
+        Paging::KERNEL);
+
+    page_paddr += 0x1000;
+    pte++;
+  }
+
+  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
+  pte += VIRT2PHYS((u32) &_sdata) >> 12;
+  for (u32 i = 0; i < (dataSizeAligned >> 12); i++)
+  {
+    pt_change((void *) pte, (void *) page_paddr, Paging::READ |
+        Paging::WRITE | Paging::KERNEL);
 
     page_paddr += 0x1000;
     pte++;
@@ -579,9 +596,8 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   }
 
   /* add stack mapping */
-  u32 newSP = _kernel_pts_vaddr + kmap.dataSize + 0x1000;
   pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += (VIRT2PHYS(newSP) >> 12);
+  pte += VIRT2PHYS((u32) &_bootstack - 0x1000) >> 12;
   pt_change((void *) pte, (void *) (VIRT2PHYS((u32) &_bootstack) - 0x1000),
       Paging::READ | Paging::WRITE | Paging::KERNEL);
 
@@ -616,20 +632,12 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   memcpy((void *) dest, &_sdata, dataSize);
   dest += dataSizeAligned;
 
-  /* load new page directory + new ESP/EBP */
+  /* load new page directory */
   __asm__ __volatile__ (
     "mov %%eax, %%cr3 \n"
-    "mov %%esp, %%eax \n"
-    "and $0xFFF, %%eax \n"
-    "or %1, %%eax \n"
-    "mov %%eax, %%esp \n"
-    "mov %%ebp, %%eax \n"
-    "and $0xFFF, %%eax \n"
-    "or %1, %%eax \n"
-    "mov %%eax, %%ebp \n"
   :
-  : "a" (pdt_paddr), "r" (newSP)
-  : "eax", "esp", "ebp"
+  : "a" (pdt_paddr)
+  :
   );
 
   return true;

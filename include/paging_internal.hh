@@ -424,7 +424,7 @@ namespace mem
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
           unsigned long max);
       VMemArea *addStartKernelMapping(const PMemArea &pma, char flags,
-          Set<PMemArea> &startMapping);
+          Set<PMemArea> &startMapping, unsigned long vaddr = 0);
       void *bestArea(multiboot_info_t *info, unsigned long after, size_t size);
 
       void clearPage(void *page);

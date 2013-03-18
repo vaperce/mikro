@@ -739,7 +739,7 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
 }
 
 VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
-    char flags, Set<PMemArea> &startMapping)
+    char flags, Set<PMemArea> &startMapping, unsigned long vaddr)
 {
   Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
 
@@ -785,10 +785,11 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
     }
   }
 
+  if (!vaddr)
+    vaddr = (unsigned long) pma.begin() + _kernelADBegin;
+
   Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    kernelVMAS.insert(VMemArea(pmas, (void *) ((unsigned long) pma.begin() +
-            _kernelADBegin), (void *) ((unsigned long) pma.end() +
-            _kernelADBegin)));
+    kernelVMAS.insert(VMemArea(pmas, (void *) vaddr, pma.nrPages()));
 
   if (ins_res.first == kernelVMAS.end())
     return 0;
