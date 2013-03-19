@@ -14,11 +14,20 @@ AddressSpace::~AddressSpace()
 
 }
 
+bool AddressSpace::init()
+{
+  if (!_pi->pageTables_create(&_vaddr_pdt, &_paddr_pdt))
+    return false;
+
+  _pi->pageTables_attachKernel(&_vaddr_pdt);
+  return true;
+}
+
 void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
 {
   void *realVaddr = 0;
 
-  if (!checkReserve())
+  if (!Paging::checkReserve())
     return 0;
 
   List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
@@ -60,7 +69,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
       ++it)
   {
     _pi->pageTables_add(_vaddr_pdt, (*it)->begin(), (void *) curVaddr,
-        (*it)->nrPages(), flags, false);
+        (*it)->nrPages(), flags);
 
     curVaddr += (*it)->nrPages() << 12;
   }
@@ -74,9 +83,10 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
 {
   void *realVaddr = 0;
 
-  if (!checkReserve())
+  if (!Paging::checkReserve())
     return 0;
 
+  /*
   PMemArea *pma = _pi->getReserved(paddr, nr_pages);
 
   if (!pma)
@@ -88,7 +98,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
 
   if (!pmas->push_front(pma))
     return 0;
-
+  */
   // spin lock
   if (vaddr)
     if (_pi->fitInAD(_vmas, (unsigned long) vaddr, nr_pages, true))
@@ -104,7 +114,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
   }
 
   Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    _vmas.insert(VMemArea(pmas, realVaddr, nr_pages));
+    _vmas.insert(VMemArea(0, realVaddr, nr_pages));
 
   if (ins_res.first == _vmas.end())
   {
@@ -116,8 +126,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
   if (flags & Paging::SHARED)
     (*ins_res.first).setFlags(Paging::SHARED);
 
-  _pi->pageTables_add(_vaddr_pdt, paddr, (void *) realVaddr, nr_pages, flags,
-      true);
+  _pi->pageTables_add(_vaddr_pdt, paddr, (void *) realVaddr, nr_pages, flags);
   // spin unlock
 
   return realVaddr;
@@ -160,7 +169,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
     return _pi->kernelReserve.get();
   else
   {
-    if (!checkReserve())
+    if (!Paging::checkReserve())
       return 0;
 
     List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
@@ -214,7 +223,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 {
   void *realVaddr = 0;
 
-  if (!checkReserve())
+  if (!Paging::checkReserve())
     return 0;
   /*
   PMemArea *pma = _pi->getReserved(paddr, nr_pages);
@@ -286,7 +295,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   return true;
 }
 
-bool KernelAddressSpace::checkReserve()
+bool Paging::checkReserve()
 {
   long reserveStatus = _pi->kernelReserve.status();
   List<PMemArea *> *pmas;

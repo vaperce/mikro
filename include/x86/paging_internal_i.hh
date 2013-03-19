@@ -76,16 +76,15 @@ namespace mem
           size_t nrPages, u16 flags);
       virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
           size_t nrPages, u16 rights);
-      virtual bool pageTables_attachKernel(void *pd_vaddr);
+      virtual void pageTables_attachKernel(void *pd_vaddr);
       virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
           size_t nrPages);
 
     private:
       /* Page Directory functions */
-      void pdt_change(void *pde_addr, void *paddr_pt, u16 rights);
-      void pdt_delete(void *pde_addr)
+      void pdt_change(Pde *pde, void *paddr_pt, u16 rights);
+      void pdt_delete(Pde *pde)
       {
-        Pde *pde = (Pde *) pde_addr;
         pde->p = 0;
       }
       unsigned int pdt_offset(void *vaddr)
@@ -94,10 +93,9 @@ namespace mem
       }
 
       /* Page Table functions */
-      void pt_change(void *pte_addr, void *paddr_page, u16 rights);
-      void pt_delete(void *pte_addr)
+      void pt_change(Pte *pte, void *paddr_page, u16 rights);
+      void pt_delete(Pte *pte)
       {
-        Pte *pte = (Pte *) pte_addr;
         pte->p = 0;
       }
       unsigned int pt_offset(void *vaddr)

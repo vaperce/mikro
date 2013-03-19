@@ -419,7 +419,7 @@ namespace mem
           size_t nrPages, u16 flags) = 0;
       virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
           size_t nrPages, u16 rights) = 0;
-      virtual bool pageTables_attachKernel(void *pd_vaddr) = 0;
+      virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
       virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
           size_t nrPages) = 0;
 
@@ -438,21 +438,28 @@ namespace mem
 
       void clearPage(void *page);
 
-      void *temporyMap(void *paddr);
-      void temporyUnmap(void *vaddr);
+      void *temporaryMap(void *paddr);
+      void temporaryUnmap(void *vaddr);
 
-      unsigned long divUp
+      bool kmap(void **paddr, void **vaddr, bool temporary = true);
+      bool kunmap(void *vaddr);
 
       const unsigned long _kernelADBegin;
       const unsigned long _kernelADEnd;
       const unsigned long _userADBegin;
       const unsigned long _userADEnd;
 
+      unsigned long divUp(unsigned long dividend, unsigned long divisor)
+      {
+        return (1 + ((dividend - 1) / divisor));
+      }
+
       PhysAllocator _physAllocator;
 
     private:
       PMemArea *getFreePMA(int order, u16 flags);
       bool setFreePMA(PMemArea *pmas);
+
   };
 
 }

@@ -545,7 +545,7 @@ void PagingInternal::clearPage(void *page)
 #endif /* MIKRO64 */
 }
 
-void *PagingInternal::temporyMap(void *paddr)
+void *PagingInternal::temporaryMap(void *paddr)
 {
   // spin kernelVMAS lock
   void *vaddr = findInAD(kernelVMAS, 1, true);
@@ -555,13 +555,13 @@ void *PagingInternal::temporyMap(void *paddr)
     return 0;
   }
 
-  pageTables_add(0, paddr, vaddr, 1, Paging::READ | Paging::WRITE, true);
+  pageTablesKernel_add(paddr, vaddr, 1, Paging::READ | Paging::WRITE);
   return vaddr;
 }
 
-void PagingInternal::temporyUnmap(void *vaddr)
+void PagingInternal::temporaryUnmap(void *vaddr)
 {
-  pageTables_free(0, vaddr, 1, true);
+  pageTablesKernel_free(vaddr, 1);
   // spin kernelVMAS unlock
 }
 
@@ -948,6 +948,55 @@ void PagingInternal::setUp(List<PMemArea *> *pmas)
 {
   for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
     (*it)->up();
+}
+
+bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
+{
+  PMemArea *pma = getFreePMA(0, Paging::ZONE_NORMAL);
+  if (!pma)
+    return false;
+
+  List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
+  if (!pmas)
+    return false;
+
+  if (!pmas->push_front(pma))
+    return false;
+
+  *paddr = pma->begin();
+  pma->up();
+
+  // spin kernelVMAS lock
+  *vaddr = findInAD(kernelVMAS, 1, true);
+  if (!*vaddr)
+  {
+    // TODO: free PMAs
+    // spin kernelVMAS lock
+    return false;
+  }
+
+  if (!temporary)
+  {
+    Pair<Set<VMemArea>::Iterator, bool> ins_res =
+      kernelVMAS.insert(VMemArea(pmas, *vaddr, 1));
+
+    if (ins_res.first == kernelVMAS.end())
+    {
+      // TODO: free PMAs
+      // spin kernelVMAS unlock
+      return false;
+    }
+    // spin kernelVMAS unlock
+  }
+
+  return true;
+}
+
+bool kunmap(void *vaddr)
+{
+  (void)vaddr;
+
+  return false;
 }
 
 }

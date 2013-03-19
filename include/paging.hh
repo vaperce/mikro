@@ -33,6 +33,12 @@ namespace mem
       ~AddressSpace();
 
       /**
+       * \fn init
+       * \brief init empty address space
+       */
+      bool init();
+
+      /**
        * \fn mmap
        * \brief anonymous mapping of pages
        *
@@ -182,7 +188,6 @@ namespace mem
       bool munmap(void *vaddr);
 
     private:
-      bool checkReserve();
 
       PagingInternal *_pi;
   };
@@ -230,9 +235,18 @@ namespace mem
       }
 
       /**
+       * \fn checkReserve
+       * \brief checkKernelReserve
+       *
+       * !!! Must be done prior to any mmap !!!
+       */
+      static bool checkReserve();
+
+      /**
        * kernel address space object
        */
       static KernelAddressSpace kernelAD;
+
 
     private:
       static PagingInternal *_pi;
