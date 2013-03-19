@@ -19,6 +19,7 @@
 #include <task_manager.hh>
 #include <test_manager.hh>
 #include <scheduler.hh>
+#include <cpu_info.hh>
 
 extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -35,6 +36,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   dsp::dwriter = serial::manager;
 #endif
 
+  cpu::info->init();
   mem::manager->init();
   irq::manager->init();
   if (!mem::Paging::init(info))

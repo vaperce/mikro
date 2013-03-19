@@ -1,0 +1,78 @@
+/*
+ * File: cpu_info_i.cc 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description:
+ *
+ */
+
+#include <logger.hh>
+#include <cstring.hh>
+
+#include <x86/cpu_info_i.hh>
+
+namespace cpu
+{
+
+CpuInfoX86 infoX86;
+CpuInfo* info = &infoX86;
+
+CpuInfoX86::CpuInfoX86()
+  : CpuInfo(),
+    _vendor (VENDOR_UNKNOWN),
+    _logicals (0),
+    _cores (0),
+    _hthread (false)
+{
+}
+
+void CpuInfoX86::init()
+{
+  u32 regs[4];
+
+  _detectVendor();
+  _cpuID(CPUID_FUN_STD_FEATURES, regs);
+
+  /* No logical CPUs, no detection needed */
+  if (! (CPUID_FEATURE_HTT & regs[REGS_EDX]))
+    return;
+}
+
+void CpuInfoX86::_detectVendor()
+{
+  u32 regs[4];
+  u32 buff_str[4];
+
+  _cpuID(CPUID_FUN_VENDOR_ID, regs);
+
+  /* Make order in the string */
+  buff_str[0] = regs[REGS_EBX];
+  buff_str[1] = regs[REGS_EDX];
+  buff_str[2] = regs[REGS_ECX];
+
+  if (strncmp((char*)buff_str, VENDOR_INTEL_STR, VENDOR_STR_LEN) == 0)
+  {
+    log::verbose("CPU") << "Intel";
+    _vendor = VENDOR_INTEL;
+  }
+  else if (strncmp((char*)buff_str, VENDOR_AMD_STR, VENDOR_STR_LEN) == 0)
+  {
+    log::verbose("CPU") << "AMD";
+    _vendor = VENDOR_AMD;
+  }
+  else
+  {
+    log::warn("CPU") << "Unknown vendor";
+    _vendor = VENDOR_UNKNOWN;
+  }
+}
+
+void CpuInfoX86::_cpuID(u32 eax, u32 regs[4])
+{
+  __asm__ __volatile__ ("cpuid" 
+                        : "=a" (regs[REGS_EAX]), "=b" (regs[REGS_EBX]),
+                          "=c" (regs[REGS_ECX]), "=d" (regs[REGS_EDX])
+                        : "a" (eax), "c" (0));
+}
+
+}

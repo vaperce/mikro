@@ -1,0 +1,66 @@
+/*
+ * File: cpu_info_i.hh 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: Informations about x86 CPUs
+ *
+ */
+
+#ifndef CPU_INFO_I_HH_
+# define CPU_INFO_I_HH_
+
+# include <cpu_info.hh>
+
+# define VENDOR_INTEL 0
+# define VENDOR_AMD 1
+# define VENDOR_UNKNOWN 2
+# define VENDOR_INTEL_STR "GenuineIntel"
+# define VENDOR_AMD_STR "AuthenticAMD"
+# define VENDOR_STR_LEN 12
+
+# define CPUID_FUN_VENDOR_ID 0
+# define CPUID_FUN_STD_FEATURES 1
+
+# define CPUID_FEATURE_HTT (1 << 28)
+
+# define REGS_EAX 0
+# define REGS_EBX 1
+# define REGS_ECX 2
+# define REGS_EDX 3
+
+namespace cpu
+{
+  class CpuInfoX86 : public CpuInfo
+  {
+    public:
+      CpuInfoX86();
+
+      virtual void init();
+
+      virtual inline u32 getLogicals()
+      {
+        return _logicals;
+      }
+
+      virtual inline u32 getCores()
+      {
+        return _cores;
+      }
+
+      virtual inline bool isHyperThreaded()
+      {
+        return _hthread;
+      }
+
+    private:
+      void _cpuID(u32 eax, u32 regs[4]);
+      void _detectVendor();
+
+      u8 _vendor;
+      u32 _logicals;
+      u32 _cores;
+      bool _hthread;
+  };
+}
+
+#endif /* !CPU_INFO_I_HH_ */
