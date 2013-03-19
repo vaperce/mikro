@@ -14,22 +14,122 @@ AddressSpace::~AddressSpace()
 
 }
 
-void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
+bool AddressSpace::init()
 {
-  (void)nr_pages;
-  (void)vaddr;
-  (void)flags;
-  return 0;
+  if (!_pi->pageTables_create(&_vaddr_pdt, &_paddr_pdt))
+    return false;
+
+  _pi->pageTables_attachKernel(&_vaddr_pdt);
+  return true;
 }
 
-void *AddressSpace::mmap(void *vaddr, void *paddr,
-    const size_t nr_pages, u16 flags)
+void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
 {
-  (void)paddr;
-  (void)vaddr;
-  (void)nr_pages;
-  (void)flags;
-  return 0;
+  void *realVaddr = 0;
+
+  if (!Paging::checkReserve())
+    return 0;
+
+  List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
+
+  if (!pmas)
+    return 0;
+
+  _pi->setUp(pmas);
+
+  // spin lock
+  if (vaddr)
+    if (_pi->fitInAD(_pi->kernelVMAS, (unsigned long) vaddr, nr_pages, false))
+      realVaddr = vaddr;
+
+  if (!realVaddr)
+    realVaddr = _pi->findInAD(_pi->kernelVMAS, nr_pages, false);
+
+  if (!realVaddr)
+  {
+    // spin unlock
+    return 0;
+  }
+
+  Pair<Set<VMemArea>::Iterator, bool> ins_res =
+    _pi->kernelVMAS.insert(VMemArea(pmas, realVaddr, nr_pages));
+
+  if (ins_res.first == _pi->kernelVMAS.end())
+  {
+    // TODO: free PMAs
+    // spin unlock
+    return 0;
+  }
+
+  if (flags & Paging::SHARED)
+    (*ins_res.first).setFlags(Paging::SHARED);
+
+  unsigned long curVaddr = (unsigned long) realVaddr;
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
+      ++it)
+  {
+    _pi->pageTables_add(_vaddr_pdt, (*it)->begin(), (void *) curVaddr,
+        (*it)->nrPages(), flags);
+
+    curVaddr += (*it)->nrPages() << 12;
+  }
+  // spin unlock
+
+  return realVaddr;
+}
+
+void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
+    u16 flags)
+{
+  void *realVaddr = 0;
+
+  if (!Paging::checkReserve())
+    return 0;
+
+  /*
+  PMemArea *pma = _pi->getReserved(paddr, nr_pages);
+
+  if (!pma)
+    return 0;
+
+  List<PMemArea *> *pmas = new List<PMemArea *>;
+  if (!pmas)
+    return 0;
+
+  if (!pmas->push_front(pma))
+    return 0;
+  */
+  // spin lock
+  if (vaddr)
+    if (_pi->fitInAD(_vmas, (unsigned long) vaddr, nr_pages, true))
+      realVaddr = vaddr;
+
+  if (!realVaddr)
+    realVaddr = _pi->findInAD(_vmas, nr_pages, true);
+
+  if (!realVaddr)
+  {
+    // spin unlock
+    return 0;
+  }
+
+  Pair<Set<VMemArea>::Iterator, bool> ins_res =
+    _vmas.insert(VMemArea(0, realVaddr, nr_pages));
+
+  if (ins_res.first == _vmas.end())
+  {
+    // TODO: free PMAs
+    // spin unlock
+    return 0;
+  }
+
+  if (flags & Paging::SHARED)
+    (*ins_res.first).setFlags(Paging::SHARED);
+
+  _pi->pageTables_add(_vaddr_pdt, paddr, (void *) realVaddr, nr_pages, flags);
+  // spin unlock
+
+  return realVaddr;
 }
 
 void *AddressSpace::mmap(const AddressSpace &ad, void *vaddr)
@@ -69,7 +169,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
     return _pi->kernelReserve.get();
   else
   {
-    if (!checkReserve())
+    if (!Paging::checkReserve())
       return 0;
 
     List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
@@ -107,8 +207,8 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
     for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
         ++it)
     {
-      _pi->pageTables_add(0, (*it)->begin(), (void *) curVaddr,
-          (*it)->nrPages(), flags, true);
+      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
+          (*it)->nrPages(), flags);
 
       curVaddr += (*it)->nrPages() << 12;
     }
@@ -123,7 +223,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 {
   void *realVaddr = 0;
 
-  if (!checkReserve())
+  if (!Paging::checkReserve())
     return 0;
   /*
   PMemArea *pma = _pi->getReserved(paddr, nr_pages);
@@ -162,7 +262,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
     return 0;
   }
 
-  _pi->pageTables_add(0, paddr, (void *) realVaddr, nr_pages, flags, true);
+  _pi->pageTablesKernel_add(paddr, (void *) realVaddr, nr_pages, flags);
   // spin unlock
 
   return realVaddr;
@@ -195,7 +295,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   return true;
 }
 
-bool KernelAddressSpace::checkReserve()
+bool Paging::checkReserve()
 {
   long reserveStatus = _pi->kernelReserve.status();
   List<PMemArea *> *pmas;
@@ -232,9 +332,8 @@ bool KernelAddressSpace::checkReserve()
     for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
         ++it)
     {
-      _pi->pageTables_add(0, (*it)->begin(), (void *) curVaddr,
-          (*it)->nrPages(), Paging::READ | Paging::WRITE | Paging::KERNEL,
-          true);
+      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
+          (*it)->nrPages(), Paging::READ | Paging::WRITE);
 
       curVaddr += (*it)->nrPages() << 12;
     }

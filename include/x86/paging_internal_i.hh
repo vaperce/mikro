@@ -63,21 +63,28 @@ namespace mem
 
       virtual bool init(multiboot_info_t *info);
 
-      virtual void pageTables_create(void **vaddr, void **paddr);
-      virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          size_t nrPages, u16 flags, bool kernel);
-      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
-          size_t nrPages, u16 rights, bool kernel);
+      /* Kernel page table management */
+      virtual void pageTablesKernel_add(void *paddr, void *vaddr,
+          size_t nrPages, u16 flags);
+      virtual void pageTablesKernel_change(void *vaddr, size_t nrPages,
+          u16 rights);
+      virtual void pageTablesKernel_free(void *vaddr, size_t nrPages);
+
+      /* User page table management */
+      virtual bool pageTables_create(void **vaddr, void **paddr);
+      virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
+          size_t nrPages, u16 flags);
+      virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights);
       virtual void pageTables_attachKernel(void *pd_vaddr);
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPage,
-          bool kernel);
+      virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
+          size_t nrPages);
 
     private:
       /* Page Directory functions */
-      void pdt_change(void *pde_addr, void *paddr_pt, u16 rights);
-      void pdt_delete(void *pde_addr)
+      void pdt_change(Pde *pde, void *paddr_pt, u16 rights);
+      void pdt_delete(Pde *pde)
       {
-        Pde *pde = (Pde *) pde_addr;
         pde->p = 0;
       }
       unsigned int pdt_offset(void *vaddr)
@@ -86,10 +93,9 @@ namespace mem
       }
 
       /* Page Table functions */
-      void pt_change(void *pte_addr, void *paddr_page, u16 rights);
-      void pt_delete(void *pte_addr)
+      void pt_change(Pte *pte, void *paddr_page, u16 rights);
+      void pt_delete(Pte *pte)
       {
-        Pte *pte = (Pte *) pte_addr;
         pte->p = 0;
       }
       unsigned int pt_offset(void *vaddr)
@@ -97,7 +103,7 @@ namespace mem
         return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
 
-      // Control functions
+      /* Control functions */
       void reloadCR3();
       void invalidate(void *area);
 

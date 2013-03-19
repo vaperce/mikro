@@ -406,17 +406,26 @@ namespace mem
         return _userADEnd;
       }
 
-      virtual void pageTables_create(void **vaddr, void **paddr) = 0;
-      virtual void pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
-          size_t nrPages, u16 flags, bool kernel) = 0;
-      virtual void pageTables_change(void *pd_vaddr, void *vaddr,
-          size_t nrPages, u16 rights, bool kernel) = 0;
+      /* Kernel page table management */
+      virtual void pageTablesKernel_add(void *paddr, void *vaddr,
+          size_t nrPages, u16 flags) = 0;
+      virtual void pageTablesKernel_change(void *vaddr, size_t nrPages,
+          u16 rights) = 0;
+      virtual void pageTablesKernel_free(void *vaddr, size_t nrPages) = 0;
+
+      /* User page table management */
+      virtual bool pageTables_create(void **vaddr, void **paddr) = 0;
+      virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
+          size_t nrPages, u16 flags) = 0;
+      virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
+          size_t nrPages, u16 rights) = 0;
       virtual void pageTables_attachKernel(void *pd_vaddr) = 0;
-      virtual void pageTables_free(void *pd_vaddr, void *vaddr, size_t nrPages,
-          bool kernel) = 0;
+      virtual bool pageTables_free(void *pd_vaddr, void *vaddr,
+          size_t nrPages) = 0;
 
       KernelReserve kernelReserve;
       Set<VMemArea> kernelVMAS;
+      // spin lock kernelVMAS
 
     protected:
       bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
@@ -429,16 +438,28 @@ namespace mem
 
       void clearPage(void *page);
 
+      void *temporaryMap(void *paddr);
+      void temporaryUnmap(void *vaddr);
+
+      bool kmap(void **paddr, void **vaddr, bool temporary = true);
+      bool kunmap(void *vaddr);
+
       const unsigned long _kernelADBegin;
       const unsigned long _kernelADEnd;
       const unsigned long _userADBegin;
       const unsigned long _userADEnd;
+
+      unsigned long divUp(unsigned long dividend, unsigned long divisor)
+      {
+        return (1 + ((dividend - 1) / divisor));
+      }
 
       PhysAllocator _physAllocator;
 
     private:
       PMemArea *getFreePMA(int order, u16 flags);
       bool setFreePMA(PMemArea *pmas);
+
   };
 
 }
