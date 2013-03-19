@@ -52,9 +52,13 @@ namespace cpu
         return _hthread;
       }
 
+      virtual void printInfos();
+
     private:
       void _cpuID(u32 eax, u32 regs[4]);
       void _detectVendor();
+      void _detectLogical(u32 regs[4]);
+      u32 _extractField(u32 n, u32 begin, u32 end);
 
       u8 _vendor;
       u32 _logicals;

@@ -24,6 +24,8 @@ namespace cpu
       virtual u32 getLogicals() = 0;
       virtual u32 getCores() = 0;
       virtual bool isHyperThreaded() = 0;
+
+      virtual void printInfos() = 0;
   };
 
   extern CpuInfo* info;

@@ -36,6 +36,15 @@ void CpuInfoX86::init()
   /* No logical CPUs, no detection needed */
   if (! (CPUID_FEATURE_HTT & regs[REGS_EDX]))
     return;
+
+  _detectLogical(regs);
+}
+
+void CpuInfoX86::printInfos()
+{
+  log::info("CPU") << "Logical : " << _logicals
+                   << ", Cores : " << _cores
+                   << ", HyperThreading : " << _hthread;
 }
 
 void CpuInfoX86::_detectVendor()
@@ -65,6 +74,23 @@ void CpuInfoX86::_detectVendor()
     log::warn("CPU") << "Unknown vendor";
     _vendor = VENDOR_UNKNOWN;
   }
+}
+
+void CpuInfoX86::_detectLogical(u32 regs[4])
+{
+  _logicals = _extractField(regs[REGS_EBX], 16, 23);
+}
+
+u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
+{
+  u32 hmask = 0xffffffff;
+  u32 lmask = 0xffffffff;
+
+  if (end < 32)
+    hmask = ~(hmask << end);
+  lmask = lmask << begin;
+
+  return ((n & hmask & lmask) >> begin);
 }
 
 void CpuInfoX86::_cpuID(u32 eax, u32 regs[4])
