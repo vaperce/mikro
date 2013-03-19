@@ -168,6 +168,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
    */
 
   // PAGING IS INITIATED ENJOY :)
+  log::info("Paging") << "init";
   return true;
 }
 
