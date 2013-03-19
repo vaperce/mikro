@@ -35,16 +35,24 @@ void CpuInfoX86::init()
 
   /* No logical CPUs, no detection needed */
   if (! (CPUID_FEATURE_HTT & regs[REGS_EDX]))
+  {
+    _logicals = 1;
+    _cores = 1;
     return;
+  }
 
-  _detectLogical(regs);
+  _detectLogicals(regs);
+  _detectCores();
+
+  if (_cores < _logicals)
+    _hthread = true;
 }
 
 void CpuInfoX86::printInfos()
 {
   log::info("CPU") << "Logical : " << _logicals
                    << ", Cores : " << _cores
-                   << ", HyperThreading : " << _hthread;
+                   << ", HyperThreading : " << (_hthread ? "true" : "false");
 }
 
 void CpuInfoX86::_detectVendor()
@@ -76,9 +84,23 @@ void CpuInfoX86::_detectVendor()
   }
 }
 
-void CpuInfoX86::_detectLogical(u32 regs[4])
+void CpuInfoX86::_detectLogicals(u32 regs[4])
 {
   _logicals = _extractField(regs[REGS_EBX], 16, 23);
+}
+
+void CpuInfoX86::_detectCores()
+{
+  if (_vendor == VENDOR_INTEL)
+  {
+    u32 regs[4];
+
+    _cpuID(CPUID_FUN_INTEL_CACHE, regs);
+    _cores = _extractField(regs[REGS_EAX], 26, 31) + 1;
+  }
+  // FIXME: handle AMD processors
+  else
+    _cores = _logicals;
 }
 
 u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
