@@ -21,7 +21,9 @@ CpuInfoX86::CpuInfoX86()
   : CpuInfo(),
     _vendor (VENDOR_UNKNOWN),
     _logicals (0),
+    _logicalsBits (0),
     _cores (0),
+    _coresBits (0),
     _hthread (false)
 {
 }
@@ -43,6 +45,7 @@ void CpuInfoX86::init()
 
   _detectLogicals(regs);
   _detectCores();
+  _detectAPICID();
 
   if (_cores < _logicals)
     _hthread = true;
@@ -53,6 +56,9 @@ void CpuInfoX86::printInfos()
   log::info("CPU") << "Logical : " << _logicals
                    << ", Cores : " << _cores
                    << ", HyperThreading : " << (_hthread ? "true" : "false");
+
+  log::debug("CPU") << "APIC ID -> Core bits : " << _coresBits
+                    << ", Logical bits : " << _logicalsBits;
 }
 
 void CpuInfoX86::_detectVendor()
@@ -103,6 +109,20 @@ void CpuInfoX86::_detectCores()
     _cores = _logicals;
 }
 
+void CpuInfoX86::_detectAPICID()
+{
+  if (_vendor == VENDOR_INTEL)
+  {
+    u32 regs[4];
+
+    _cpuID(CPUID_FUN_INTEL_PROC_TOPO, 0, regs);
+    _logicalsBits = _extractField(regs[REGS_EAX], 0, 4);
+    _cpuID(CPUID_FUN_INTEL_PROC_TOPO, 1, regs);
+    _coresBits = _extractField(regs[REGS_EAX], 0, 4);
+  }
+  // FIXME: handler AMD Processors
+}
+
 u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
 {
   u32 hmask = 0xffffffff;
@@ -115,12 +135,17 @@ u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
   return ((n & hmask & lmask) >> begin);
 }
 
-void CpuInfoX86::_cpuID(u32 eax, u32 regs[4])
+void CpuInfoX86::_cpuID(u32 eax, u32 ecx, u32 regs[4])
 {
   __asm__ __volatile__ ("cpuid" 
                         : "=a" (regs[REGS_EAX]), "=b" (regs[REGS_EBX]),
                           "=c" (regs[REGS_ECX]), "=d" (regs[REGS_EDX])
-                        : "a" (eax), "c" (0));
+                        : "a" (eax), "c" (ecx));
+}
+
+void CpuInfoX86::_cpuID(u32 eax, u32 regs[4])
+{
+  _cpuID(eax, 0, regs);
 }
 
 }

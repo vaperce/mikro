@@ -21,6 +21,7 @@
 # define CPUID_FUN_VENDOR_ID 0x0
 # define CPUID_FUN_STD_FEATURES 0x1
 # define CPUID_FUN_INTEL_CACHE 0x4
+# define CPUID_FUN_INTEL_PROC_TOPO 0xb
 
 # define CPUID_FEATURE_HTT (1 << 28)
 
@@ -57,14 +58,18 @@ namespace cpu
 
     private:
       void _cpuID(u32 eax, u32 regs[4]);
+      void _cpuID(u32 eax, u32 ecx, u32 regs[4]);
       void _detectVendor();
       void _detectLogicals(u32 regs[4]);
       void _detectCores();
+      void _detectAPICID();
       u32 _extractField(u32 n, u32 begin, u32 end);
 
       u8 _vendor;
       u32 _logicals;
+      u8 _logicalsBits;
       u32 _cores;
+      u8 _coresBits;
       bool _hthread;
   };
 }
