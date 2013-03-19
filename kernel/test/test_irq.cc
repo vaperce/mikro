@@ -4,6 +4,16 @@ namespace test
 {
   uint32_t __lock_test = 0;
 
+}
+
+extern "C" void test_irq_handler(struct irq::RegsDump* regs)
+{
+  (void)regs;
+  test::__lock_test = 1;
+}
+
+namespace test
+{
   void TestIRQ::run()
   {
     printer->name("IRQ");
@@ -20,12 +30,33 @@ namespace test
   void TestIRQ::easyIrq()
   {
     printer->name("Easy irq");
-    printer->msg("not implemented");
+    __lock_test = 0;
+    irq::manager->setHandler(0, &test_irq_handler);
+    
+    asm volatile ("int $0");
+
+    if (__lock_test)
+      printer->msg("True");
+    else
+      printer->msg("False");
+
+    irq::manager->setHandler(0, 0);
   }
 
   void TestIRQ::easyPic()
   {
     printer->name("Easy pic");
-    printer->msg("not implemented");
+    __lock_test = 0;
+    irq::manager->setHandler(0X40, &test_irq_handler);
+
+    asm volatile ("hlt");
+
+    if (__lock_test)
+      printer->msg("True");
+    else
+      printer->msg("False");
+
+    // FIXME: restor old Handler
+    irq::manager->setHandler(0X40, 0);
   }
 }
