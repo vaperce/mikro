@@ -958,15 +958,7 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
   if (!pma)
     return false;
 
-  List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
-  if (!pmas)
-    return false;
-
-  if (!pmas->push_front(pma))
-    return false;
-
   *paddr = pma->begin();
-  pma->up();
 
   // spin kernelVMAS lock
   *vaddr = findInAD(kernelVMAS, 1, true);
@@ -981,6 +973,15 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
 
   if (!temporary)
   {
+    List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
+    if (!pmas)
+      return false;
+
+    if (!pmas->push_front(pma))
+      return false;
+
+    pma->up();
+
     Pair<Set<VMemArea>::Iterator, bool> ins_res =
       kernelVMAS.insert(VMemArea(pmas, *vaddr, 1));
 
@@ -992,6 +993,8 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
     }
     // spin kernelVMAS unlock
   }
+  else
+    delete pma;
 
   return true;
 }
