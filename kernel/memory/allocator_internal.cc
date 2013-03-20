@@ -41,8 +41,8 @@ void *KernelAllocator::PageHandlerStart::getPage(u16 flags)
 
 void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
 {
-  return mem::Paging::kernelAD.mmap(0, 1, flags | mem::Paging::READ |
-      mem::Paging::WRITE | mem::Paging::ZONE_NORMAL);
+  return mem::kernelAD.mmap(0, 1, flags | mem::READ | mem::WRITE |
+      mem::ZONE_NORMAL);
 }
 
 /*
@@ -149,12 +149,12 @@ void *operator new(size_t size, u16 flags)
 
 void *operator new(size_t size)
 {
-  return kAllocator.allocate(size, mem::Paging::ZONE_NORMAL);
+  return kAllocator.allocate(size, mem::ZONE_NORMAL);
 }
 
 void *operator new[](size_t size)
 {
-  return kAllocator.allocate(size, mem::Paging::ZONE_NORMAL);
+  return kAllocator.allocate(size, mem::ZONE_NORMAL);
 }
 
 void operator delete(void *p)

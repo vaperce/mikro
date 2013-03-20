@@ -19,6 +19,19 @@
 
 namespace mem
 {
+  enum PageFlags
+  {
+    READ            = 0x1,
+    WRITE           = 0x2,
+    EXEC            = 0x4,
+    KERNEL          = 0x8,
+    SHARED          = 0x10,
+    CRITICAL        = 0x20,
+    ZONE_DMA        = 0x40,
+    ZONE_NORMAL     = 0x80,
+    ZONE_RESERVED   = 0x100,
+  };
+
   /**
    * \class AddressSpace
    * \brief handle user land address space
@@ -192,6 +205,13 @@ namespace mem
       PagingInternal *_pi;
   };
 
+
+  /**
+   * kernel address space object
+   */
+  extern KernelAddressSpace kernelAD;
+
+
   /**
    * \class Paging
    * \brief handle kernl space Address Space (unique in class Paging)
@@ -199,19 +219,6 @@ namespace mem
   class Paging
   {
     public:
-      enum PageFlags
-      {
-        READ            = 0x1,
-        WRITE           = 0x2,
-        EXEC            = 0x4,
-        KERNEL          = 0x8,
-        SHARED          = 0x10,
-        CRITICAL        = 0x20,
-        ZONE_DMA        = 0x40,
-        ZONE_NORMAL     = 0x80,
-        ZONE_RESERVED   = 0x100,
-      };
-
       /**
        * \fn init
        * \brief init paging
@@ -245,12 +252,6 @@ namespace mem
        * !!! Must be done prior to any mmap !!!
        */
       static bool checkReserve();
-
-      /**
-       * kernel address space object
-       */
-      static KernelAddressSpace kernelAD;
-
 
     private:
       static PagingInternal *_pi;

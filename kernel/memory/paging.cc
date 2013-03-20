@@ -61,8 +61,8 @@ void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
     return 0;
   }
 
-  if (flags & Paging::SHARED)
-    (*ins_res.first).setFlags(Paging::SHARED);
+  if (flags & SHARED)
+    (*ins_res.first).setFlags(SHARED);
 
   unsigned long curVaddr = (unsigned long) realVaddr;
   for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
@@ -123,8 +123,8 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
     return 0;
   }
 
-  if (flags & Paging::SHARED)
-    (*ins_res.first).setFlags(Paging::SHARED);
+  if (flags & SHARED)
+    (*ins_res.first).setFlags(SHARED);
 
   _pi->pageTables_add(_vaddr_pdt, paddr, (void *) realVaddr, nr_pages, flags);
   // spin unlock
@@ -165,7 +165,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
 {
   void *realVaddr = 0;
 
-  if (flags & Paging::CRITICAL && nr_pages == 1)
+  if (flags & CRITICAL && nr_pages == 1)
     return _pi->kernelReserve.get();
   else
   {
@@ -302,7 +302,7 @@ bool Paging::checkReserve()
 
   if (reserveStatus > 0)
   {
-    pmas = _pi->getFreePMAS(reserveStatus, Paging::ZONE_NORMAL);
+    pmas = _pi->getFreePMAS(reserveStatus, ZONE_NORMAL);
 
     if (!pmas)
       return false;
@@ -333,7 +333,7 @@ bool Paging::checkReserve()
         ++it)
     {
       _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
-          (*it)->nrPages(), Paging::READ | Paging::WRITE);
+          (*it)->nrPages(), READ | WRITE);
 
       curVaddr += (*it)->nrPages() << 12;
     }

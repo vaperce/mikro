@@ -364,7 +364,7 @@ PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
       if (!pma)
         return 0;
 
-      pma->setFlags(Paging::ZONE_RESERVED);
+      pma->setFlags(ZONE_RESERVED);
       return pma;
     }
   }
@@ -481,17 +481,17 @@ PMemArea *PagingInternal::getFreePMA(int order, u16 flags)
   PMemArea *res = 0;
 
 // #ifdef MIKRO_ZONE_DMA
-  if (flags & Paging::ZONE_DMA)
+  if (flags & ZONE_DMA)
   {
     res = _physAllocator._zoneDMA.allocate(order);
-    res->setFlags(Paging::ZONE_DMA);
+    res->setFlags(ZONE_DMA);
   }
 // #endif /* MIKRO_ZONE_DMA */
 
-  if (flags & Paging::ZONE_NORMAL)
+  if (flags & ZONE_NORMAL)
   {
     res = _physAllocator._zoneNormal.allocate(order);
-    res->setFlags(Paging::ZONE_NORMAL);
+    res->setFlags(ZONE_NORMAL);
   }
 
   return res;
@@ -517,12 +517,12 @@ bool PagingInternal::setFreePMA(PMemArea *pma)
   if (pma->isFree())
   {
 // #ifdef MIKRO_ZONE_DMA
-    if (pma->getFlag(Paging::ZONE_DMA) &&
+    if (pma->getFlag(ZONE_DMA) &&
         !_physAllocator._zoneDMA.deallocate(pma))
       return false;
 // #endif /* MIKRO_ZONE_DMA */
 
-    if (pma->getFlag(Paging::ZONE_NORMAL) &&
+    if (pma->getFlag(ZONE_NORMAL) &&
         !_physAllocator._zoneNormal.deallocate(pma))
       return false;
   }
@@ -557,7 +557,7 @@ void *PagingInternal::temporaryMap(void *paddr)
     return 0;
   }
 
-  pageTablesKernel_add(paddr, vaddr, 1, Paging::READ | Paging::WRITE);
+  pageTablesKernel_add(paddr, vaddr, 1, READ | WRITE);
   return vaddr;
 }
 
@@ -790,10 +790,10 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
 
 // #ifdef MIKRO_ZONE_DMA
         if (flags & 0x2) // ZONE_DMA
-          tmpPMA->setFlags(Paging::ZONE_DMA);
+          tmpPMA->setFlags(ZONE_DMA);
         else
 // #endif /* MIKRO_ZONE_DMA */
-          tmpPMA->setFlags(Paging::ZONE_NORMAL);
+          tmpPMA->setFlags(ZONE_NORMAL);
 
         if (!pmas->push_back(tmpPMA))
           return 0;
@@ -954,7 +954,7 @@ void PagingInternal::setUp(List<PMemArea *> *pmas)
 
 bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
 {
-  PMemArea *pma = getFreePMA(0, Paging::ZONE_NORMAL);
+  PMemArea *pma = getFreePMA(0, ZONE_NORMAL);
   if (!pma)
     return false;
 
