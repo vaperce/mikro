@@ -114,7 +114,7 @@ namespace mem
 
       ~VMemArea()
       {
-        delete _pmas;
+        //delete _pmas;
       }
 
       bool operator <(const VMemArea &vma) const
