@@ -57,8 +57,8 @@ protected:
   mov RELOC_ADDR(trampolineStack), %esp
 
   // call C++ code
-  jmp protected
-  call startAPKernel
+  mov RELOC_ADDR(trampolineJmpAddr), %ebx
+  call *%ebx
 
 .global trampolineCR3
 trampolineCR3:
@@ -66,6 +66,10 @@ trampolineCR3:
 
 .global trampolineStack
 trampolineStack:
+  .long 0
+
+.global trampolineJmpAddr
+trampolineJmpAddr:
   .long 0
 
 .global trampoline_end

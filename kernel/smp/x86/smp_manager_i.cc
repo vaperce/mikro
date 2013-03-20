@@ -21,6 +21,7 @@ extern "C" char trampoline_end[];
 
 extern "C" char trampolineCR3[];
 extern "C" char trampolineStack[];
+extern "C" char trampolineJmpAddr[];
 
 static u32 wakeCPUCount;
 
@@ -29,6 +30,9 @@ extern "C" void startAPKernel()
   /* Entry point in kernel for APs */
   wakeCPUCount++;
   log::info("AP") << "Up!";
+
+  while (1)
+    continue;
 }
 
 namespace smp
@@ -78,9 +82,10 @@ void SMPManagerX86::_wakeAllAPs()
 
 void SMPManagerX86::_wakeAP(u32 local_apic_id)
 {
+  u32 currentCpuCount = wakeCPUCount;
   u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineCR3 - trampoline_start));
   u32* trampoline_stack = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineStack - trampoline_start));
-  //u32 currentCpuCount = wakeCPUCount;
+  u32* trampoline_jmp_addr = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineJmpAddr - trampoline_start));
 
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 
@@ -94,6 +99,7 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
 #endif
 
   trampoline_stack[0] = (u32)stack;
+  trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence
   lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
@@ -106,8 +112,8 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
                         TR_START_AP_VECTOR);
 
   /* Wait for the AP */
-  //while (currentCpuCount == wakeCPUCount)
-   // continue;
+  while (currentCpuCount == wakeCPUCount)
+    continue;
 }
 
 }
