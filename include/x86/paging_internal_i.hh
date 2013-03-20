@@ -71,7 +71,7 @@ namespace mem
       virtual void pageTablesKernel_free(void *vaddr, size_t nrPages);
 
       /* User page table management */
-      virtual bool pageTables_create(void **vaddr, void **paddr);
+      virtual bool pageTables_create(void **paddr, void **vaddr);
       virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
           size_t nrPages, u16 flags);
       virtual bool pageTables_change(void *pd_vaddr, void *vaddr,

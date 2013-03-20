@@ -977,6 +977,8 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
     return false;
   }
 
+  pageTablesKernel_add(*paddr, *vaddr, 1, READ | WRITE);
+
   if (!temporary)
   {
     Pair<Set<VMemArea>::Iterator, bool> ins_res =

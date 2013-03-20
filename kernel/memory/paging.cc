@@ -16,7 +16,7 @@ AddressSpace::~AddressSpace()
 
 bool AddressSpace::init()
 {
-  if (!_pi->pageTables_create(&_vaddr_pdt, &_paddr_pdt))
+  if (!_pi->pageTables_create(&_paddr_pdt, &_vaddr_pdt))
     return false;
 
   _pi->pageTables_attachKernel(_vaddr_pdt);

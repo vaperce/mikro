@@ -414,7 +414,7 @@ namespace mem
       virtual void pageTablesKernel_free(void *vaddr, size_t nrPages) = 0;
 
       /* User page table management */
-      virtual bool pageTables_create(void **vaddr, void **paddr) = 0;
+      virtual bool pageTables_create(void **paddr, void **vaddr) = 0;
       virtual bool pageTables_add(void *pd_vaddr, void *paddr, void *vaddr,
           size_t nrPages, u16 flags) = 0;
       virtual bool pageTables_change(void *pd_vaddr, void *vaddr,
@@ -441,7 +441,7 @@ namespace mem
       void *temporaryMap(void *paddr);
       void temporaryUnmap(void *vaddr);
 
-      bool kmap(void **paddr, void **vaddr, bool temporary = true);
+      bool kmap(void **paddr, void **vaddr, bool temporary = false);
       bool kunmap(void *vaddr);
 
       const unsigned long _kernelADBegin;

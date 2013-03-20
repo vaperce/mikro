@@ -245,12 +245,12 @@ void PagingInternalI386::pt_change(Pte *pte, void *paddr_page, u16 rights)
   }
 }
 
-bool PagingInternalI386::pageTables_create(void **vaddr, void **paddr)
+bool PagingInternalI386::pageTables_create(void **paddr, void **vaddr)
 {
-  if (!kmap(vaddr, paddr))
+  if (!kmap(paddr, vaddr))
     return false;
 
-  clearPage(*paddr);
+  clearPage(*vaddr);
 
   return true;
 }
@@ -318,7 +318,7 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
     {
       void *pt_paddr;
 
-      if (!kmap(&pt_paddr, (void **) &pte, false))
+      if (!kmap(&pt_paddr, (void **) &pte, true))
         return false;
 
       if (bound_pt != 0x400)
@@ -421,7 +421,9 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
 void PagingInternalI386::pageTables_attachKernel(void *pd_vaddr)
 {
-  Pde *pde = (Pde *) pd_vaddr + (KERNEL_AS_BEGIN >> 22);
+  Pde *pde = (Pde *) pd_vaddr;
+  pde += (KERNEL_AS_BEGIN >> 22);
+
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
   {
     pdt_change(pde, (void *) (_kernel_pts_paddr + (i << 12)),
