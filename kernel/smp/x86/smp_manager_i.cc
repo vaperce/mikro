@@ -85,9 +85,7 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 
   // FIXME: Unmap this page later ?
-  //void* stack = mem::Paging::kernelAD.mmap(0, 1, mem::Paging::ZONE_NORMAL
-    //                                           | mem::Paging::READ
-      //                                         | mem::Paging::WRITE);
+  void* stack = mem::kernelAD.mmap(0, 1, mem::ZONE_NORMAL | mem::READ | mem::WRITE);
   
 #ifdef MIKRO32
   trampoline_cr3[0] = AsmI386::get_cr3();
@@ -95,8 +93,7 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
   trampoline_cr3[0] = 0;
 #endif
 
-  trampoline_stack[0] = (u32)0x4242;
-  //trampolineStack = (u32)stack;
+  trampoline_stack[0] = (u32)stack;
 
   // INIT-SIPI-SIPI sequence
   lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,

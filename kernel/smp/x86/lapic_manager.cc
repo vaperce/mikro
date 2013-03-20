@@ -19,18 +19,13 @@ LAPICManager::LAPICManager(void* addr)
 {
   // consider the addr 0 as invalid
   if (addr)
-  {
-    _addr = (volatile char*)mem::Paging::
-                            kernelAD.mmap(0, addr, 1,
-                                          mem::Paging::READ 
-                                          | mem::Paging::WRITE);
-  }
+    _addr = (volatile char*)mem::kernelAD.mmap(0, addr, 1, mem::READ | mem::WRITE);
 }
 
 LAPICManager::~LAPICManager()
 {
   if (_addr)
-    mem::Paging::kernelAD.munmap((void*)_addr);
+    mem::kernelAD.munmap((void*)_addr);
 }
 
 void LAPICManager::sendIPI(u8 cpu_apic_id,
