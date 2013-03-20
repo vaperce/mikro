@@ -231,7 +231,11 @@ namespace mem
        */
       static AddressSpace *newAD()
       {
-        return new AddressSpace(_pi);
+        AddressSpace *ad = new AddressSpace(_pi);
+        if (!ad || !ad->init())
+          return 0;
+
+        return ad;
       }
 
       /**

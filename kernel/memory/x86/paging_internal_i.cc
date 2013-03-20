@@ -80,15 +80,15 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
   // Kernel Binary + Data
   if (!addStartKernelMapping(PMemArea((void *) kmap.paddr, kmap.binSize >> 12),
-        PagingInternal::UNFREEABLE, startMapping, VIRT2PHYS((u32) &_stext)))
+        PagingInternal::UNFREEABLE, startMapping, (unsigned long) &_stext))
       return false;
   nrPageRealNormal += (kmap.binSize >> 12);
 
   // Kernel page tables
   if (!addStartKernelMapping(
         PMemArea((void *) (kmap.paddr + kmap.binSize), KERNEL_NR_PT),
-        PagingInternal::UNFREEABLE, startMapping, KERNEL_VIDEO_MEM +
-        KERNEL_VIDEO_MEM_SIZE))
+        PagingInternal::UNFREEABLE, startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
+        KERNEL_VIDEO_MEM_SIZE)))
       return false;
   nrPageRealNormal += KERNEL_NR_PT;
 
@@ -96,7 +96,8 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   if (!addStartKernelMapping(
         PMemArea((void *) (kmap.paddr + kmap.binSize + KERNEL_NR_PT * 0x1000),
             1), PagingInternal::FREEABLE_NORMAL, startMapping,
-          KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000))
+          PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+            KERNEL_NR_PT * 0x1000)))
       return false;
   nrPageRealNormal += 1;
 
@@ -112,8 +113,9 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   VMemArea *memReserve = addStartKernelMapping(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           (MINRESERVED + KERNEL_START_NR_PAGES) * 0x1000), MINRESERVED),
-      PagingInternal::FREEABLE_NORMAL, startMapping, KERNEL_VIDEO_MEM +
-      KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000 + 0x1000);
+      PagingInternal::FREEABLE_NORMAL, startMapping,
+      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        KERNEL_NR_PT * 0x1000 + 0x1000));
   if (!memReserve)
       return false;
   nrPageRealNormal += MINRESERVED;
@@ -122,9 +124,9 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   VMemArea *memStAlloc = addStartKernelMapping(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           KERNEL_START_NR_PAGES * 0x1000), KERNEL_START_NR_PAGES),
-      PagingInternal::FREEABLE_NORMAL, startMapping, KERNEL_VIDEO_MEM +
-      KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000
-      + 0x1000);
+      PagingInternal::FREEABLE_NORMAL, startMapping,
+      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000 + 0x1000));
   if (!memStAlloc)
       return false;
   nrPageRealNormal += KERNEL_START_NR_PAGES;

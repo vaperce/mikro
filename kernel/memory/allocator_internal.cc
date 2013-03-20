@@ -42,7 +42,7 @@ void *KernelAllocator::PageHandlerStart::getPage(u16 flags)
 void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
 {
   return mem::Paging::kernelAD.mmap(0, 1, flags | mem::Paging::READ |
-      mem::Paging::WRITE | mem::Paging::KERNEL);
+      mem::Paging::WRITE | mem::Paging::ZONE_NORMAL);
 }
 
 /*

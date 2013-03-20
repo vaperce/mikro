@@ -51,11 +51,13 @@ bool KernelReserve::add(VMemArea &vma, long minus)
         // spin unlock
         _nrReserved++; // Must be atomic or in spin lock
 
-        paddr += 0x1000;
-        vaddr += 0x1000;
       }
       else
         minus--;
+
+      paddr += 0x1000;
+      vaddr += 0x1000;
+
     }
   }
 
@@ -747,7 +749,7 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
     else if ((*it).end() != (void *) max)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res =
-        out.insert(PMemArea((void *) ((unsigned long) (*it).begin() - 1),
+        out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
               (void *) max));
 
       if (ins_res.first == out.end())
