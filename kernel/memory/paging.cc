@@ -19,7 +19,7 @@ bool AddressSpace::init()
   if (!_pi->pageTables_create(&_vaddr_pdt, &_paddr_pdt))
     return false;
 
-  _pi->pageTables_attachKernel(&_vaddr_pdt);
+  _pi->pageTables_attachKernel(_vaddr_pdt);
   return true;
 }
 
