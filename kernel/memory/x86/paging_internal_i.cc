@@ -288,26 +288,6 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
-    if (off_tab)
-    {
-      if (nrPages > 0x400 + off_tab)
-        bound_pt = 0x400 - off_tab;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= (0x400 - off_tab);
-      off_tab = 0;
-    }
-    else
-    {
-      if (nrPages >= 0x400)
-        bound_pt = 0x400;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= 0x400;
-    }
-
     if (pde->p)
     {
       pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
@@ -321,14 +301,35 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
       if (!kmap(&pt_paddr, (void **) &pte, true))
         return false;
 
-      if (bound_pt != 0x400)
+      if (nrPages >= 0x400 + off_tab)
         clearPage((void *) pte);
 
       pdt_change(pde, pt_paddr, READ | WRITE |
           EXEC | KERNEL);
     }
 
-    pte += off_tab;
+    if (off_tab)
+    {
+      if (nrPages >= 0x400 + off_tab)
+        bound_pt = 0x400 - off_tab;
+      else
+        bound_pt = nrPages;
+
+      nrPages -= (0x400 - off_tab);
+
+      pte += off_tab;
+      off_tab = 0;
+    }
+    else
+    {
+      if (nrPages >= 0x400)
+        bound_pt = 0x400;
+      else
+        bound_pt = nrPages;
+
+      nrPages -= 0x400;
+    }
+
     for (u32 j = off_tab; j < bound_pt; j++)
     {
       pt_change(pte, paddr, flags_safe);
@@ -376,14 +377,25 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
+    if (pde->p)
+    {
+      pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
+      if (!pte)
+        return false;
+    }
+    else
+      return false;
+
     if (off_tab)
     {
-      if (nrPages > 0x400 + off_tab)
+      if (nrPages >= 0x400 + off_tab)
         bound_pt = 0x400 - off_tab;
       else
         bound_pt = nrPages;
 
       nrPages -= (0x400 - off_tab);
+
+      pte += off_tab;
       off_tab = 0;
     }
     else
@@ -396,16 +408,6 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
       nrPages -= 0x400;
     }
 
-    if (pde->p)
-    {
-      pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
-      if (!pte)
-        return false;
-    }
-    else
-      return false;
-
-    pte += off_tab;
     for (u32 j = off_tab; j < bound_pt; j++)
     {
       pt_change(pte, 0, flags_safe);
