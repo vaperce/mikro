@@ -456,10 +456,8 @@ namespace mem
 
       PhysAllocator _physAllocator;
 
-    private:
       PMemArea *getFreePMA(int order, u16 flags);
-      bool setFreePMA(PMemArea *pmas);
-
+      bool setFreePMA(PMemArea *pma);
   };
 
 }

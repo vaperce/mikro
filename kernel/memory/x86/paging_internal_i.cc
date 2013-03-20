@@ -288,6 +288,13 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
+    if (nrPages > 0x400 + off_tab)
+      bound_pt = 0x400 - off_tab;
+    else
+      bound_pt = nrPages;
+
+    nrPages -= bound_pt;
+
     if (pde->p)
     {
       pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
@@ -301,7 +308,7 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
       if (!kmap(&pt_paddr, (void **) &pte, true))
         return false;
 
-      if (nrPages >= 0x400 + off_tab)
+      if (bound_pt == 0x400)
         clearPage((void *) pte);
 
       pdt_change(pde, pt_paddr, READ | WRITE |
@@ -310,24 +317,8 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 
     if (off_tab)
     {
-      if (nrPages >= 0x400 + off_tab)
-        bound_pt = 0x400 - off_tab;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= (0x400 - off_tab);
-
       pte += off_tab;
       off_tab = 0;
-    }
-    else
-    {
-      if (nrPages >= 0x400)
-        bound_pt = 0x400;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= 0x400;
     }
 
     for (u32 j = off_tab; j < bound_pt; j++)
@@ -377,6 +368,13 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
+    if (nrPages > 0x400 + off_tab)
+      bound_pt = 0x400 - off_tab;
+    else
+      bound_pt = nrPages;
+
+    nrPages -= bound_pt;
+
     if (pde->p)
     {
       pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
@@ -388,24 +386,8 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
     if (off_tab)
     {
-      if (nrPages >= 0x400 + off_tab)
-        bound_pt = 0x400 - off_tab;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= (0x400 - off_tab);
-
       pte += off_tab;
       off_tab = 0;
-    }
-    else
-    {
-      if (nrPages >= 0x400)
-        bound_pt = 0x400;
-      else
-        bound_pt = nrPages;
-
-      nrPages -= 0x400;
     }
 
     for (u32 j = off_tab; j < bound_pt; j++)
@@ -456,24 +438,71 @@ void PagingInternalI386::pageTablesKernel_free(void *vaddr, size_t nrPages)
 bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
     size_t nrPages)
 {
-  unsigned int off_dir = pdt_offset(vaddr);
-  //unsigned int off_tab = pt_offset(vaddr);
+  unsigned int off_tab = pt_offset(vaddr);
+  Pte *pte;
+
   Pde *pde = (Pde *) pd_vaddr;
-  pde += off_dir;
-  (void)nrPages;
+  pde += pdt_offset(vaddr);
 
-  if (pde->p)
+  u32 bound_pdt = divUp(nrPages, 0x400);
+  u32 bound_pt;
+
+  for (size_t i = 0; i < bound_pdt; i++)
   {
-    //pte = (Pte *) (pde->addr << 12);
-    //kernelAD.mapInAD((void *) pte);
-    //pte += off_tab;
-    //pt_delete(pte);
-    //kernelAD.leaveMapInAD((void *) pte);
+    if (nrPages > 0x400 + off_tab)
+      bound_pt = 0x400 - off_tab;
+    else
+      bound_pt = nrPages;
 
-    //pdt_delete(pde);
+    nrPages -= bound_pt;
+
+    if (pde->p)
+    {
+      if (bound_pt == 0x400)
+      {
+        PMemArea pma((void *) pde->addr, 1, 0);
+
+        /*
+         * FIXME: not setting zone flag will lead to a bug when setFreePMA
+         * Implementation have to change according to this
+         */
+        if (!setFreePMA(&pma))
+          return false;
+
+        pdt_delete(pde);
+        continue;
+      }
+      else
+      {
+        pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
+        if (!pte)
+          return false;
+      }
+    }
+    else
+    {
+      if (off_tab)
+        off_tab = 0;
+      continue;
+    }
+
+    if (off_tab)
+    {
+      pte += off_tab;
+      off_tab = 0;
+    }
+
+    for (u32 j = off_tab; j < bound_pt; j++)
+    {
+      pt_delete(pte);
+      pte++;
+    }
+
+    temporaryUnmap((void *) pte);
+    pde++;
   }
 
-  return false;
+  return true;
 }
 
 void PagingInternalI386::reloadCR3()
