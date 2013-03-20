@@ -776,7 +776,7 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
     {
       while (mapNrPages >= bucketSize[i])
       {
-        tmpPMA = new PMemArea((void *) mapStart, mapNrPages);
+        tmpPMA = new PMemArea((void *) mapStart, bucketSize[i]);
         if (!tmpPMA)
           return 0;
 
