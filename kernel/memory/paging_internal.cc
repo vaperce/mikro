@@ -360,11 +360,6 @@ PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
       // spin unlock
 
       PMemArea *pma = new PMemArea(paddr, nrPages);
-
-      if (!pma)
-        return 0;
-
-      pma->setFlags(ZONE_RESERVED);
       return pma;
     }
   }
@@ -423,9 +418,9 @@ bool ReservedAllocator::PMemAreaBitField::init(void *begin, size_t nrPages)
 
 PagingInternal::PagingInternal(const unsigned long kADBegin,
     const unsigned long kADEnd, const unsigned long uADBegin,
-    const unsigned long uADEnd)
+    const unsigned long uADEnd, const unsigned long dmaEnd)
   : kernelVMAS(CRITICAL), _kernelADBegin(kADBegin), _kernelADEnd(kADEnd),
-    _userADBegin(uADBegin), _userADEnd(uADEnd)
+    _userADBegin(uADBegin), _userADEnd(uADEnd), _dmaEnd(dmaEnd)
 { }
 
 PagingInternal::~PagingInternal()
@@ -433,6 +428,11 @@ PagingInternal::~PagingInternal()
 
 List<PMemArea *> *PagingInternal::getFreePMAS(size_t nrPages, u16 flags)
 {
+#ifdef MIKRO_ZONE_DMA
+  if (!(flags & ZONE_NORMAL) && !(flags & ZONE_DMA))
+#endif /* MIKRO_ZONE_DMA */
+    flags |= ZONE_NORMAL;
+
   PMemArea *pma;
   List<PMemArea *> *res = new(CRITICAL) List<PMemArea*>(CRITICAL);
 
@@ -480,19 +480,13 @@ PMemArea *PagingInternal::getFreePMA(int order, u16 flags)
 {
   PMemArea *res = 0;
 
-// #ifdef MIKRO_ZONE_DMA
-  if (flags & ZONE_DMA)
-  {
-    res = _physAllocator._zoneDMA.allocate(order);
-    res->setFlags(ZONE_DMA);
-  }
-// #endif /* MIKRO_ZONE_DMA */
-
-  if (flags & ZONE_NORMAL)
-  {
+  if (flags & ZONE_NORMAL &&
+      _physAllocator._zoneNormal.nrFreePages() >= bucketSize[order])
     res = _physAllocator._zoneNormal.allocate(order);
-    res->setFlags(ZONE_NORMAL);
-  }
+#ifdef MIKRO_ZONE_DMA
+  else if (_physAllocator._zoneDMA.nrFreePages() >= bucketSize[order])
+    res = _physAllocator._zoneDMA.allocate(order);
+#endif /* MIKRO_ZONE_DMA */
 
   return res;
 }
@@ -513,17 +507,15 @@ bool PagingInternal::setFreePMA(PMemArea *pma)
   Assert::True(!pma);
 
   pma->down();
-
   if (pma->isFree())
   {
-// #ifdef MIKRO_ZONE_DMA
-    if (pma->getFlag(ZONE_DMA) &&
+#ifdef MIKRO_ZONE_DMA
+    if ((unsigned long) pma->begin() < _dmaEnd &&
         !_physAllocator._zoneDMA.deallocate(pma))
       return false;
-// #endif /* MIKRO_ZONE_DMA */
-
-    if (pma->getFlag(ZONE_NORMAL) &&
-        !_physAllocator._zoneNormal.deallocate(pma))
+    else
+#endif /* MIKRO_ZONE_DMA */
+    if (!_physAllocator._zoneNormal.deallocate(pma))
       return false;
   }
 
@@ -788,13 +780,6 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
         if (!tmpPMA)
           return 0;
 
-// #ifdef MIKRO_ZONE_DMA
-        if (flags & 0x2) // ZONE_DMA
-          tmpPMA->setFlags(ZONE_DMA);
-        else
-// #endif /* MIKRO_ZONE_DMA */
-          tmpPMA->setFlags(ZONE_NORMAL);
-
         if (!pmas->push_back(tmpPMA))
           return 0;
 
@@ -955,10 +940,25 @@ void PagingInternal::setUp(List<PMemArea *> *pmas)
 bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
 {
   PMemArea *pma = getFreePMA(0, ZONE_NORMAL);
+  List<PMemArea*> *pmas;
+
   if (!pma)
     return false;
 
   *paddr = pma->begin();
+
+  if (!temporary)
+  {
+    pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
+
+    if (!pmas)
+      return false;
+
+    if (!pmas->push_front(pma))
+      return false;
+
+    pma->up();
+  }
 
   // spin kernelVMAS lock
   *vaddr = findInAD(kernelVMAS, 1, true);
@@ -999,11 +999,29 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
   return true;
 }
 
-bool kunmap(void *vaddr)
+bool PagingInternal::kunmap(void *vaddr)
 {
-  (void)vaddr;
+  if (!vaddr)
+    return true;
 
-  return false;
+  // spin lock
+  Set<VMemArea>::Iterator it = kernelVMAS.find(VMemArea(0, vaddr, 0x1000));
+
+  if (it == kernelVMAS.end() || !(*it).getPMAS())
+    return false;
+
+  PMemArea *pma = *(*it).getPMAS()->begin();
+  pageTablesKernel_free(pma->begin(), pma->nrPages());
+
+  if ((*it).getFlag(VMemArea::ZONE_RESERVED)) // FIXME: assert??
+    return false;
+
+  if (!setFreePMA(pma))
+      return false;
+
+  kernelVMAS.erase(it);
+  // spin unlock
+  return true;
 }
 
 }

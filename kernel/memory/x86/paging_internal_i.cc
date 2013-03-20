@@ -462,10 +462,6 @@ bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
       {
         PMemArea pma((void *) pde->addr, 1, 0);
 
-        /*
-         * FIXME: not setting zone flag will lead to a bug when setFreePMA
-         * Implementation have to change according to this
-         */
         if (!setFreePMA(&pma))
           return false;
 

@@ -44,6 +44,12 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
     err::panic("Paging initialization failed.");
   task::manager->init();
 
+  char *toto = (char *) mem::kernelAD.mmap(0, 6, mem::READ | mem::WRITE);
+  for (u32 i = 0; i < 0x6000; i++)
+    toto[i] = 'V';
+
+  mem::kernelAD.munmap((void *) toto);
+
   test::manager->run();
 
   while (1)

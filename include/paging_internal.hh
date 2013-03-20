@@ -33,8 +33,7 @@ namespace mem
       }
 
       PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
-        : _paddr_begin(paddr_begin), _paddr_end(paddr_end),
-        _count(0)
+        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
       {
         if (order == -1)
           _order = computeOrder(nrPages());
@@ -82,21 +81,6 @@ namespace mem
         return _order;
       }
 
-      bool getFlag(u16 flag) const
-      {
-        return _flags & flag;
-      }
-
-      void setFlags(u16 flag)
-      {
-        _flags |= flag;
-      }
-
-      void unsetFlags(u16 flag)
-      {
-        _flags &= ~flag;
-      }
-
       static int computeOrder(size_t nrPage);
 
     private:
@@ -105,7 +89,6 @@ namespace mem
 
       unsigned int _count;
       int _order;
-      u16 _flags;
   };
 
   class VMemArea // Virtual Memory Area
@@ -113,8 +96,8 @@ namespace mem
     public:
       enum Flags
       {
-        KERNEL  = 0x10,
-        SWAPPED = 0x20
+        ZONE_RESERVED  = 0x1,
+        SWAPPED = 0x2
       };
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
@@ -128,6 +111,11 @@ namespace mem
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
         : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pmas(pmas)
       { }
+
+      ~VMemArea()
+      {
+        delete _pmas;
+      }
 
       bool operator <(const VMemArea &vma) const
       {
@@ -249,11 +237,6 @@ namespace mem
         return _allocPages;
       }
 
-      bool enabled()
-      {
-        return _nrPages;
-      }
-
     private:
       struct Bucket
       {
@@ -342,9 +325,9 @@ namespace mem
 
   struct PhysAllocator
   {
-// #ifdef MIKRO_ZONE_DMA
+#ifdef MIKRO_ZONE_DMA
     StdAllocator _zoneDMA;
-// #endif /* MIKRO_ZONE_DMA */
+#endif /* MIKRO_ZONE_DMA */
     StdAllocator _zoneNormal;
 
     ReservedAllocator _zoneReserved;
@@ -357,13 +340,14 @@ namespace mem
       {
         UNFREEABLE = 0x0,
         FREEABLE_NORMAL = 0x1,
-// #ifdef MIKRO_ZONE_DMA
-        FREEABLE_DMA = 0x3,
-// #endif /* MIKRO_ZONE_DMA */
+#ifdef MIKRO_ZONE_DMA
+        FREEABLE_DMA = 0x3
+#endif /* MIKRO_ZONE_DMA */
       };
 
       PagingInternal(const unsigned long kADBegin, const unsigned long kADEnd,
-          const unsigned long uADBegin, const unsigned long uADEnd);
+          const unsigned long uADBegin, const unsigned long uADEnd,
+          const unsigned long dmaEnd);
       virtual ~PagingInternal();
 
       virtual bool init(multiboot_info_t *info) = 0;
@@ -428,6 +412,9 @@ namespace mem
       // spin lock kernelVMAS
 
     protected:
+      PMemArea *getFreePMA(int order, u16 flags);
+      bool setFreePMA(PMemArea *pma);
+
       bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
           unsigned long &max);
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
@@ -444,20 +431,18 @@ namespace mem
       bool kmap(void **paddr, void **vaddr, bool temporary = false);
       bool kunmap(void *vaddr);
 
-      const unsigned long _kernelADBegin;
-      const unsigned long _kernelADEnd;
-      const unsigned long _userADBegin;
-      const unsigned long _userADEnd;
-
       unsigned long divUp(unsigned long dividend, unsigned long divisor)
       {
         return (1 + ((dividend - 1) / divisor));
       }
 
-      PhysAllocator _physAllocator;
+      const unsigned long _kernelADBegin;
+      const unsigned long _kernelADEnd;
+      const unsigned long _userADBegin;
+      const unsigned long _userADEnd;
+      const unsigned long _dmaEnd;
 
-      PMemArea *getFreePMA(int order, u16 flags);
-      bool setFreePMA(PMemArea *pma);
+      PhysAllocator _physAllocator;
   };
 
 }

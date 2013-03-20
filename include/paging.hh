@@ -29,7 +29,6 @@ namespace mem
     CRITICAL        = 0x20,
     ZONE_DMA        = 0x40,
     ZONE_NORMAL     = 0x80,
-    ZONE_RESERVED   = 0x100,
   };
 
   /**
