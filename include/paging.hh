@@ -109,6 +109,16 @@ namespace mem
        */
       bool munmap(void *vaddr);
 
+      /**
+       * \fn getPDT
+       * \brief return PDT physical address
+       *
+       */
+      void *getPDT()
+      {
+        return _paddr_pdt;
+      }
+
     private:
       AddressSpace()
       { }
