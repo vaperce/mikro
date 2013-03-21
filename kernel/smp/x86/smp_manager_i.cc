@@ -9,6 +9,7 @@
 #include <logger.hh>
 #include <paging.hh>
 #include <x86/trampoline.hh>
+#include <x86/acpi.hh>
 
 #ifdef MIKRO32
 # include <i386/asm.hh>
@@ -51,14 +52,17 @@ void SMPManagerX86::init()
 {
   log::info("SMP") << "init";
 
+  // FIXME: this call should not be here
+  acpi::init();
+
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
   else
-    log::info("SMP") << mp_manager.getCpuCount() << " CPU(s) found";
+    log::info("SMP") << acpi::madt.getCPUCount() << " logical CPU(s) found";
 
   lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
 
-  // Time to perform some IOAPIC and LAPIC init
+  // FIXME: Time to perform some IOAPIC and LAPIC init
   
   // Wake all APs
   _wakeAllAPs();
@@ -67,7 +71,7 @@ void SMPManagerX86::init()
 void SMPManagerX86::_wakeAllAPs()
 {
   /* Do not count the actual processor (BSP) */
-  u32 ap_count = mp_manager.getCpuCount() - 1;
+  u32 ap_count = acpi::madt.getCPUCount() - 1;
   wakeCPUCount = 1;
 
   // Prepare the trampoline
@@ -76,7 +80,15 @@ void SMPManagerX86::_wakeAllAPs()
          trampoline_end - trampoline_start);
 
   for (u32 i = 0; i < ap_count; i++)
-    _wakeAP(mp_manager.getAPApicID(i));
+  {
+    u8 apic_id = acpi::madt.getAPICid(i);
+
+    /* Do not wake the current processor */
+    if (apic_id == mp_manager.getBSPApicID())
+      continue;
+
+    _wakeAP(apic_id);
+  }
 }
 
 void SMPManagerX86::_wakeAP(u32 local_apic_id)
