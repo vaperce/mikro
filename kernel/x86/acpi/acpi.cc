@@ -14,6 +14,7 @@ namespace acpi
 void init()
 {
   rsdp.init();
+  rsdt.init(rsdp.getRSDTAddr());
 }
 
 }

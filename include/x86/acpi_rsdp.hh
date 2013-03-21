@@ -36,6 +36,13 @@ namespace acpi
     public:
       void init();
 
+      void* getRSDTAddr()
+      {
+        if (!_rsdp_ptr)
+          return 0;
+        return (void*)_rsdp_ptr->rsdt_addr;
+      }
+
     private:
       struct Rsdp* _searchRSDTinZone(size_t addr, size_t len);
 

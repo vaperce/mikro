@@ -10,13 +10,14 @@
 # define ACPI_HH_
 
 #include <x86/acpi_rsdp.hh>
+#include <x86/acpi_rsdt.hh>
 
 namespace acpi
 {
   void init();
 
   extern RSDPManager rsdp;
-  //extern RSDTManager rsdt;
+  extern RSDTManager rsdt;
   //extern MADTManager madt;
 };
 
