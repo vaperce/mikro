@@ -29,7 +29,7 @@ extern "C" void startAPKernel()
 {
   /* Entry point in kernel for APs */
   wakeCPUCount++;
-  //log::info("AP") << "Up!";
+  log::info("AP") << "Up!";
 
   while (1)
     continue;
