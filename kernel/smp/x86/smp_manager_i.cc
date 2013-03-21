@@ -29,7 +29,7 @@ extern "C" void startAPKernel()
 {
   /* Entry point in kernel for APs */
   wakeCPUCount++;
-  log::info("AP") << "Up!";
+  //log::info("AP") << "Up!";
 
   while (1)
     continue;
@@ -89,7 +89,7 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 
   // FIXME: Unmap this page later ?
-  //void* stack = mem::kernelAD.mmap(0, 1, mem::ZONE_NORMAL | mem::READ | mem::WRITE);
+  void* stack = mem::kernelAD.mmap(0, 1, mem::ZONE_NORMAL | mem::READ | mem::WRITE);
   
 #ifdef MIKRO32
   trampoline_cr3[0] = AsmI386::get_cr3();
@@ -98,8 +98,8 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
 #endif
 
   // Stack grows downwards, take the end of the page
-  //trampoline_stack[0] = (u32)((char*)stack + 0x1000);
-  trampoline_stack[0] = (u32)(0x4242);
+  trampoline_stack[0] = (u32)((char*)stack + 0x1000);
+  //trampoline_stack[0] = (u32)(0x4242);
   trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence
