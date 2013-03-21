@@ -65,14 +65,21 @@ void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
     (*ins_res.first).setFlags(SHARED);
 
   unsigned long curVaddr = (unsigned long) realVaddr;
+  size_t pmaNrPages;
+  size_t nrPages = nr_pages;
   for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
       ++it)
   {
+    pmaNrPages = (*it)->nrPages();
+    if (pmaNrPages > nrPages)
+      pmaNrPages = nrPages;
+
     if (!_pi->pageTables_add(_vaddr_pdt, (*it)->begin(), (void *) curVaddr,
-        (*it)->nrPages(), flags))
+          pmaNrPages, flags))
       return 0;
 
-    curVaddr += (*it)->nrPages() << 12;
+    curVaddr += pmaNrPages << 12;
+    nrPages -= pmaNrPages;
   }
   // spin unlock
 
