@@ -1,0 +1,47 @@
+/*
+ * File: acpi_rsdp.c 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: Root System Descriptor Pointer
+ *
+ */
+
+#ifndef ACPI_RSDP_HH_
+# define ACPI_RSDP_HH_
+
+# define ACPI_RSDP_SIGN_STR "RSD PTR"
+# define ACPI_RSDP_SIGN_STR_LEN 7
+
+# include <types.hh>
+
+namespace acpi
+{
+  struct Rsdp
+  {
+    char sig[8];
+    u8 cksum;
+    char oemid[6];
+    u8 rev;
+    u32 rsdt_addr;
+
+    /* 2.0 specification */
+    u32 len;
+    u64 xsdt_addr;
+    u8 extended_cksum;
+    u8 reserved[3];
+  };
+
+  class RSDPManager
+  {
+    public:
+      void init();
+
+    private:
+      struct Rsdp* _searchRSDTinZone(size_t addr, size_t len);
+
+      struct Rsdp* _rsdp_ptr;
+  };
+
+}
+
+#endif /* !ACPI_RSDP_HH_ */
