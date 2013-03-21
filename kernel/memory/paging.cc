@@ -227,13 +227,20 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
     }
 
     unsigned long curVaddr = (unsigned long) realVaddr;
+    size_t pmaNrPages;
+    size_t nrPages = nr_pages;
     for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
         ++it)
     {
-      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
-          (*it)->nrPages(), flags);
+      pmaNrPages = (*it)->nrPages();
+      if (pmaNrPages > nrPages)
+        pmaNrPages = nrPages;
 
-      curVaddr += (*it)->nrPages() << 12;
+      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
+          pmaNrPages, flags);
+
+      curVaddr += pmaNrPages << 12;
+      nrPages -= pmaNrPages;
     }
     // spin unlock
   }
@@ -371,13 +378,20 @@ bool Paging::checkReserve()
     }
 
     unsigned long curVaddr = (unsigned long) addr;
+    size_t pmaNrPages;
+    size_t nrPages = reserveStatus;
     for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
         ++it)
     {
-      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
-          (*it)->nrPages(), READ | WRITE);
+      pmaNrPages = (*it)->nrPages();
+      if (pmaNrPages > nrPages)
+        pmaNrPages = nrPages;
 
-      curVaddr += (*it)->nrPages() << 12;
+      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
+          pmaNrPages, READ | WRITE);
+
+      curVaddr += pmaNrPages << 12;
+      nrPages -= pmaNrPages;
     }
     // spin unlock
 
