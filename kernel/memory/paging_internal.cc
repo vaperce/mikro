@@ -908,7 +908,7 @@ void *PagingInternal::findInAD(Set<VMemArea> &vmas, size_t nrPages,
   {
     if (it == vmas.begin() && (unsigned long) (*it).begin() != beginAddr)
     {
-      if (((unsigned long) (*itNext).begin() - beginAddr) >> 12 >= nrPages)
+      if (((unsigned long) (*it).begin() - beginAddr) >> 12 >= nrPages)
         return (void *) beginAddr;
     }
 
@@ -917,7 +917,7 @@ void *PagingInternal::findInAD(Set<VMemArea> &vmas, size_t nrPages,
       if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
       {
         if (((unsigned long) (*itNext).begin() - (unsigned long) (*it).end()
-              + 1) >> 12 >= nrPages)
+              - 1) >> 12 >= nrPages)
           return (void *) ((unsigned long) (*it).end() + 1);
       }
     }
