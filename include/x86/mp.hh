@@ -104,7 +104,6 @@ namespace smp
 
 
     private:
-      size_t _getEBDAFromBDA();
       bool _searchFloating();
       bool _searchFloatingInZone(size_t addr, size_t len);
       bool _parseConfigTableHeader();
