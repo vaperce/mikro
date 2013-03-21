@@ -64,8 +64,8 @@ void SMPManagerX86::init()
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
   
-  // Wake all APs
-  _wakeAllAPs();
+  if (acpi::madt.getCPUCount())
+    _wakeAllAPs();
 }
 
 void SMPManagerX86::_wakeAllAPs()
