@@ -15,6 +15,8 @@ void init()
 {
   rsdp.init();
   rsdt.init(rsdp.getRSDTAddr());
+  madt.init(&rsdt);
+  madt.parseCPUs();
 }
 
 }
