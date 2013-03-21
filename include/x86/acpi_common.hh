@@ -31,7 +31,7 @@ namespace acpi
     u32 creator_rev;
   };
 
-  void* findACPITable(RSDTManager* rsdt, char* const sign);
+  void* findACPITable(RSDTManager* rsdt, const char* sign);
 }
 
 #endif /* !ACPI_COMMON_HH_ */

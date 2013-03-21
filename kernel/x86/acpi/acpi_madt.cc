@@ -1,0 +1,52 @@
+/*
+ * File: acpi_madt.cc 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: Multiple APIC Description Table
+ *
+ */
+
+#include <x86/acpi_rsdt.hh>
+
+#include <x86/acpi_madt.hh>
+
+namespace acpi
+{
+
+MADTManager madt;
+
+u8 MADTManager::_apic_ids[MAX_CPU_NUMBER];
+
+MADTManager::MADTManager()
+  : _cpu_count (0)
+{
+}
+
+void MADTManager::init(RSDTManager* rsdp)
+{
+  _madt_ptr = reinterpret_cast<struct Madt*>(findACPITable(rsdp, ACPI_MADT_SIGN_STR));
+}
+
+void MADTManager::parseCPUs()
+{
+  int len = _madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
+  char* ctrl_ptr = &(_madt_ptr->interrupt_controllers[0]);
+
+  while (len)
+  {
+    struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);
+
+    if (ctrl->type == ACPI_MADT_CTRL_CPU)
+    {
+      struct MadtCPUController* ctrl_cpu = (struct MadtCPUController*)(ctrl);
+
+      if (ctrl_cpu->flags & ACPI_MADT_CPU_ENABLE)
+        _apic_ids[_cpu_count++] = ctrl_cpu->apic_id;
+    }
+
+    len -= ctrl->len;
+    ctrl_ptr += ctrl->len;
+  }
+}
+
+}

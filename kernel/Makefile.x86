@@ -10,4 +10,5 @@ SRC += display/x86/display_writer_i.cc \
 			 x86/acpi/acpi.cc \
 			 x86/acpi/acpi_rsdp.cc \
 			 x86/acpi/acpi_common.cc \
+			 x86/acpi/acpi_madt.cc \
 			 x86/acpi/acpi_rsdt.cc

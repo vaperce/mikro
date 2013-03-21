@@ -14,7 +14,7 @@
 namespace acpi
 {
 
-void* findACPITable(RSDTManager* rsdt, char* const sign)
+void* findACPITable(RSDTManager* rsdt, const char* sign)
 {
   int entries = rsdt->getEntryNumber();
 
