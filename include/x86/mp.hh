@@ -11,9 +11,6 @@
 
 # include <types.hh>
 
-# define BDA_PADDR 0x400
-# define BDA_EBDA_BASE_ADDR 0x40E
-
 # define MP_FLOATING_SIGN "_MP_"
 # define MP_TABLE_HEADER_SIGN "PCMP"
 

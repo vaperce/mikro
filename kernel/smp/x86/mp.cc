@@ -7,6 +7,7 @@
  */
 
 #include <logger.hh>
+#include <x86/bios.hh>
 
 #include <x86/mp.hh>
 
@@ -36,13 +37,6 @@ MPManager::MPManager()
 bool MPManager::init()
 {
   return (_searchFloating() && _parseConfigTableHeader());
-}
-
-size_t MPManager::_getEBDAFromBDA()
-{
-  // FIXME: Get virtual addr here, when paging is activated
-  u16* ebda_base_addr = (u16*)BDA_EBDA_BASE_ADDR;
-  return ebda_base_addr[0] << 4;
 }
 
 bool MPManager::_searchFloatingInZone(size_t addr, size_t len)
@@ -76,7 +70,7 @@ bool MPManager::_searchFloating()
    * 3/ 0xf0000 - 0xfffff
    */
 
-  size_t ebda_addr = _getEBDAFromBDA();
+  size_t ebda_addr = bios::getEBDAPhysAddr();
 
   if (ebda_addr)
     if (_searchFloatingInZone(ebda_addr, 0x400))

@@ -5,4 +5,5 @@ SRC += display/x86/display_writer_i.cc \
 			 smp/x86/smp_manager_i.cc \
 			 smp/x86/mp.cc \
 			 cpu/x86/cpu_info_i.cc \
-			 smp/x86/lapic_manager.cc
+			 smp/x86/lapic_manager.cc \
+			 x86/bios.cc
