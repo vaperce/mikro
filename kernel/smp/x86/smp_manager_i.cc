@@ -109,7 +109,7 @@ void SMPManagerX86::_wakeAP(u32 local_apic_id)
 #endif
 
   // Stack grows downwards, take the end of the page
-  trampoline_stack[0] = (u32)((char*)stack + 0x1000);
+  trampoline_stack[0] = (u32)((char*)stack + PAGE_SIZE);
   trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence

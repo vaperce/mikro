@@ -30,10 +30,10 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
     if (!strncmp(h->sig, sign, ACPI_TABLE_SIGN_STR_LEN))
     {
       // Check that one page is enough
-      if (h->len > 0x1000)
+      if (h->len > PAGE_SIZE)
       {
         mem::kernelAD.munmap(_page_addr);
-        _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), h->len / 0x1000, mem::READ);
+        _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), h->len / PAGE_SIZE, mem::READ);
         _table_addr = (char*)_page_addr + offset;
       }
 
