@@ -165,22 +165,6 @@ bool AddressSpace::munmap(void *vaddr)
   if (it == _vmas.end() || !(*it).getPMAS())
     return false;
 
-
-  size_t pmaNrPages;
-  size_t nrPages = (*it).nrPages();
-  for (List<PMemArea *>::Iterator pma_it = (*it).getPMAS()->begin();
-      pma_it != (*it).getPMAS()->end(); ++pma_it)
-  {
-    pmaNrPages = (*pma_it)->nrPages();
-    if (pmaNrPages > nrPages)
-      pmaNrPages = nrPages;
-
-    if (!_pi->pageTables_free(_vaddr_pdt, (*pma_it)->begin(), pmaNrPages))
-      return false;
-
-    nrPages -= pmaNrPages;
-  }
-
   if (!_pi->pageTables_free(_vaddr_pdt, vaddr, (*it).nrPages()))
     return false;
 
