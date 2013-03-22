@@ -51,19 +51,19 @@ boot-debug: all vdisk $(EMUL)-debug
 
 
 qemu:
-	$(QEMU) -smp 4 -serial file:serial.out -monitor stdio -hda $(BUILD_PATH)$(VDISK)
+	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -monitor stdio -hda $(BUILD_PATH)$(VDISK)
 
 qemu-test:
-	$(QEMU) -smp 4 -serial tcp:127.0.0.1:33333 -hda $(BUILD_PATH)$(VDISK)
+	$(QEMU) $(QEMU_SMP_OPTION) -serial tcp:127.0.0.1:33333 -hda $(BUILD_PATH)$(VDISK)
 
 qemu-kernel:
-	$(QEMU) -smp 4 -serial file:serial.out -monitor stdio -kernel $(KERNEL_IMG)
+	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -monitor stdio -kernel $(KERNEL_IMG)
 
 qemu-bootloader:
-	$(QEMU) -smp 4 -serial file:serial.out -monitor stdio -fda $(BUILD_PATH)$(FLOPPY)
+	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -monitor stdio -fda $(BUILD_PATH)$(FLOPPY)
 
 qemu-debug:
-	$(QEMU) -smp 4 -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
+	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
 	$(GDB) $(KERNEL_IMG)
 
 bochs:
