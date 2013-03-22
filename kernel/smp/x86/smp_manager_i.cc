@@ -70,8 +70,7 @@ void SMPManagerX86::init()
 
 void SMPManagerX86::_wakeAllAPs()
 {
-  /* Do not count the actual processor (BSP) */
-  u32 ap_count = acpi::madt.getCPUCount() - 1;
+  u32 cpu_count = acpi::madt.getCPUCount();
   wakeCPUCount = 1;
 
   // Prepare the trampoline
@@ -79,7 +78,7 @@ void SMPManagerX86::_wakeAllAPs()
          trampoline_start,
          trampoline_end - trampoline_start);
 
-  for (u32 i = 0; i < ap_count; i++)
+  for (u32 i = 0; i < cpu_count; i++)
   {
     u8 apic_id = acpi::madt.getAPICid(i);
 
