@@ -105,14 +105,15 @@ namespace mem
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
           unsigned long nrPages)
-        : _vaddr_begin(vaddr_begin), _pmas(pmas)
+        : _flags(0), _vaddr_begin(vaddr_begin), _pmas(pmas)
       {
         _vaddr_end = (void *)
           ((unsigned long) vaddr_begin + (nrPages << 12) - 1);
       }
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
-        : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pmas(pmas)
+        : _flags(0), _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end),
+          _pmas(pmas)
       { }
 
       bool operator <(const VMemArea &vma) const
