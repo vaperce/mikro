@@ -31,7 +31,21 @@ namespace acpi
     u32 creator_rev;
   };
 
-  void* findACPITable(RSDTManager* rsdt, const char* sign);
+  class ACPITable
+  {
+    public:
+      int findACPITable(RSDTManager* rsdt, const char* sign);
+
+      template<typename T>
+      inline T getTableAddr()
+      {
+        return (T)_table_addr;
+      }
+
+    private:
+      void* _table_addr;
+      void* _page_addr;
+  };
 }
 
 #endif /* !ACPI_COMMON_HH_ */

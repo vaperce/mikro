@@ -7,6 +7,7 @@
  */
 
 #include <cstring.hh>
+#include <paging.hh>
 #include <x86/acpi_rsdt.hh>
 
 #include <x86/acpi_common.hh>
@@ -14,16 +15,25 @@
 namespace acpi
 {
 
-void* findACPITable(RSDTManager* rsdt, const char* sign)
+int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
 {
   int entries = rsdt->getEntryNumber();
 
   for (int i = 0; i < entries; i++)
   {
-    struct ACPIHeader* h = reinterpret_cast<struct ACPIHeader*>(rsdt->getPointerToEntry(i));
+    void* table_addr = rsdt->getPointerToEntry(i);
+    _page_addr = mem::kernelAD.mmap(0, /* Align */table_addr, 1, mem::READ);
+    u32 offset = (char*)table_addr - /* Align */(char*)table_addr;
+    _table_addr = (char*)_page_addr + offset;
+    struct ACPIHeader* h = getTableAddr<struct ACPIHeader*>();
 
     if (!strncmp(h->sig, sign, ACPI_TABLE_SIGN_STR_LEN))
-      return (void*)h;
+    {
+      // Check that one page is enough
+      return 1;
+    }
+
+    mem::kernelAD.munmap(_page_addr);
   }
 
   return 0;

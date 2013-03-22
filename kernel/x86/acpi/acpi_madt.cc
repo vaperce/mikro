@@ -24,13 +24,14 @@ MADTManager::MADTManager()
 
 void MADTManager::init(RSDTManager* rsdp)
 {
-  _madt_ptr = reinterpret_cast<struct Madt*>(findACPITable(rsdp, ACPI_MADT_SIGN_STR));
+  findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 
 void MADTManager::parseCPUs()
 {
-  int len = _madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
-  char* ctrl_ptr = &(_madt_ptr->interrupt_controllers[0]);
+  struct Madt* madt_ptr = getTableAddr<struct Madt*>();
+  int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
+  char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
 
   while (len)
   {

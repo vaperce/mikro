@@ -44,7 +44,7 @@ namespace acpi
     u32 flags;
   };
 
-  class MADTManager
+  class MADTManager : public ACPITable
   {
     public:
       MADTManager();
@@ -64,8 +64,6 @@ namespace acpi
     private:
       u32 _cpu_count;
       static u8 _apic_ids[MAX_CPU_NUMBER];
-
-      struct Madt* _madt_ptr;
   };
 }
 
