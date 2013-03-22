@@ -22,14 +22,21 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
   for (int i = 0; i < entries; i++)
   {
     void* table_addr = rsdt->getPointerToEntry(i);
-    _page_addr = mem::kernelAD.mmap(0, /* Align */table_addr, 1, mem::READ);
-    u32 offset = (char*)table_addr - /* Align */(char*)table_addr;
+    _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), 1, mem::READ);
+    u32 offset = (char*)table_addr - (char*)mem::alignOnPage(table_addr);
     _table_addr = (char*)_page_addr + offset;
     struct ACPIHeader* h = getTableAddr<struct ACPIHeader*>();
 
     if (!strncmp(h->sig, sign, ACPI_TABLE_SIGN_STR_LEN))
     {
       // Check that one page is enough
+      if (h->len > 0x1000)
+      {
+        mem::kernelAD.munmap(_page_addr);
+        _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), h->len / 0x1000, mem::READ);
+        _table_addr = (char*)_page_addr + offset;
+      }
+
       return 1;
     }
 

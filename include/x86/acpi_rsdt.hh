@@ -21,7 +21,7 @@ namespace acpi
     uint32_t pointers_to_others_sdt[];
   };
 
-  class RSDTManager
+  class RSDTManager 
   {
     public:
       void init(void* addr);
@@ -37,6 +37,7 @@ namespace acpi
       }
 
     private:
+      void* _page_addr;
       struct Rsdt* _rsdt_ptr;
   };
 }
