@@ -17,6 +17,8 @@
 #include <paging_internal.hh>
 #include <set.hh>
 
+# define PAGE_SIZE 0x1000
+
 namespace mem
 {
   enum PageFlags
