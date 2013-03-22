@@ -165,11 +165,24 @@ bool AddressSpace::munmap(void *vaddr)
   if (it == _vmas.end() || !(*it).getPMAS())
     return false;
 
+
+  size_t pmaNrPages;
+  size_t nrPages = (*it).nrPages();
   for (List<PMemArea *>::Iterator pma_it = (*it).getPMAS()->begin();
       pma_it != (*it).getPMAS()->end(); ++pma_it)
-    if (!_pi->pageTables_free(_vaddr_pdt, (*pma_it)->begin(),
-          (*pma_it)->nrPages()))
+  {
+    pmaNrPages = (*pma_it)->nrPages();
+    if (pmaNrPages > nrPages)
+      pmaNrPages = nrPages;
+
+    if (!_pi->pageTables_free(_vaddr_pdt, (*pma_it)->begin(), pmaNrPages))
       return false;
+
+    nrPages -= pmaNrPages;
+  }
+
+  if (!_pi->pageTables_free(_vaddr_pdt, vaddr, (*it).nrPages()))
+    return false;
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
@@ -333,9 +346,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   if (it == _pi->kernelVMAS.end() || !(*it).getPMAS())
     return false;
 
-  for (List<PMemArea *>::Iterator pma_it = (*it).getPMAS()->begin();
-      pma_it != (*it).getPMAS()->end(); ++pma_it)
-    _pi->pageTablesKernel_free((*pma_it)->begin(), (*pma_it)->nrPages());
+  _pi->pageTablesKernel_free(vaddr, (*it).nrPages());
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
