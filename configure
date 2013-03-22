@@ -10,7 +10,7 @@ usage()
   echo "Configure options:"
   echo " --help : print an help message"
   echo " --arch=ARCH : specify the targeted arch"
-  echo " --debug : add debug flags to the build"
+  echo " --release : add release flags to the build"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -58,6 +58,7 @@ check_toolchain_tool()
 # Declare all default arguments
 ECHO='echo -e'
 DEBUG_FLAG=""
+RELEASE=0
 
 CC=clang
 CFLAGS=" -integrated-as"
@@ -88,11 +89,8 @@ do
       usage
       exit 0
       ;;
-    "--debug")
-      DEBUG_FLAG='-DDEBUG'
-      CXXFLAGS="$CXXFLAGS -g"
-      CFLAGS="$CFLAGS -g"
-      ASFLAGS="$ASFLAGS -g"
+    "--release")
+      RELEASE=1
       ;;
     "--arch="*)
       TARGET_ARCH="${i##--arch=}"
@@ -114,6 +112,18 @@ do
       ;;
   esac
 done
+
+# Change flags according to build options
+if [ $RELEASE -eq 1 ] 
+then
+  CXXFLAGS="$CXXFLAGS -O2"
+  CFLAGS="$CFLAGS -O2"
+else
+  DEBUG_FLAG='-DDEBUG'
+  CXXFLAGS="$CXXFLAGS -g"
+  CFLAGS="$CFLAGS -g"
+  ASFLAGS="$ASFLAGS -g"
+fi
 
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
