@@ -26,6 +26,7 @@ unsigned int bucketSize[] =
 
 bool KernelReserve::add(VMemArea &vma, long minus)
 {
+  // TODO: split VMemArea to ensure no problem with free
   ReservedPage* reserved;
   List<PMemArea *> *pmas = vma.getPMAS();
   unsigned long vaddr = (unsigned long) vma.begin();
@@ -103,6 +104,7 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
   _startAddr = start;
   _nrPages = nrPages;
   _allocPages = nrPageRealStart;
+  _freePages = nrPages - nrPageRealStart;
 
   unsigned long endZone = start + (nrPages << 12) - 1;
 
@@ -140,7 +142,6 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
         if (ins_res.first == _buckets[order].pmas.end())
           return false;
 
-        _allocPages += bucketSize[order];
         mapNrPages -= bucketSize[order];
         mapStart += (bucketSize[order] << 12);
       }
@@ -150,7 +151,6 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
     }
   }
 
-  _freePages = nrPages - _allocPages;
   return true;
 }
 
