@@ -26,6 +26,7 @@ namespace mem
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
+        // TODO: optim here
         if (order == -1)
           _order = computeOrder(nrPages);
         else
@@ -35,6 +36,7 @@ namespace mem
       PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
         : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
       {
+        // TODO: optim here
         if (order == -1)
           _order = computeOrder(nrPages());
         else
@@ -96,8 +98,9 @@ namespace mem
     public:
       enum Flags
       {
-        ZONE_RESERVED  = 0x1,
-        SWAPPED = 0x2
+        ZONE_RESERVED   = 0x1,
+        KERNEL_RESERVE  = 0x2,
+        SWAPPED         = 0x4
       };
 
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
@@ -111,11 +114,6 @@ namespace mem
       VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
         : _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end), _pmas(pmas)
       { }
-
-      ~VMemArea()
-      {
-        //delete _pmas;
-      }
 
       bool operator <(const VMemArea &vma) const
       {

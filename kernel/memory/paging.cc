@@ -179,6 +179,7 @@ bool AddressSpace::munmap(void *vaddr)
   {
     if (!_pi->setFreePMAS((*it).getPMAS()))
       return false;
+    delete (*it).getPMAS();
   }
 
   _vmas.erase(it);
@@ -344,6 +345,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   {
     if (!_pi->setFreePMAS((*it).getPMAS()))
       return false;
+    delete (*it).getPMAS();
   }
 
   _pi->kernelVMAS.erase(it);
