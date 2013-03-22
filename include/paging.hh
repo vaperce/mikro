@@ -266,6 +266,11 @@ namespace mem
     private:
       static PagingInternal *_pi;
   };
+
+  inline void* alignOnPage(void* addr)
+  {
+    return (void*)(~0xfff & (size_t)addr);
+  }
 }
 
 #endif /* !PAGING */
