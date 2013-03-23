@@ -682,7 +682,7 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
 }
 
 bool PagingInternal::addStartKernelMapping(const PMemArea &pma,
-    char flags, Set<PMemArea> &startMapping, unsigned long vaddr)
+    bool freeable, Set<PMemArea> &startMapping, unsigned long vaddr)
 {
   Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
 
@@ -690,7 +690,7 @@ bool PagingInternal::addStartKernelMapping(const PMemArea &pma,
     return false;
 
   List<PMemArea *> *pmas = 0;
-  if (flags & FREEABLE)
+  if (freeable)
   {
     pmas = new List<PMemArea *>(CRITICAL);
     if (!pmas)
@@ -700,41 +700,24 @@ bool PagingInternal::addStartKernelMapping(const PMemArea &pma,
     unsigned long mapStart = (unsigned long) pma.begin();
     PMemArea *tmpPMA;
 
-    if (flags & ONEPAGE)
+    // TODO: use other algorithm like in ZoneAllocator::allocate
+    for (int i = MAXBUCKET - 1; i >= 0; i--)
     {
-      for (size_t i = 0; i < mapNrPages; i++)
+      while (mapNrPages >= bucketSize[i])
       {
-        tmpPMA = new PMemArea((void *) mapStart, 1);
+        tmpPMA = new PMemArea((void *) mapStart, bucketSize[i]);
         if (!tmpPMA)
           return false;
 
         if (!pmas->push_back(tmpPMA))
           return false;
 
-        mapStart += 0x1000;
+        mapNrPages -= bucketSize[i];
+        mapStart += (bucketSize[i] << 12);
       }
-    }
-    else
-    {
-      // TODO: use other algorithm like in ZoneAllocator::allocate
-      for (int i = MAXBUCKET - 1; i >= 0; i--)
-      {
-        while (mapNrPages >= bucketSize[i])
-        {
-          tmpPMA = new PMemArea((void *) mapStart, bucketSize[i]);
-          if (!tmpPMA)
-            return false;
 
-          if (!pmas->push_back(tmpPMA))
-            return false;
-
-          mapNrPages -= bucketSize[i];
-          mapStart += (bucketSize[i] << 12);
-        }
-
-        if (!mapNrPages)
-          break;
-      }
+      if (!mapNrPages)
+        break;
     }
   }
 
@@ -746,6 +729,44 @@ bool PagingInternal::addStartKernelMapping(const PMemArea &pma,
 
   if (ins_res.first == kernelVMAS.end())
     return false;
+
+  return true;
+}
+
+bool PagingInternal::addStartKernelMappingOnePage(const PMemArea &pma,
+    Set<PMemArea> &startMapping, unsigned long vaddr)
+{
+  Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
+
+  if (ins_res2.first == startMapping.end())
+    return false;
+
+  size_t mapNrPages = pma.nrPages();
+  unsigned long mapStart = (unsigned long) pma.begin();
+  List<PMemArea *> *pmas = 0;
+  PMemArea *tmpPMA;
+
+  for (size_t i = 0; i < mapNrPages; i++)
+  {
+    pmas = new List<PMemArea *>(CRITICAL);
+    if (!pmas)
+      return false;
+
+    tmpPMA = new PMemArea((void *) mapStart, 1);
+    if (!tmpPMA)
+      return false;
+
+    if (!pmas->push_back(tmpPMA))
+      return false;
+
+    Pair<Set<VMemArea>::Iterator, bool> ins_res =
+      kernelVMAS.insert(VMemArea(pmas, (void *) vaddr, pma.nrPages()));
+
+    if (ins_res.first == kernelVMAS.end())
+      return false;
+
+    mapStart += 0x1000;
+  }
 
   return true;
 }

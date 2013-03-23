@@ -339,13 +339,6 @@ namespace mem
   class PagingInternal
   {
     public:
-      enum StartKernelMappingFlags
-      {
-        UNFREEABLE = 0x0,
-        FREEABLE = 0x1,
-        ONEPAGE = 0x2
-      };
-
       PagingInternal(const unsigned long kADBegin, const unsigned long kADEnd,
           const unsigned long uADBegin, const unsigned long uADEnd,
           const unsigned long dmaEnd);
@@ -420,8 +413,10 @@ namespace mem
           unsigned long &max);
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
           unsigned long max);
-      bool addStartKernelMapping(const PMemArea &pma, char flags,
+      bool addStartKernelMapping(const PMemArea &pma, bool freeable,
           Set<PMemArea> &startMapping, unsigned long vaddr = 0);
+      bool addStartKernelMappingOnePage(const PMemArea &pma,
+          Set<PMemArea> &startMapping, unsigned long vaddr);
       void *bestArea(multiboot_info_t *info, unsigned long after, size_t size);
 
       void clearPage(void *page);

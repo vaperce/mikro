@@ -66,28 +66,27 @@ bool PagingInternalI386::init(multiboot_info_t *info)
     return false;*/
 
   // SMP init page
-  if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
-        PagingInternal::FREEABLE, startMapping))
+  if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1), true,
+        startMapping))
       return false;
   nrPageRealDMA += 1;
 
   // Video memory pages
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_VIDEO_MEM,
-          KERNEL_VIDEO_MEM_SIZE >> 12),
-        PagingInternal::UNFREEABLE, startMapping))
+          KERNEL_VIDEO_MEM_SIZE >> 12), false, startMapping))
       return false;
   nrPageRealDMA += KERNEL_VIDEO_MEM_SIZE >> 12;
 
   // Kernel Binary + Data
   if (!addStartKernelMapping(PMemArea((void *) kmap.paddr, kmap.binSize >> 12),
-        PagingInternal::UNFREEABLE, startMapping, (unsigned long) &_stext))
+        false, startMapping, (unsigned long) &_stext))
       return false;
   nrPageRealNormal += (kmap.binSize >> 12);
 
   // Kernel page tables
   if (!addStartKernelMapping(
-        PMemArea((void *) (kmap.paddr + kmap.binSize), KERNEL_NR_PT),
-        PagingInternal::UNFREEABLE, startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
+        PMemArea((void *) (kmap.paddr + kmap.binSize), KERNEL_NR_PT), false,
+        startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
         KERNEL_VIDEO_MEM_SIZE)))
       return false;
   nrPageRealNormal += KERNEL_NR_PT;
@@ -95,36 +94,33 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   // Kernel page directory
   if (!addStartKernelMapping(
         PMemArea((void *) (kmap.paddr + kmap.binSize + KERNEL_NR_PT * 0x1000),
-            1), PagingInternal::FREEABLE, startMapping,
-          PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-            KERNEL_NR_PT * 0x1000)))
+            1), false, startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
+              KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000)))
       return false;
   nrPageRealNormal += 1;
 
   // Stack
   // FIXME: Freeable?
   if (!addStartKernelMapping(
-        PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x2000), 2),
-        PagingInternal::UNFREEABLE, startMapping))
+        PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x2000), 2), false,
+        startMapping))
       return false;
   nrPageRealDMA += 1;
 
   // Reserved kernel pages
-  if(!addStartKernelMapping(
+  if(!addStartKernelMappingOnePage(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           (MINRESERVED + KERNEL_START_NR_PAGES) * 0x1000), MINRESERVED),
-      PagingInternal::FREEABLE | PagingInternal::ONEPAGE, startMapping,
-      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+      startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
         KERNEL_NR_PT * 0x1000 + 0x1000)))
       return false;
   nrPageRealNormal += MINRESERVED;
 
   // Start allocator kernel pages
-  if (!addStartKernelMapping(
+  if (!addStartKernelMappingOnePage(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           KERNEL_START_NR_PAGES * 0x1000), KERNEL_START_NR_PAGES),
-      PagingInternal::FREEABLE | PagingInternal::ONEPAGE, startMapping,
-      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+      startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
         (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000 + 0x1000)))
       return false;
   nrPageRealNormal += KERNEL_START_NR_PAGES;
