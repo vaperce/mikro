@@ -24,63 +24,105 @@ unsigned int bucketSize[] =
   1024
 };
 
-bool KernelReserve::add(VMemArea &vma, long minus)
+PMemArea *PMemArea::halfSplit()
 {
-  // TODO: split VMemArea to ensure no problem with free
-  ReservedPage* reserved;
-  List<PMemArea *> *pmas = vma.getPMAS();
-  unsigned long vaddr = (unsigned long) vma.begin();
+  Assert::True(_order == -1);
+  size_t newNrPages = nrPages() >> 1;
 
-  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  _order = _order >> 1;
+  _paddr_end = (void *) ((size_t) _paddr_begin + (newNrPages << 12) - 1);
+
+  return new PMemArea((void *) ((size_t) _paddr_begin + (newNrPages << 12)),
+      newNrPages, _order);
+}
+
+bool KernelReserve::init(void *begin_vaddr, size_t nrPages)
+{
+  void *vaddr = begin_vaddr;
+  for (u32 i = 0; i < nrPages; i++)
   {
-    unsigned long paddr = (unsigned long) (*it)->begin();
-    size_t nrPages = (*it)->nrPages();
+    ReservedPage *reserved = new(CRITICAL) ReservedPage(vaddr);
 
-    for (size_t i = 0; i < nrPages; i++)
+    if (!reserved)
+      return false;
+
+    // TODO: use lock free list
+    // Well, as it is init, in this case we don't really care here
+    reserved->next = _reserve;
+    _reserve = reserved;
+
+    _nrReserved++; // Must be atomic or in spin lock
+
+    vaddr = (void *) ((size_t) vaddr + 0x1000);
+  }
+
+  return true;
+}
+
+bool KernelReserve::check()
+{
+  // TODO: handle low mem issue
+  long reserveStatus = status();
+  void *vaddr;
+  void *paddr;
+  ReservedPage *reserved;
+
+  if (reserveStatus > 0)
+  {
+    for (long i = 0; i < reserveStatus; i++)
     {
-      if (!minus)
-      {
-        reserved = new(CRITICAL) ReservedPage((void *) paddr, (void *) vaddr);
+      if (!_pi->kmap(&paddr, &vaddr))
+        return false; // Low Mem issue
 
-        if (!reserved)
-          return false;
+      reserved = new(CRITICAL) ReservedPage(vaddr);
 
-      // TODO: won't work with interrupts, stop interrupts or make it lock free
-        // spin lock
-        reserved->next = _reserve;
-        _reserve = reserved;
-        // spin unlock
-        _nrReserved++; // Must be atomic or in spin lock
+      if (!reserved)
+        return false; // Low Mem issue
 
-      }
-      else
-        minus--;
+      // TODO: use lock free list
+      reserved->next = _reserve;
+      _reserve = reserved;
 
-      paddr += 0x1000;
-      vaddr += 0x1000;
-
+      _nrReserved++; // Must be atomic or in spin lock
     }
   }
 
   return true;
 }
 
+bool KernelReserve::onUnmapKernel(VMemArea &vma)
+{
+  // TODO
+  (void) vma;
+
+  return true;
+}
+
+bool KernelReserve::onUnmapUser(VMemArea &vma)
+{
+  // TODO
+  (void)vma;
+
+  return true;
+}
+
 void *KernelReserve::get()
 {
+  // TODO: trigger low mem case
   if (!_nrReserved)
     return 0;
 
   ReservedPage *reserved;
   void *res;
 
-  // TODO: won't work with interrupts, stop interrupts or make it lock free
-  // spin lock
+  // TODO: use lock free list
   reserved = _reserve;
   _reserve = reserved->next;
-  // spin unlock
   _nrReserved--; // Must be atomic or in spin lock
 
   res = reserved->vaddr;
+  delete reserved;
+
   return res;
 }
 
@@ -183,9 +225,9 @@ PMemArea *StdAllocator::allocate(int order)
           PMemArea *splited;
 
           it = _buckets[curOrder].pmas.begin();
-          split((*it).second, &res, &splited);
+          res = (*it).second;
+          splited = res->halfSplit();
 
-          delete (*it).second;
           _buckets[curOrder].pmas.erase(it);
 
           Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
@@ -206,9 +248,9 @@ PMemArea *StdAllocator::allocate(int order)
           PMemArea *splited2;
 
           it = _buckets[curOrder].pmas.begin();
-          split((*it).second, &splited1, &splited2);
+          splited1 = (*it).second;
+          splited2 = splited1->halfSplit();
 
-          delete (*it).second;
           _buckets[curOrder].pmas.erase(it);
 
           curOrder--;
@@ -313,16 +355,6 @@ bool StdAllocator::deallocate(PMemArea *pma)
   return res;
 }
 
-void StdAllocator::split(PMemArea *from, PMemArea **to1, PMemArea **to2)
-{
-  unsigned long mid = (unsigned long) from->begin() +
-    ((unsigned long) from->end() - (unsigned long) from->begin() + 1) / 2;
-
-  *to1 = new(CRITICAL) PMemArea(from->begin(), (void *) (mid - 1),
-      from->order() - 1);
-  *to2 = new(CRITICAL) PMemArea((void *) mid, from->end(), from->order() - 1);
-}
-
 bool ReservedAllocator::init(Set<PMemArea> &reserved)
 {
   _pmas = new PMemAreaBitField[reserved.size()];
@@ -419,8 +451,9 @@ bool ReservedAllocator::PMemAreaBitField::init(void *begin, size_t nrPages)
 PagingInternal::PagingInternal(const unsigned long kADBegin,
     const unsigned long kADEnd, const unsigned long uADBegin,
     const unsigned long uADEnd, const unsigned long dmaEnd)
-  : kernelVMAS(CRITICAL), _kernelADBegin(kADBegin), _kernelADEnd(kADEnd),
-    _userADBegin(uADBegin), _userADEnd(uADEnd), _dmaEnd(dmaEnd)
+  : kernelReserve(this), kernelVMAS(CRITICAL), _kernelADBegin(kADBegin),
+    _kernelADEnd(kADEnd), _userADBegin(uADBegin), _userADEnd(uADEnd),
+    _dmaEnd(dmaEnd)
 { }
 
 PagingInternal::~PagingInternal()
@@ -752,43 +785,60 @@ bool PagingInternal::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
   return true;
 }
 
-VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
+bool PagingInternal::addStartKernelMapping(const PMemArea &pma,
     char flags, Set<PMemArea> &startMapping, unsigned long vaddr)
 {
   Pair<Set<PMemArea>::Iterator, bool> ins_res2 = startMapping.insert(pma);
 
   if (ins_res2.first == startMapping.end())
-    return 0;
+    return false;
 
   List<PMemArea *> *pmas = 0;
-  if (flags & 0x1) // Freeable
+  if (flags & FREEABLE)
   {
     pmas = new List<PMemArea *>(CRITICAL);
     if (!pmas)
-      return 0;
+      return false;
 
     size_t mapNrPages = pma.nrPages();
     unsigned long mapStart = (unsigned long) pma.begin();
     PMemArea *tmpPMA;
 
-    // TODO: use other algorithm like in ZoneAllocator::allocate
-    for (int i = MAXBUCKET - 1; i >= 0; i--)
+    if (flags & ONEPAGE)
     {
-      while (mapNrPages >= bucketSize[i])
+      for (size_t i = 0; i < mapNrPages; i++)
       {
-        tmpPMA = new PMemArea((void *) mapStart, bucketSize[i]);
+        tmpPMA = new PMemArea((void *) mapStart, 1);
         if (!tmpPMA)
-          return 0;
+          return false;
 
         if (!pmas->push_back(tmpPMA))
-          return 0;
+          return false;
 
-        mapNrPages -= bucketSize[i];
-        mapStart += (bucketSize[i] << 12);
+        mapStart += 0x1000;
       }
+    }
+    else
+    {
+      // TODO: use other algorithm like in ZoneAllocator::allocate
+      for (int i = MAXBUCKET - 1; i >= 0; i--)
+      {
+        while (mapNrPages >= bucketSize[i])
+        {
+          tmpPMA = new PMemArea((void *) mapStart, bucketSize[i]);
+          if (!tmpPMA)
+            return false;
 
-      if (!mapNrPages)
-        break;
+          if (!pmas->push_back(tmpPMA))
+            return false;
+
+          mapNrPages -= bucketSize[i];
+          mapStart += (bucketSize[i] << 12);
+        }
+
+        if (!mapNrPages)
+          break;
+      }
     }
   }
 
@@ -799,9 +849,9 @@ VMemArea *PagingInternal::addStartKernelMapping(const PMemArea &pma,
     kernelVMAS.insert(VMemArea(pmas, (void *) vaddr, pma.nrPages()));
 
   if (ins_res.first == kernelVMAS.end())
-    return 0;
+    return false;
 
-  return &(*ins_res.first);
+  return true;
 }
 
 void *PagingInternal::bestArea(multiboot_info_t *info, unsigned long after,
@@ -973,15 +1023,6 @@ bool PagingInternal::kmap(void **paddr, void **vaddr, bool temporary)
 
   if (!temporary)
   {
-    List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
-    if (!pmas)
-      return false;
-
-    if (!pmas->push_front(pma))
-      return false;
-
-    pma->up();
-
     Pair<Set<VMemArea>::Iterator, bool> ins_res =
       kernelVMAS.insert(VMemArea(pmas, *vaddr, 1));
 

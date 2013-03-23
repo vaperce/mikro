@@ -27,7 +27,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
 {
   void *realVaddr = 0;
 
-  if (!Paging::checkReserve())
+  if (!_pi->kernelReserve.check())
     return 0;
 
   List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
@@ -91,7 +91,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
 {
   void *realVaddr = 0;
 
-  if (!Paging::checkReserve())
+  if (!_pi->kernelReserve.check())
     return 0;
 
   /*
@@ -197,7 +197,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
     return _pi->kernelReserve.get();
   else
   {
-    if (!Paging::checkReserve())
+    if (!_pi->kernelReserve.check())
       return 0;
 
     List<PMemArea *> *pmas = _pi->getFreePMAS(nr_pages, flags);
@@ -258,7 +258,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 {
   void *realVaddr = 0;
 
-  if (!Paging::checkReserve())
+  if (!_pi->kernelReserve.check())
     return 0;
   /*
   PMemArea *pma = _pi->getReserved(paddr, nr_pages);
@@ -345,67 +345,6 @@ bool KernelAddressSpace::munmap(void *vaddr)
 
   _pi->kernelVMAS.erase(it);
   // spin unlock
-  return true;
-}
-
-bool Paging::checkReserve()
-{
-  long reserveStatus = _pi->kernelReserve.status();
-  List<PMemArea *> *pmas;
-
-  if (reserveStatus > 0)
-  {
-    pmas = _pi->getFreePMAS(reserveStatus, ZONE_NORMAL);
-
-    if (!pmas)
-      return false;
-
-    // spin lock
-    void *addr = _pi->findInAD(_pi->kernelVMAS, reserveStatus, true);
-
-    if (!addr)
-    {
-      // spin unlock
-      delete pmas;
-      return false;
-    }
-
-    Pair<Set<VMemArea>::Iterator, bool> ins_res =
-      _pi->kernelVMAS.insert(VMemArea(pmas, addr,
-            (unsigned long) reserveStatus));
-
-    if (ins_res.first == _pi->kernelVMAS.end())
-    {
-      // spin unlock
-      delete pmas;
-      return false;
-    }
-
-    unsigned long curVaddr = (unsigned long) addr;
-    size_t pmaNrPages;
-    size_t nrPages = reserveStatus;
-    for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
-        ++it)
-    {
-      pmaNrPages = (*it)->nrPages();
-      if (pmaNrPages > nrPages)
-        pmaNrPages = nrPages;
-
-      _pi->pageTablesKernel_add((*it)->begin(), (void *) curVaddr,
-          pmaNrPages, READ | WRITE);
-
-      curVaddr += pmaNrPages << 12;
-      nrPages -= pmaNrPages;
-    }
-    // spin unlock
-
-    if (!_pi->kernelReserve.add(*ins_res.first))
-    {
-      delete pmas;
-      return false;
-    }
-  }
-
   return true;
 }
 

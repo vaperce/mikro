@@ -67,7 +67,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
   // SMP init page
   if (!addStartKernelMapping(PMemArea((void *) KERNEL_SMP_PAGE, 1),
-        PagingInternal::FREEABLE_DMA, startMapping))
+        PagingInternal::FREEABLE, startMapping))
       return false;
   nrPageRealDMA += 1;
 
@@ -95,7 +95,7 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   // Kernel page directory
   if (!addStartKernelMapping(
         PMemArea((void *) (kmap.paddr + kmap.binSize + KERNEL_NR_PT * 0x1000),
-            1), PagingInternal::FREEABLE_NORMAL, startMapping,
+            1), PagingInternal::FREEABLE, startMapping,
           PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
             KERNEL_NR_PT * 0x1000)))
       return false;
@@ -110,24 +110,22 @@ bool PagingInternalI386::init(multiboot_info_t *info)
   nrPageRealDMA += 1;
 
   // Reserved kernel pages
-  VMemArea *memReserve = addStartKernelMapping(
+  if(!addStartKernelMapping(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           (MINRESERVED + KERNEL_START_NR_PAGES) * 0x1000), MINRESERVED),
-      PagingInternal::FREEABLE_NORMAL, startMapping,
+      PagingInternal::FREEABLE | PagingInternal::ONEPAGE, startMapping,
       PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        KERNEL_NR_PT * 0x1000 + 0x1000));
-  if (!memReserve)
+        KERNEL_NR_PT * 0x1000 + 0x1000)))
       return false;
   nrPageRealNormal += MINRESERVED;
 
   // Start allocator kernel pages
-  VMemArea *memStAlloc = addStartKernelMapping(
+  if (!addStartKernelMapping(
       PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
           KERNEL_START_NR_PAGES * 0x1000), KERNEL_START_NR_PAGES),
-      PagingInternal::FREEABLE_NORMAL, startMapping,
+      PagingInternal::FREEABLE | PagingInternal::ONEPAGE, startMapping,
       PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000 + 0x1000));
-  if (!memStAlloc)
+        (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000 + 0x1000)))
       return false;
   nrPageRealNormal += KERNEL_START_NR_PAGES;
 
@@ -150,7 +148,9 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
 
   /* STEP 5: Set Kernel reserve */
-  if (!kernelReserve.add(*memReserve))
+  if (!kernelReserve.init((void *) PHYS2VIRT(KERNEL_VIDEO_MEM +
+          KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000 + 0x1000),
+      MINRESERVED))
     return false;
 
 
@@ -159,7 +159,10 @@ bool PagingInternalI386::init(multiboot_info_t *info)
 
 
   /* STEP 7: Set additional Kernel reserve */
-  if (!kernelReserve.add(*memStAlloc, nrPageUsed))
+  if (!kernelReserve.init((void *) (PHYS2VIRT(KERNEL_VIDEO_MEM +
+          KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT + KERNEL_START_NR_PAGES) *
+          0x1000 + 0x1000) + nrPageUsed * 0x1000),
+        KERNEL_START_NR_PAGES - nrPageUsed))
     return false;
 
   /* STEP 8: remove low memory mapping */

@@ -254,14 +254,6 @@ namespace mem
         return ad;
       }
 
-      /**
-       * \fn checkReserve
-       * \brief checkKernelReserve
-       *
-       * !!! Must be done prior to any mmap !!!
-       */
-      static bool checkReserve();
-
     private:
       static PagingInternal *_pi;
   };

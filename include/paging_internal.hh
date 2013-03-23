@@ -83,6 +83,8 @@ namespace mem
         return _order;
       }
 
+      PMemArea *halfSplit();
+
       static int computeOrder(size_t nrPage);
 
     private:
@@ -165,26 +167,19 @@ namespace mem
       List<PMemArea *> *_pmas;
   };
 
+  class PagingInternal;
+
   class KernelReserve
   {
     public:
-      KernelReserve()
-        : _reserve(0), _nrReserved(0)
+      KernelReserve(PagingInternal *pi)
+        : _pi(pi), _reserve(0), _nrReserved(0)
       { }
 
-      struct ReservedPage
-      {
-        ReservedPage(void *paddr, void *vaddr)
-          : paddr(paddr), vaddr(vaddr), next(0)
-        { }
-
-        void *paddr; // FIXME: really needed?
-        void *vaddr;
-
-        ReservedPage *next;
-      };
-
-      bool add(VMemArea &vma, long minus = 0);
+      bool init(void *begin_vaddr, size_t nrPages);
+      bool check();
+      bool onUnmapKernel(VMemArea &vma);
+      bool onUnmapUser(VMemArea &vma);
       long status()
       {
         return MINRESERVED - _nrReserved;
@@ -193,9 +188,20 @@ namespace mem
       void *get();
 
     private:
+      struct ReservedPage
+      {
+        ReservedPage(void *vaddr)
+          : vaddr(vaddr), next(0)
+        { }
+
+        void *vaddr;
+        ReservedPage *next;
+      };
+
+      PagingInternal *_pi;
+
       ReservedPage *_reserve;
       long _nrReserved;
-      // spin lock
   };
 
   class StdAllocator
@@ -246,8 +252,6 @@ namespace mem
         Map<unsigned long, PMemArea *> pmas;
         // spinlock
       };
-
-      void split(PMemArea *from, PMemArea **to1, PMemArea **to2);
 
       Bucket _buckets[MAXBUCKET];
       unsigned long _startAddr;
@@ -338,10 +342,8 @@ namespace mem
       enum StartKernelMappingFlags
       {
         UNFREEABLE = 0x0,
-        FREEABLE_NORMAL = 0x1,
-#ifdef MIKRO_ZONE_DMA
-        FREEABLE_DMA = 0x3
-#endif /* MIKRO_ZONE_DMA */
+        FREEABLE = 0x1,
+        ONEPAGE = 0x2
       };
 
       PagingInternal(const unsigned long kADBegin, const unsigned long kADEnd,
@@ -418,7 +420,7 @@ namespace mem
           unsigned long &max);
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
           unsigned long max);
-      VMemArea *addStartKernelMapping(const PMemArea &pma, char flags,
+      bool addStartKernelMapping(const PMemArea &pma, char flags,
           Set<PMemArea> &startMapping, unsigned long vaddr = 0);
       void *bestArea(multiboot_info_t *info, unsigned long after, size_t size);
 
@@ -442,6 +444,8 @@ namespace mem
       const unsigned long _dmaEnd;
 
       PhysAllocator _physAllocator;
+
+      friend class KernelReserve;
   };
 
 }
