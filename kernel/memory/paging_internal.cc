@@ -29,7 +29,7 @@ PMemArea *PMemArea::halfSplit()
   Assert::True(_order == -1);
   size_t newNrPages = nrPages() >> 1;
 
-  _order = _order >> 1;
+  _order--;
   _paddr_end = (void *) ((size_t) _paddr_begin + (newNrPages << 12) - 1);
 
   return new PMemArea((void *) ((size_t) _paddr_begin + (newNrPages << 12)),
