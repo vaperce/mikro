@@ -71,12 +71,6 @@ bool PagingInternalI386::init(multiboot_info_t *info)
       return false;
   nrPageRealDMA += 1;
 
-  // Video memory pages
-  if (!addStartKernelMapping(PMemArea((void *) KERNEL_VIDEO_MEM,
-          KERNEL_VIDEO_MEM_SIZE >> 12), false, startMapping))
-      return false;
-  nrPageRealDMA += KERNEL_VIDEO_MEM_SIZE >> 12;
-
   // Kernel Binary + Data
   if (!addStartKernelMapping(PMemArea((void *) kmap.paddr, kmap.binSize >> 12),
         false, startMapping, (unsigned long) &_stext))

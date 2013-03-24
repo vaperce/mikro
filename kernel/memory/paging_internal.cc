@@ -760,12 +760,13 @@ bool PagingInternal::addStartKernelMappingOnePage(const PMemArea &pma,
       return false;
 
     Pair<Set<VMemArea>::Iterator, bool> ins_res =
-      kernelVMAS.insert(VMemArea(pmas, (void *) vaddr, pma.nrPages()));
+      kernelVMAS.insert(VMemArea(pmas, (void *) vaddr, 1));
 
     if (ins_res.first == kernelVMAS.end())
       return false;
 
     mapStart += 0x1000;
+    vaddr += 0x1000;
   }
 
   return true;
