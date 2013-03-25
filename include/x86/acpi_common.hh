@@ -34,6 +34,8 @@ namespace acpi
   class ACPITable
   {
     public:
+      virtual ~ACPITable();
+
       int findACPITable(RSDTManager* rsdt, const char* sign);
 
       template<typename T>
@@ -41,6 +43,8 @@ namespace acpi
       {
         return (T)_table_addr;
       }
+
+      void release();
 
     private:
       void* _table_addr;

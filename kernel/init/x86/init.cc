@@ -10,10 +10,12 @@
 #include <display_manager.hh>
 #include <memory_manager.hh>
 #include <irq_manager.hh>
+#include <smp_manager.hh>
 #include <cpu_info.hh>
 #include <task_manager.hh>
 #include <paging.hh>
 #include <panic.hh>
+#include <x86/acpi.hh>
 
 #include <init.hh>
 
@@ -30,6 +32,9 @@ int init(multiboot_info_t* info)
 
   if (!mem::Paging::init(info))
     err::panic("Paging initialization failed.");
+
+  acpi::init();
+  smp::manager->init();
   //task::manager->init();
 
   return 1;

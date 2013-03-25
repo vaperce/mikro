@@ -15,6 +15,11 @@
 namespace acpi
 {
 
+ACPITable::~ACPITable()
+{
+  release();
+}
+
 int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
 {
   int entries = rsdt->getEntryNumber();
@@ -44,6 +49,13 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
   }
 
   return 0;
+}
+
+void ACPITable::release()
+{
+  mem::kernelAD.munmap(_page_addr);
+  _page_addr = 0;
+  _table_addr = 0;
 }
 
 }

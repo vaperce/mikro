@@ -52,9 +52,6 @@ void SMPManagerX86::init()
 {
   log::info("SMP") << "init";
 
-  // FIXME: this call should not be here
-  acpi::init();
-
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
   else
