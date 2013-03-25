@@ -11,12 +11,26 @@
 namespace acpi
 {
 
-void init()
+ACPIManager manager;
+
+void ACPIManager::init()
 {
-  rsdp.init();
-  rsdt.init(rsdp.getRSDTAddr());
-  madt.init(&rsdt);
-  madt.parseCPUs();
+  rsdp = new RSDPManager();
+  rsdp->init();
+
+  rsdt = new RSDTManager();
+  rsdt->init(rsdp->getRSDTAddr());
+
+  madt = new MADTManager();
+  madt->init(rsdt);
+  madt->parseCPUs();
+}
+
+void ACPIManager::release()
+{
+  delete madt;
+  delete rsdt;
+  delete rsdp;
 }
 
 }

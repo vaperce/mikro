@@ -33,8 +33,12 @@ int init(multiboot_info_t* info)
   if (!mem::Paging::init(info))
     err::panic("Paging initialization failed.");
 
-  acpi::init();
+  acpi::manager.init();
   smp::manager->init();
+
+  // ACPI no more needed at this time
+  acpi::manager.release();
+
   //task::manager->init();
 
   return 1;

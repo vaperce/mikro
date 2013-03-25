@@ -15,11 +15,18 @@
 
 namespace acpi
 {
-  void init();
+  class ACPIManager
+  {
+    public:
+      void init();
+      void release();
 
-  extern RSDPManager rsdp;
-  extern RSDTManager rsdt;
-  extern MADTManager madt;
-};
+      RSDPManager* rsdp;
+      RSDTManager* rsdt;
+      MADTManager* madt;
+  };
+
+  extern ACPIManager manager;
+}
 
 #endif /* !ACPI_HH_ */
