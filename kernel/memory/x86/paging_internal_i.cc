@@ -271,6 +271,7 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 {
   unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
+  void *pt_vaddr;
   u16 flags_safe = flags & ~KERNEL;
 
   Pde *pde = (Pde *) pd_vaddr;
@@ -290,39 +291,39 @@ bool PagingInternalI386::pageTables_add(void *pd_vaddr, void *paddr,
 
     if (pde->p)
     {
-      pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
-      if (!pte)
+      pt_vaddr = temporaryMap((void *) (pde->addr << 12));
+      if (!pt_vaddr)
         return false;
     }
     else
     {
       void *pt_paddr;
 
-      if (!kmap(&pt_paddr, (void **) &pte, true))
+      if (!kmap(&pt_paddr, &pt_vaddr, true))
         return false;
 
-      if (bound_pt == 0x400)
-        clearPage((void *) pte);
+      clearPage(pt_vaddr);
 
       pdt_change(pde, pt_paddr, READ | WRITE |
           EXEC | KERNEL);
     }
 
+    pte = (Pte *) pt_vaddr;
     if (off_tab)
     {
       pte += off_tab;
       off_tab = 0;
     }
 
-    for (u32 j = off_tab; j < bound_pt; j++)
+    for (u32 j = 0; j < bound_pt; j++)
     {
       pt_change(pte, paddr, flags_safe);
 
-      paddr = (void *) ((u32) paddr + 0x100);
+      paddr = (void *) ((u32) paddr + 0x1000);
       pte++;
     }
 
-    temporaryUnmap((void *) pte);
+    temporaryUnmap(pt_vaddr);
     pde++;
   }
 
@@ -351,6 +352,7 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 {
   unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
+  void *pt_vaddr;
   u16 flags_safe = flags & ~KERNEL;
 
   Pde *pde = (Pde *) pd_vaddr;
@@ -370,26 +372,27 @@ bool PagingInternalI386::pageTables_change(void *pd_vaddr, void *vaddr,
 
     if (pde->p)
     {
-      pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
-      if (!pte)
+      pt_vaddr = temporaryMap((void *) (pde->addr << 12));
+      if (!pt_vaddr)
         return false;
     }
     else
       return false;
 
+    pte = (Pte *) pt_vaddr;
     if (off_tab)
     {
       pte += off_tab;
       off_tab = 0;
     }
 
-    for (u32 j = off_tab; j < bound_pt; j++)
+    for (u32 j = 0; j < bound_pt; j++)
     {
       pt_change(pte, 0, flags_safe);
       pte++;
     }
 
-    temporaryUnmap((void *) pte);
+    temporaryUnmap(pt_vaddr);
     pde++;
   }
 
@@ -433,6 +436,7 @@ bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
 {
   unsigned int off_tab = pt_offset(vaddr);
   Pte *pte;
+  void *pt_vaddr;
 
   Pde *pde = (Pde *) pd_vaddr;
   pde += pdt_offset(vaddr);
@@ -463,8 +467,8 @@ bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
       }
       else
       {
-        pte = (Pte *) temporaryMap((void *) (pde->addr << 12));
-        if (!pte)
+        pt_vaddr = temporaryMap((void *) (pde->addr << 12));
+        if (!pt_vaddr)
           return false;
       }
     }
@@ -475,24 +479,27 @@ bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
       continue;
     }
 
+    pte = (Pte *) pt_vaddr;
     if (off_tab)
     {
       pte += off_tab;
       off_tab = 0;
     }
 
-    for (u32 j = off_tab; j < bound_pt; j++)
+    for (u32 j = 0; j < bound_pt; j++)
     {
       pt_delete(pte);
       pte++;
     }
 
-    temporaryUnmap((void *) pte);
+    temporaryUnmap(pt_vaddr);
     pde++;
   }
 
   return true;
 }
+
+// TODO: invalidate issue + free all
 
 void PagingInternalI386::reloadCR3()
 {
