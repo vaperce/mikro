@@ -37,7 +37,6 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 #endif
 
   cpu::info->init();
-  cpu::info->printInfos();
   mem::manager->init();
   irq::manager->init();
   if (!mem::Paging::init(info))

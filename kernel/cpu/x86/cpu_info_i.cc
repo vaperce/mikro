@@ -74,15 +74,9 @@ void CpuInfoX86::_detectVendor()
   buff_str[2] = regs[REGS_ECX];
 
   if (strncmp((char*)buff_str, VENDOR_INTEL_STR, VENDOR_STR_LEN) == 0)
-  {
-    log::verbose("CPU") << "Intel";
     _vendor = VENDOR_INTEL;
-  }
   else if (strncmp((char*)buff_str, VENDOR_AMD_STR, VENDOR_STR_LEN) == 0)
-  {
-    log::verbose("CPU") << "AMD";
     _vendor = VENDOR_AMD;
-  }
   else
   {
     log::warn("CPU") << "Unknown vendor";
