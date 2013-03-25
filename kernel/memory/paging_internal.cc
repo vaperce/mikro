@@ -32,8 +32,8 @@ PMemArea *PMemArea::halfSplit()
   _order--;
   _paddr_end = (void *) ((size_t) _paddr_begin + (newNrPages << 12) - 1);
 
-  return new PMemArea((void *) ((size_t) _paddr_begin + (newNrPages << 12)),
-      newNrPages, _order);
+  return new(CRITICAL) PMemArea((void *) ((size_t) _paddr_begin +
+        (newNrPages << 12)), newNrPages, _order);
 }
 
 bool KernelReserve::init(void *begin_vaddr, size_t nrPages)
@@ -225,21 +225,12 @@ PMemArea *StdAllocator::allocate(int order)
           PMemArea *splited;
 
           it = _buckets[curOrder].pmas.begin();
-          res = (*it).second;
-          splited = res->halfSplit();
+          splited = (*it).second;
+          res = splited->halfSplit();
 
-          _buckets[curOrder].pmas.erase(it);
+          if (!splited)
+            return 0;
 
-          Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
-            _buckets[curOrder - 1].pmas.insert(
-                make_pair((unsigned long) splited->begin(), splited));
-
-          if (ins_res.first == _buckets[curOrder - 1].pmas.end())
-          {
-            delete res;
-            delete splited;
-            res = 0;
-          }
           break;
         }
         else
@@ -250,6 +241,9 @@ PMemArea *StdAllocator::allocate(int order)
           it = _buckets[curOrder].pmas.begin();
           splited1 = (*it).second;
           splited2 = splited1->halfSplit();
+
+          if (!splited2)
+            return 0;
 
           _buckets[curOrder].pmas.erase(it);
 
@@ -807,6 +801,9 @@ bool PagingInternal::fitInAD(Set<VMemArea> &vmas, unsigned long addr,
   unsigned long beginAddr;
   unsigned long endAddr;
 
+  if (vmas.empty())
+    return true;
+
   if (kernel)
   {
     beginAddr = _kernelADBegin;
@@ -867,6 +864,9 @@ void *PagingInternal::findInAD(Set<VMemArea> &vmas, size_t nrPages,
     beginAddr = _userADBegin;
     endAddr = _userADEnd;
   }
+
+  if (vmas.empty())
+    return (void *) beginAddr;
 
   Set<VMemArea>::Iterator itNext = vmas.begin();
   ++itNext;
