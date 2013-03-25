@@ -42,7 +42,7 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   irq::manager->init();
   if (!mem::Paging::init(info))
     err::panic("Paging initialization failed.");
-  task::manager->init();
+  //task::manager->init();
 
   test::manager->run();
 
