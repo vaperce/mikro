@@ -31,7 +31,6 @@ namespace mem
     CRITICAL        = 0x20,
     ZONE_DMA        = 0x40,
     ZONE_NORMAL     = 0x80,
-    ZONE_RESERVED   = 0x100,
   };
 
   /**
@@ -256,14 +255,6 @@ namespace mem
 
         return ad;
       }
-
-      /**
-       * \fn checkReserve
-       * \brief checkKernelReserve
-       *
-       * !!! Must be done prior to any mmap !!!
-       */
-      static bool checkReserve();
 
     private:
       static PagingInternal *_pi;

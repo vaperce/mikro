@@ -5,7 +5,7 @@ extern "C" void schedule(void);
 extern "C" void pit_handle(struct irq::RegsDump *regs)
 {
   (void)regs;
-  schedule();
+  //schedule();
 }
 
 namespace irq

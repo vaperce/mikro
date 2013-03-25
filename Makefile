@@ -46,6 +46,8 @@ boot-bootloader: $(BUILD_PATH)$(FLOPPY) $(EMUL)-bootloader
 
 boot-debug: all vdisk $(EMUL)-debug
 
+boot-debug2: all vdisk $(EMUL)-debug2
+
 ## Emulators managment
 
 
@@ -65,6 +67,9 @@ qemu-bootloader:
 qemu-debug:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
 	$(GDB) $(KERNEL_IMG)
+
+qemu-debug2:
+	$(QEMU) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
 
 bochs:
 	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'

@@ -65,7 +65,9 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
    *  - 4080B in 32 bit kernel
    *  - 4072B in 64 bit kernel
    */
-  Assert::True(size > 0x1000 - 2 * sizeof(AllocStatus));
+  //Assert::True(size > 0x1000 - 2 * sizeof(AllocStatus));
+  if (size > 0x1000 - 2 * sizeof(AllocStatus))
+    return 0;
 
   AllocStatus *as = _list;
   unsigned int chunkSize;
@@ -79,7 +81,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
     {
       chunkSize = as->size & ~FREEBIT;
 
-      if (!firstAs || (unsigned int) firstAs >> 12 != (unsigned int) as >> 12)
+      if ((unsigned int) firstAs >> 12 != (unsigned int) as >> 12)
       {
         firstAs = as;
         totSize = chunkSize;
@@ -88,7 +90,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
         totSize += chunkSize + sizeof(AllocStatus);
 
       if (totSize == size ||
-          (totSize > size && chunkSize - size >= sizeof(AllocStatus)))
+          (totSize > size && totSize - size >= sizeof(AllocStatus)))
         return setNew(firstAs, totSize, size);
     }
     else
@@ -101,10 +103,11 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
   }
 
   AllocStatus *new_as = (AllocStatus *) _pageHandler->getPage(flags);
-  if (!as)
+  if (!new_as)
     return 0;
 
   as->next = new_as;
+  new_as->next = 0;
   return setNew(new_as, 0x1000, size);
 }
 
@@ -122,24 +125,18 @@ void KernelAllocator::deallocate(void *p)
 void *KernelAllocator::setNew(AllocStatus *as, unsigned int av_size,
     unsigned int size)
 {
-  if (av_size == size)
-  {
-    as->size = av_size;
-    return (void *) (++as);
-  }
-  else if (av_size > size)
+  if (av_size != size)
   {
     AllocStatus *new_as = (AllocStatus *) ((char *) as +
         sizeof(AllocStatus) + size);
     new_as->next = as->next;
     new_as->size = FREEBIT | (av_size - size - sizeof(AllocStatus));
 
-    as->size = size;
     as->next = new_as;
-    return (void *) (++as);
   }
 
-  return 0;
+  as->size = size;
+  return (void *) (++as);
 }
 
 void *operator new(size_t size, u16 flags)

@@ -1,0 +1,36 @@
+/*
+ * File: init.cc 
+ * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ *
+ * Description: Init functions for x86
+ *
+ */
+
+#include <serial_manager.hh>
+#include <display_manager.hh>
+#include <memory_manager.hh>
+#include <irq_manager.hh>
+#include <cpu_info.hh>
+#include <task_manager.hh>
+#include <paging.hh>
+#include <panic.hh>
+
+#include <init.hh>
+
+int init(multiboot_info_t* info)
+{
+#ifdef CONSOLE_SERIAL
+  serial::manager->init(serial::COM_1);
+  dsp::dwriter = serial::manager;
+#endif
+
+  cpu::info->init();
+  mem::manager->init();
+  irq::manager->init();
+
+  if (!mem::Paging::init(info))
+    err::panic("Paging initialization failed.");
+  //task::manager->init();
+
+  return 1;
+}

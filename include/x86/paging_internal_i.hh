@@ -58,7 +58,7 @@ namespace mem
     public:
       PagingInternalI386()
         : PagingInternal(KERNEL_AS_BEGIN, KERNEL_AS_END, USER_AS_BEGIN,
-            USER_AS_END)
+            USER_AS_END, (KERNEL_ZONE_DMA_PAGES << 12))
       { }
 
       virtual bool init(multiboot_info_t *info);
