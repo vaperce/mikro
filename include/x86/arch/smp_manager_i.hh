@@ -15,10 +15,16 @@
 
 namespace smp
 {
-  class SMPManagerImplX86
+  template<typename T>
+  class SMPManagerImpl
+  {
+  };
+
+  template<>
+  class SMPManagerImpl<x86>
   {
     public:
-      SMPManagerImplX86();
+      SMPManagerImpl();
       void init();
 
       MPManager mp_manager;

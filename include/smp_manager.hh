@@ -9,8 +9,7 @@
 #ifndef SMP_MANAGER_HH_
 # define SMP_MANAGER_HH_
 
-#include <kernel.hh>
-#include <arch/smp_manager_i.hh>
+# include <arch/smp_manager_i.hh>
 
 namespace smp
 {
@@ -19,7 +18,7 @@ namespace smp
     public:
       void init();
 
-      ARCHDEP(SMPManagerImpl) arch;
+      SMPManagerImpl<ARCH_GENERIC> arch;
   };
 
   extern SMPManager manager;

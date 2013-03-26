@@ -39,13 +39,13 @@ extern "C" void startAPKernel()
 namespace smp
 {
 
-SMPManagerImplX86::SMPManagerImplX86()
+SMPManagerImpl<x86>::SMPManagerImpl()
   : mp_manager(),
     lapic_manager(0)
 {
 }
 
-void SMPManagerImplX86::init()
+void SMPManagerImpl<x86>::init()
 {
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
@@ -60,7 +60,7 @@ void SMPManagerImplX86::init()
     _wakeAllAPs();
 }
 
-void SMPManagerImplX86::_wakeAllAPs()
+void SMPManagerImpl<x86>::_wakeAllAPs()
 {
   u32 cpu_count = acpi::manager.madt->getCPUCount();
   wakeCPUCount = 1;
@@ -82,7 +82,7 @@ void SMPManagerImplX86::_wakeAllAPs()
   }
 }
 
-void SMPManagerImplX86::_wakeAP(u32 local_apic_id)
+void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
 {
   u32 currentCpuCount = wakeCPUCount;
   u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineCR3 - trampoline_start));

@@ -9,16 +9,10 @@
 #ifndef ARCH_TEMPLATE_HH_
 # define ARCH_TEMPLATE_HH_
 
-struct x86
-{
-};
+struct x86;
 
-struct i386
-{
-};
+struct i386;
 
-struct x86_64
-{
-};
+struct x86_64;
 
 #endif /* !ARCH_TEMPLATE_HH_ */
