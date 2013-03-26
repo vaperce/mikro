@@ -11,6 +11,7 @@
 
 #define MINRESERVED 42
 
+#include <config.hh>
 #include <list.hh>
 #include <multiboot.h>
 #include <map.hh>

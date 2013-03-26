@@ -4,6 +4,7 @@
  * \brief Paging internal tools
  */
 
+#include <config.hh>
 #include <paging.hh>
 
 namespace mem
