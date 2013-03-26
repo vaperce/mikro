@@ -1,15 +1,1 @@
-SRC += display/x86/display_writer_i.cc \
-			 memory/x86/gdt_manager.cc \
-			 memory/x86/memory_manager_i.cc \
-			 memory/x86/paging_internal_i.cc \
-			 smp/x86/smp_manager_i.cc \
-			 smp/x86/mp.cc \
-			 cpu/x86/cpu_info_i.cc \
-			 smp/x86/lapic_manager.cc \
-			 x86/bios.cc \
-			 x86/acpi/acpi.cc \
-			 x86/acpi/acpi_rsdp.cc \
-			 x86/acpi/acpi_common.cc \
-			 x86/acpi/acpi_madt.cc \
-			 x86/acpi/acpi_rsdt.cc \
-			 init/x86/init.cc
+SRC += $(call rwildcard, x86, *.cc) 

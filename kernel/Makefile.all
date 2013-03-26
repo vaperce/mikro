@@ -1,17 +1,1 @@
-SRC = main.cc \
-			multiboot.cc \
-			test/test.cc \
-			test/test_irq.cc \
-			multiboot_info.cc \
-			display/display_manager.cc \
-			display/display_writer.cc \
-			cpp_support/__cxa_pure_virtual.cc \
-			cpp_support/icxxabi.cc \
-			panic.cc \
-			memory/allocator_internal.cc \
-			memory/paging_internal.cc \
-			memory/paging.cc \
-			display/logger.cc \
-			task/task_manager.cc \
-			utils/cstring.cc \
-			smp/smp_manager.cc
+SRC += $(filter-out x86/% i386/% x86_64/% arm/% ,$(call rwildcard, , *.cc))

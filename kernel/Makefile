@@ -2,6 +2,9 @@
 
 include ../Makefile.rules
 
+# Define useful function
+rwildcard=$(foreach d,$(wildcard $1*),$(call rwildcard,$d/,$2) $(filter $(subst *,%,$2),$d))
+
 # Retrieve sources files for the arch
 include Makefile.all
 -include Makefile.$(ARCH_GENERIC)
