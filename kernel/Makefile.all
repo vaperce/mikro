@@ -13,4 +13,5 @@ SRC = main.cc \
 			memory/paging.cc \
 			display/logger.cc \
 			task/task_manager.cc \
-			utils/cstring.cc
+			utils/cstring.cc \
+			smp/smp_manager.cc

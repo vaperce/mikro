@@ -9,18 +9,23 @@
 #ifndef SMP_MANAGER_I_HH_
 # define SMP_MANAGER_I_HH_
 
-# include <smp_manager.hh>
-
 # include <x86/mp.hh>
 # include <x86/lapic_manager.hh>
+# include <arch_template.hh>
 
 namespace smp
 {
-  class SMPManagerX86 : public SMPManager
+  template <typename T>
+  class SMPManagerImpl
+  {
+  };
+
+  template<>
+  class SMPManagerImpl<x86>
   {
     public:
-      SMPManagerX86();
-      virtual void init();
+      SMPManagerImpl();
+      void init();
 
       MPManager mp_manager;
       LAPICManager lapic_manager;

@@ -34,7 +34,7 @@ int init(multiboot_info_t* info)
     err::panic("Paging initialization failed.");
 
   acpi::manager.init();
-  smp::manager->init();
+  smp::manager.init();
 
   // ACPI no more needed at this time
   acpi::manager.release();

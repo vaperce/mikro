@@ -9,15 +9,19 @@
 #ifndef SMP_MANAGER_HH_
 # define SMP_MANAGER_HH_
 
+# include <x86/smp_manager_i.hh>
+
 namespace smp
 {
   class SMPManager
   {
     public:
-      virtual void init() = 0;
+      void init();
+
+      SMPManagerImpl<ARCH_GENERIC> arch;
   };
 
-  extern SMPManager* manager;
+  extern SMPManager manager;
 }
 
 #endif /* !SMP_MANAGER_HH_ */

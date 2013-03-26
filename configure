@@ -206,7 +206,7 @@ case $TARGET_ARCH in
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
     ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
-    CXX_MACROS="-DMIKRO_ZONE_DMA"
+    CXX_MACROS="-DMIKRO_ZONE_DMA -DARCH_GENERIC=x86 -DARCH=i386"
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
@@ -214,7 +214,7 @@ case $TARGET_ARCH in
     ARCH_GENERIC="x86"
     CXXFLAGS="$CXXFLAGS -m64 -mcmodel=large -mno-red-zone -mno-mmx -mno-sse"
     CXXFLAGS="$CXXFLAGS -mno-sse2 -mno-sse3 -mno-3dnow"
-    CXX_MACROS="-DMIKRO_ZONE_DMA"
+    CXX_MACROS="-DMIKRO_ZONE_DMA -DARCH_GENERIC=x86 -DARCH=x86_64"
     ;;
   "armv7")
     ARCH_MACRO="MIKRO32"
