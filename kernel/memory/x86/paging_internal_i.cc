@@ -4,6 +4,7 @@
  * \brief Paging entry point for x86
  */
 
+#include <config.hh>
 #include <allocator_internal.hh>
 #include <cstring.hh>
 #include <logger.hh>

@@ -9,6 +9,7 @@
 #ifndef SMP_MANAGER_HH_
 # define SMP_MANAGER_HH_
 
+# include <config.hh>
 # include <arch/smp_manager_i.hh>
 
 namespace smp
