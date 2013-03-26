@@ -1,37 +1,36 @@
 Writing arch dependant code in Kernel
 =====================================
 
-At the moment, you must comply with this interface to write arch specific code:
-
-- Write a Generic, arch independant class
-- Write an arch specific class that inherits from the previous one.
-- If the Generic class is named Foo, then the specific class for the x86
-  should be named FooX86
-- The name of the file with the generic class should be foo.hh and the name
-  of each specific object should be foo_i.hh (i stands for implementation)
-- If the object required to be created before the allocator is functionnal,
-  you should use an extern statement with a pointer to the generic class.
-- All class for a functionnality should be in the same namespace
-
-ex:
+You must comply with this document to write interfaces betweeen
+generic code and arch specific code.
 
 ------------ include/foo.hh -----------------
-class Foo
+
+# include <config.hh>
+# include <arch/foo_i.hh>
+
+struct Foo
+{
+  void arch_independant_func();
+
+  // NB: the macro could be ARCH or ARCH_GENERIC as needed
+  FooImpl<ARCH_GENERIC> arch;
+};
+
+------------ include/x86/arch/foo_i.hh ----------
+
+# include <template_arch.hh>
+
+template<Typename T>
+class FooImpl
 {
 };
 
-extern Foo* myfoo;
-
------------- include/x86/foo_i.hh ----------
-#include <foo.h>
-class FooX86 : public Foo
+template<>
+class FooImpl<x86>
 {
+  void arch_dependant_func();
 };
-
------ kernel/someFolder/x86/foo_i.c -------
-#include <x86/foo_i.hh>
-FooX86 foo_x86;
-Foo* myfoo = &foo_x86;
 
 
 Arch generic:
@@ -48,20 +47,8 @@ The code in x86 folder must work for i386 and x86_64.
 Basic rules:
 ------------
 
-- You can only include arch specific files if you work in a folder named after
-  this specific arch. Otherwise your probably doing it wrong.
-
-ex:
-
--------- x86/foo.cc --------
-#include <x86/bar.hh>
-
-- Arch generic code (x86 for exemple) should not include any arch specific code
-  (i386 or x86_64 for exemple).
-
-
-- Note that some files will have the same name, for exemple : x86/foo_i.hh
-  and arm/foo_i.hh but these files should never be used in the same build.
+- Note that some files will have the same name, for exemple : x86/arch/foo_i.hh
+  and arm/arch/foo_i.hh but these files should never be used in the same build.
 
 - Generic code should never rely on a arch specific class.
 
