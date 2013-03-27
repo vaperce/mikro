@@ -32,7 +32,7 @@ extern "C" void doubleFault(struct irq::RegsDump*)
 
 extern "C" void pageFault(struct irq::RegsDump*)
 {
-  log::err("IRQ") << "Page Fault at: " << AsmI386::get_cr2();
+  log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << AsmI386::get_cr2() << dsp::dec;
 
   /* FIXME: page fault reparation */
   err::panic("PageFault not implemented");
