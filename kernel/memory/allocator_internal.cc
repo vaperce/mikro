@@ -91,7 +91,10 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
 
       if (totSize == size ||
           (totSize > size && totSize - size >= sizeof(AllocStatus)))
+      {
+        firstAs->next = as->next;
         return setNew(firstAs, totSize, size);
+      }
     }
     else
       firstAs = 0;
@@ -108,7 +111,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
 
   as->next = new_as;
   new_as->next = 0;
-  return setNew(new_as, 0x1000, size);
+  return setNew(new_as, 0x1000 - sizeof(AllocStatus), size);
 }
 
 void KernelAllocator::deallocate(void *p)
