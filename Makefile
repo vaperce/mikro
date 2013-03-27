@@ -70,7 +70,7 @@ qemu-debug:
 	$(GDB) $(KERNEL_IMG)
 
 qemu-debug2:
-	$(QEMU) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
+	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
 
 bochs:
 	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'
