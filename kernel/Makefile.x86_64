@@ -1,2 +1,0 @@
-SRC += $(call rwildcard, x86_64, *.cc) 
-ASM += $(call rwildcard, x86_64, *.s) 

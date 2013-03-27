@@ -1,4 +1,1 @@
-SRC += $(call rwildcard, i386, *.cc) 
-ASM += $(call rwildcard, i386, *.s) 
-
 POST_PROCESS = $(OBJCOPY) --adjust-vma -0xC0000000

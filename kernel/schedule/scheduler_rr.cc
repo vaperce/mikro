@@ -1,5 +1,6 @@
 #include <scheduler_rr.hh>
 
+#if 0
 namespace scheduler
 {
   RoundRobinScheduler scheduler_rr;
@@ -42,3 +43,4 @@ namespace scheduler
     // Code not recheable!
   }
 }
+#endif

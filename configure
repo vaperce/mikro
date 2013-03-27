@@ -1,5 +1,6 @@
 #!/bin/sh
 
+ARCH_LIST="x86 i386 x86_64 arm armv7"
 TARGET_ARCH=i386
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
@@ -229,6 +230,7 @@ cat <<EOF > Makefile.rules
 # Arch
 ARCH = $TARGET_ARCH
 ARCH_GENERIC = $ARCH_GENERIC
+ARCH_LIST = $ARCH_LIST
 HOST = $HOST_SYSTEM
 
 # Compilers
