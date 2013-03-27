@@ -45,7 +45,7 @@ namespace task
     memx->_gdtm.setGate(userdata_id,
                         0x0,
                         0xFFFFFFFF,
-                        GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                        GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
                         GDT_GRANULARITY_PAGE);
 
   }
@@ -127,7 +127,7 @@ namespace task
 
     /* 4 */
     
-    task->regs.esp = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
+    task->regs.esp_prev = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
     task->regs.eip = entry;
 
     /* 5 */
