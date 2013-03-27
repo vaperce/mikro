@@ -26,7 +26,7 @@ int init(multiboot_info_t* info)
   dsp::dwriter = serial::manager;
 #endif
 
-  cpu::info->init();
+  cpu::info.init();
   mem::manager->init();
   irq::manager->init();
 

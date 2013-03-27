@@ -9,17 +9,13 @@
 #include <logger.hh>
 #include <cstring.hh>
 
-#include <x86/cpu_info_i.hh>
+#include <arch/cpu_info_i.hh>
 
 namespace cpu
 {
 
-CpuInfoX86 infoX86;
-CpuInfo* info = &infoX86;
-
-CpuInfoX86::CpuInfoX86()
-  : CpuInfo(),
-    _vendor (VENDOR_UNKNOWN),
+CpuInfoImpl<x86>::CpuInfoImpl()
+  : _vendor (VENDOR_UNKNOWN),
     _logicals (0),
     _logicalsBits (0),
     _cores (0),
@@ -28,7 +24,7 @@ CpuInfoX86::CpuInfoX86()
 {
 }
 
-void CpuInfoX86::init()
+void CpuInfoImpl<x86>::init()
 {
   u32 regs[4];
 
@@ -51,7 +47,7 @@ void CpuInfoX86::init()
     _hthread = true;
 }
 
-void CpuInfoX86::printInfos()
+void CpuInfoImpl<x86>::printInfos()
 {
   log::info("CPU") << "Logical : " << _logicals
                    << ", Cores : " << _cores
@@ -61,7 +57,7 @@ void CpuInfoX86::printInfos()
                     << ", Logical bits : " << _logicalsBits;
 }
 
-void CpuInfoX86::_detectVendor()
+void CpuInfoImpl<x86>::_detectVendor()
 {
   u32 regs[4];
   u32 buff_str[4];
@@ -84,12 +80,12 @@ void CpuInfoX86::_detectVendor()
   }
 }
 
-void CpuInfoX86::_detectLogicals(u32 regs[4])
+void CpuInfoImpl<x86>::_detectLogicals(u32 regs[4])
 {
   _logicals = _extractField(regs[REGS_EBX], 16, 23);
 }
 
-void CpuInfoX86::_detectCores()
+void CpuInfoImpl<x86>::_detectCores()
 {
   if (_vendor == VENDOR_INTEL)
   {
@@ -103,7 +99,7 @@ void CpuInfoX86::_detectCores()
     _cores = _logicals;
 }
 
-void CpuInfoX86::_detectAPICID()
+void CpuInfoImpl<x86>::_detectAPICID()
 {
   if (_vendor == VENDOR_INTEL)
   {
@@ -117,7 +113,7 @@ void CpuInfoX86::_detectAPICID()
   // FIXME: handler AMD Processors
 }
 
-u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
+u32 CpuInfoImpl<x86>::_extractField(u32 n, u32 begin, u32 end)
 {
   u32 hmask = 0xffffffff;
   u32 lmask = 0xffffffff;
@@ -129,7 +125,7 @@ u32 CpuInfoX86::_extractField(u32 n, u32 begin, u32 end)
   return ((n & hmask & lmask) >> begin);
 }
 
-void CpuInfoX86::_cpuID(u32 eax, u32 ecx, u32 regs[4])
+void CpuInfoImpl<x86>::_cpuID(u32 eax, u32 ecx, u32 regs[4])
 {
   __asm__ __volatile__ ("cpuid" 
                         : "=a" (regs[REGS_EAX]), "=b" (regs[REGS_EBX]),
@@ -137,7 +133,7 @@ void CpuInfoX86::_cpuID(u32 eax, u32 ecx, u32 regs[4])
                         : "a" (eax), "c" (ecx));
 }
 
-void CpuInfoX86::_cpuID(u32 eax, u32 regs[4])
+void CpuInfoImpl<x86>::_cpuID(u32 eax, u32 regs[4])
 {
   _cpuID(eax, 0, regs);
 }

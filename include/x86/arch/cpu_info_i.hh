@@ -9,8 +9,6 @@
 #ifndef CPU_INFO_I_HH_
 # define CPU_INFO_I_HH_
 
-# include <cpu_info.hh>
-
 # define VENDOR_INTEL 0
 # define VENDOR_AMD 1
 # define VENDOR_UNKNOWN 2
@@ -30,31 +28,39 @@
 # define REGS_ECX 2
 # define REGS_EDX 3
 
+# include <arch_template.hh>
+
 namespace cpu
 {
-  class CpuInfoX86 : public CpuInfo
+  template<typename T>
+  class CpuInfoImpl
+  {
+  };
+
+  template<>
+  class CpuInfoImpl<x86>
   {
     public:
-      CpuInfoX86();
+      CpuInfoImpl();
 
-      virtual void init();
+      void init();
 
-      virtual inline u32 getLogicals()
+      inline u32 getLogicals()
       {
         return _logicals;
       }
 
-      virtual inline u32 getCores()
+      inline u32 getCores()
       {
         return _cores;
       }
 
-      virtual inline bool isHyperThreaded()
+      inline bool isHyperThreaded()
       {
         return _hthread;
       }
 
-      virtual void printInfos();
+      void printInfos();
 
     private:
       void _cpuID(u32 eax, u32 regs[4]);
