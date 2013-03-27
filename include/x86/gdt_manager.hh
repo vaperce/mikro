@@ -42,6 +42,9 @@
 # define GDT_PRESENT 0x80
 # define GDT_NOT_SYSTEM 0x10
 
+# define GDT_GRANULARITY_BYTE 0
+# define GDT_GRANULARITY_PAGE 1
+
 # define GDT_CODE_ACCESS (GDT_TYPE_CODE | \
                           GDT_DPL_0 | \
                           GDT_NOT_SYSTEM)

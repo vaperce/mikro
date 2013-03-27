@@ -11,11 +11,15 @@ namespace task
 
   /*
    * 1 - Set tss
+   * 2 - Set user code
+   * 3 - Set user data
    */
 
   void TaskManagerI386::init()
   {
     uint16_t tss_id = 3;
+    uint16_t usercode_id = 4;
+    uint16_t userdata_id = 5;
     mem::MemoryManagerX86 *memx;
 
     log::info("Task") << "init";
@@ -27,8 +31,23 @@ namespace task
                         (u32)&_tss,
                         sizeof (tss),
                         GDT_DPL_3 | 0x9,
-                        0);
+                        GDT_GRANULARITY_BYTE);
     AsmX86::ltrw(tss_id << 3);
+
+    /* 2 */
+    memx->_gdtm.setGate(usercode_id,
+                        0x0,
+                        0xFFFFFFFF,
+                        GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                        GDT_GRANULARITY_PAGE);
+
+    /* 3 */
+    memx->_gdtm.setGate(userdata_id,
+                        0x0,
+                        0xFFFFFFFF,
+                        GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                        GDT_GRANULARITY_PAGE);
+
   }
 
   /* 1 - Save curent task
@@ -67,26 +86,36 @@ namespace task
 
   }
 
-  Task* TaskManagerI386::build(uint32_t entry, u8 dlp)
+  Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
   {
     TaskI386 *task = new TaskI386();
 
     task->regs.eip = entry;
 
+    if (dpl)
+    {
+      task->regs.cs = SEG_SELECTOR(1, 0, 0);
+      task->regs.ds = SEG_SELECTOR(2, 0, 0);
+    }
+    else
+    {
+      task->regs.cs = SEG_SELECTOR(1, 0, 3);
+      task->regs.ds = SEG_SELECTOR(2, 0, 3);
+    }
+
+    task->regs.ss = task->regs.ds;
+    task->regs.es = task->regs.ds;
+    task->regs.gs = task->regs.ds;
+    task->regs.fs = task->regs.ds;
+
+
     /* FIXME: when alloc is donne
      * do:
      */
 
-    (void)dlp;
     __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
     task->esp0 = task->regs.esp;
     
-    task->regs.cs = 0x8;
-    task->regs.ds = 0x10;
-    task->regs.ss = 0x10;
-    task->regs.es = 0x10;
-    task->regs.gs = 0x10;
-    task->regs.fs = 0x10;
 
     task->cr3 = AsmI386::get_cr3();
     /* done */
