@@ -9,15 +9,9 @@ rwildcard=$(foreach d,$(wildcard $1*),$(call rwildcard,$d/,$2) $(filter $(subst 
 SOURCES_CPP = $(call rwildcard, , *.cc)
 SOURCES_ASM = $(call rwildcard, , *.s)
 
-# Retrieve sources files for the current arch
-SRC += $(filter $(ARCH)/%, $(SOURCES_CPP))
-ASM += $(filter $(ARCH)/%, $(SOURCES_ASM))
-SRC += $(filter $(ARCH_GENERIC)/%, $(SOURCES_CPP))
-ASM += $(filter $(ARCH_GENERIC)/%, $(SOURCES_ASM))
-
-# Retrieve common sources files
-# Not very elegant..
-SRC += $(filter-out $(ARCH_LIST), $(SOURCES_CPP))
+ARCH_TO_EXCLUDE = $(addsuffix /%, $(patsubst $(ARCH_GENERIC), , $(patsubst $(ARCH), , $(ARCH_LIST))))
+SRC += $(filter-out $(ARCH_TO_EXCLUDE), $(SOURCES_CPP))
+ASM += $(filter-out $(ARCH_TO_EXCLUDE), $(SOURCES_ASM))
 
 # Add specific rules
 -include Makefile.$(ARCH)
