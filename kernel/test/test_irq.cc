@@ -31,8 +31,8 @@ namespace test
   {
     printer->name("Easy irq");
     __lock_test = 0;
-    irq::manager->setHandler(0, &test_irq_handler);
-    
+    irq::manager.setHandler(0, &test_irq_handler);
+
     asm volatile ("int $0");
 
     if (__lock_test)
@@ -40,14 +40,14 @@ namespace test
     else
       printer->msg("False");
 
-    irq::manager->setHandler(0, 0);
+    irq::manager.setHandler(0, 0);
   }
 
   void TestIRQ::easyPic()
   {
     printer->name("Easy pic");
     __lock_test = 0;
-    irq::manager->setHandler(0X40, &test_irq_handler);
+    irq::manager.setHandler(0X40, &test_irq_handler);
 
     asm volatile ("hlt");
 
@@ -57,6 +57,6 @@ namespace test
       printer->msg("False");
 
     // FIXME: restor old Handler
-    irq::manager->setHandler(0X40, 0);
+    irq::manager.setHandler(0X40, 0);
   }
 }

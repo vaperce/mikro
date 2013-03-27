@@ -1,5 +1,6 @@
 #include <i386/pit_manager.hh>
-# include <i386/irq_manager_i.hh>
+#include <arch/irq_manager_i.hh>
+#include <irq_manager.hh>
 
 extern "C" void schedule(void);
 extern "C" void pit_handle(struct irq::RegsDump *regs)
@@ -20,6 +21,6 @@ namespace irq
     OUTB(PIT_CNT1_PORT, count & 0x00FF);
     OUTB(PIT_CNT1_PORT, count >> 8);
 
-    irq::manager->setHandler(PIT_IRQ, &pit_handle);
+    irq::manager.setHandler(PIT_IRQ, &pit_handle);
   }
 }

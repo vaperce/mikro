@@ -22,6 +22,7 @@ OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.o) $(ASM:.s=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.cc=.d))
 
 CXXFLAGS += -I$(INCLUDE_PATH) -I$(INCLUDE_PATH)/$(ARCH_GENERIC)/
+CXXFLAGS += -I$(INCLUDE_PATH)/$(ARCH)/
 LINK_SCRIPT = link/kernel-$(ARCH).lds
 LDFLAGS += -T $(LINK_SCRIPT)
 

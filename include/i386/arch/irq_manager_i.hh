@@ -1,6 +1,6 @@
 /*
- * File: irq_manager_i.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: irq_manager_i.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Irq manager for i386
  *
@@ -9,9 +9,10 @@
 #ifndef IRQ_MANAGER_I_HH_
 # define IRQ_MANAGER_I_HH_
 
-# include <irq_manager.hh>
+# include <arch_template.hh>
 # include <i386/pic_manager.hh>
 # include <i386/pit_manager.hh>
+# include <irq_common.hh>
 
 # define LIDT(Value)                       \
   __asm__ __volatile__ ("lidt %0" : : "m"(Value) )
@@ -22,8 +23,8 @@
 # define IRQ_VECTOR_SIZE 256
 
 namespace irq
-{      
-  
+{
+
   struct RegsDumpI386 : public RegsDump
   {
     u32 ds;
@@ -58,16 +59,21 @@ namespace irq
     u8 unused : 3;
   } __attribute((packed));
 
-  class IRQManagerI386 : public IRQManager
+  template<typename T>
+  class IRQManagerImpl
+  {
+  };
+
+  template<>
+  class IRQManagerImpl<i386>
   {
     public:
-      virtual void init();
-      virtual bool setHandler(u32 num, irq_handler h);
+      void init();
+      bool setHandler(u32 num, irq_handler h);
 
       /* Set get */
-      virtual RegsDump* getCurrentRegsDump();
+      RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
-
 
       PicManager pic_manager;
       PitManager pit_manager;

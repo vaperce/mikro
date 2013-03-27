@@ -61,12 +61,12 @@ namespace task
   {
     TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
     TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
-    irq::IRQManagerI386 *irq_m;
-    irq::RegsDumpI386   *cur_regs;
+    irq::IRQManager *irq_m;
+    irq::RegsDumpI386 *cur_regs;
 
-    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
-      
-    /* 1 */  
+    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager.getCurrentRegsDump());
+
+    /* 1 */
     if (task_from_i != 0)
       memcpy(&task_from_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
 
@@ -77,8 +77,8 @@ namespace task
     memcpy(cur_regs, &task_to_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 4 */
-    irq_m = static_cast<irq::IRQManagerI386*>(irq::manager);
-    irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
+    irq_m = &irq::manager;
+    irq_m->arch.pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
 
 
     /* 5 */
@@ -115,7 +115,7 @@ namespace task
 
     __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
     task->esp0 = task->regs.esp;
-    
+
 
     task->cr3 = AsmI386::get_cr3();
     /* done */

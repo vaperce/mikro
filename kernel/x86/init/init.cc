@@ -1,6 +1,6 @@
 /*
- * File: init.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: init.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Init functions for x86
  *
@@ -28,7 +28,7 @@ int init(multiboot_info_t* info)
 
   cpu::info.init();
   mem::manager->init();
-  irq::manager->init();
+  irq::manager.init();
 
   if (!mem::Paging::init(info))
     err::panic("Paging initialization failed.");
