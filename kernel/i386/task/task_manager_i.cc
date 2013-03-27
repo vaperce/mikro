@@ -124,10 +124,12 @@ namespace task
     /* 3 */
 
     task->esp0 = reinterpret_cast<u32>(mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE));
+    task->esp0 += 4096 * 2 - 100; 
 
     /* 4 */
     
     task->regs.esp_prev = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
+    task->regs.esp_prev += 4096 * 2 - 100;
     task->regs.eip = entry;
 
     /* 5 */
