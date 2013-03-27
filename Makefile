@@ -66,6 +66,7 @@ qemu-bootloader:
 
 qemu-debug:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
+	sleep 1
 	$(GDB) $(KERNEL_IMG)
 
 qemu-debug2:
