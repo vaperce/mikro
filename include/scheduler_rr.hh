@@ -19,7 +19,7 @@ namespace scheduler
       virtual void schedule();
 
     private:
-      List<task::Task*> *_tasks;
+      List<task::Task*> _tasks;
       task::Task        *_cur_task;
   };
 }
