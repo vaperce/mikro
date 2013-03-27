@@ -35,6 +35,7 @@ extern "C" void pageFault(struct irq::RegsDump*)
   log::err("IRQ") << "Page Fault at: " << AsmI386::get_cr2();
 
   /* FIXME: page fault reparation */
+  err::panic("PageFault not implemented");
 }
 
 namespace irq
