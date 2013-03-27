@@ -48,6 +48,16 @@ namespace irq
     u32 ss;
   } __attribute((packed));
 
+  struct ErrorCodePageFault
+  {
+    u8 present : 1;
+    u8 wr : 1;
+    u8 us : 1;
+    u8 rsvd: 1;
+    u8 id : 1;
+    u8 unused : 3;
+  } __attribute((packed));
+
   class IRQManagerI386 : public IRQManager
   {
     public:

@@ -30,9 +30,18 @@ extern "C" void doubleFault(struct irq::RegsDump*)
   err::panic("Double Fault");
 }
 
-extern "C" void pageFault(struct irq::RegsDump*)
+extern "C" void pageFault(struct irq::RegsDump* regs)
 {
+  irq::ErrorCodePageFault *error;
+  irq::RegsDumpI386 *regsi;
+
+  regsi = static_cast<irq::RegsDumpI386*>(regs);
+  error = reinterpret_cast<irq::ErrorCodePageFault*>(&regsi->err_code);
+
   log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << AsmI386::get_cr2() << dsp::dec;
+  log::err("IRQ") << "\tPresent: " << (error->present? "Yes" : "No");  
+  log::err("IRQ") << "\tAccess causing by " << (error->wr ? "writing" : "reading");  
+  log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");  
 
   /* FIXME: page fault reparation */
   err::panic("PageFault not implemented");
