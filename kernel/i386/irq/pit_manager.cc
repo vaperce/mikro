@@ -2,11 +2,11 @@
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
 
-extern "C" void schedule(void);
+extern "C" void schedule();
 extern "C" void pit_handle(struct irq::RegsDump *regs)
 {
   (void)regs;
-  //schedule();
+  schedule();
 }
 
 namespace irq

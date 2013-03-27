@@ -86,21 +86,30 @@ namespace task
 
   }
 
+  /* 
+   * 1 - Set selector
+   * 2 - Get new as
+   * 3 - Set interrupt stack
+   * 4 - Set stack and entry point
+   * 5 - Get cr3
+   */
+
   Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
   {
     TaskI386 *task = new TaskI386();
 
-    task->regs.eip = entry;
 
-    if (dpl)
+    /* 1 */
+
+    if (!dpl)
     {
       task->regs.cs = SEG_SELECTOR(1, 0, 0);
       task->regs.ds = SEG_SELECTOR(2, 0, 0);
     }
     else
     {
-      task->regs.cs = SEG_SELECTOR(1, 0, 3);
-      task->regs.ds = SEG_SELECTOR(2, 0, 3);
+      task->regs.cs = SEG_SELECTOR(4, 0, 3);
+      task->regs.ds = SEG_SELECTOR(5, 0, 3);
     }
 
     task->regs.ss = task->regs.ds;
@@ -108,17 +117,21 @@ namespace task
     task->regs.gs = task->regs.ds;
     task->regs.fs = task->regs.ds;
 
+    /* 2 */
+    
+    task->as = mem::Paging::newAD();
 
-    /* FIXME: when alloc is donne
-     * do:
-     */
+    /* 3 */
 
-    __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
-    task->esp0 = task->regs.esp;
+    task->esp0 = reinterpret_cast<u32>(mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE));
 
+    /* 4 */
+    
+    task->regs.esp = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
+    task->regs.eip = entry;
 
-    task->cr3 = AsmI386::get_cr3();
-    /* done */
+    /* 5 */
+    task->cr3 = reinterpret_cast<u32>(task->as->getPDT());
 
     return task;
   }
