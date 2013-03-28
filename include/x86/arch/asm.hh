@@ -9,6 +9,7 @@
 #ifndef ASM_HH_
 # define ASM_HH_
 
+# include <arch_template.hh>
 # include <types.hh>
 
 namespace asmf
@@ -120,6 +121,239 @@ SET_REG(gs)
   }
 
 
+}
+
+template<typename T>
+class Atomic
+{
+};
+
+/**
+ * \class Atomic<x86>
+ * \brief Every atomic assembly operations that can be usefull for x86
+ *	  archictecture
+ */
+template<>
+struct Atomic<x86>
+{
+  /**
+   * \fn inc
+   * \brief compute an atomic increment (a <- a + 1)
+   *
+   * \param a input and output
+   */
+  void inc(int *a)
+  {
+    __asm__ __volatile__ ( \
+      "lock incl %0\n" \
+      : "+m" (*a) \
+      );
+  }
+
+  /**
+   * \fn dec
+   * \brief compute an atomic decrement (a <- a + 1)
+   *
+   * \param a input and output
+   */
+  void dec(int *a)
+  {
+    __asm__ __volatile__ ( \
+      "lock decl %0\n" \
+      : "+m" (*a) \
+      );
+  }
+
+  /**
+   * \fn add
+   * \brief compute an atomic add (b <- a + b)
+   *
+   * \param a input
+   * \param b input and output
+   */
+  void add(int a, int *b)
+  {
+    __asm__ __volatile__ ( \
+      "lock addl %1, %0\n" \
+      : "+m" (*b) \
+      : "ir" (a) \
+      );
+  }
+
+  /**
+   * \fn sub
+   * \brief compute an atomic sub (b <- a - b)
+   *
+   * \param a input
+   * \param b input and output
+   */
+  void sub(int a, int *b)
+  {
+    __asm__ __volatile__ ( \
+      "lock subl %1, %0\n" \
+      : "+m" (*b) \
+      : "ir" (a) \
+      );
+  }
+
+  /**
+   * \fn xchg
+   * \brief exchange a register and memory
+   *
+   * \param a register
+   * \param b memory
+   */
+  void xchg(int a, int *b)
+  {
+    __asm__ __volatile__ ( \
+      "xchgl %0, %1\n" \
+      : "+r" (a), "+m" (*b) \
+      : \
+      );
+  }
+
+  /**
+   * \fn cas8
+   * \brief compare a and b and exchange c register and memory (8b version)
+   *
+   * \param a register
+   * \param b register
+   * \param c memory
+   */
+  u8 cas8(u8 a, u8 b, u8 *c)
+  {
+    register int accu = a;
+
+    __asm__ __volatile__ ( \
+      "cmpxchgb %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
+      );
+
+    return accu;
+  }
+
+  /**
+   * \fn cas16
+   * \brief compare a and b and exchange c register and memory (16b version)
+   *
+   * \param a register
+   * \param b register
+   * \param c memory
+   */
+  u16 cas16(u16 a, u16 b, u16 *c)
+  {
+    register int accu = a;
+
+    __asm__ __volatile__ ( \
+      "cmpxchgw %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
+      );
+
+    return accu;
+  }
+
+  /**
+   * \fn cas32
+   * \brief compare a and b and exchange c register and memory (32b version)
+   *
+   * \param a register
+   * \param b register
+   * \param c memory
+   */
+  u32 cas32(u32 a, u32 b, u32 *c)
+  {
+    register int accu = a;
+
+    __asm__ __volatile__ ( \
+      "cmpxchgl %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
+      );
+
+    return accu;
+  }
+
+  /**
+   * \fn cas64
+   * \brief compare a and b and exchange c register and memory (64b version)
+   *
+   * \param a register
+   * \param b register
+   * \param c memory
+   */
+  u64 cas64(u64 a, u64 b, u64 *c)
+  {
+    register int accu = a;
+
+    __asm__ __volatile__ ( \
+      "cmpxchgq %2, %0\n" \
+      : "+m" (*c), "+a" (accu) \
+      : "r" (b) \
+      );
+
+    return accu;
+  }
+};
+
+namespace atomic
+{
+  /**
+   * \fn xadd
+   * \brief compute an atomic exchanged add (cf Intel Manual)
+   *
+   * \param src source
+   * \param dest dstination
+   */
+  inline void xadd(int src, int *dest)
+  {
+    __asm__ __volatile__ ( \
+      "lock xadd %0, %1\n" \
+      : "+r" (src), "+m" (*dest) \
+      : \
+      );
+  }
+
+  /**
+   * \fn inc16
+   * \brief compute an atomic increment (a <- a + 1) (16 bits)
+   *
+   * \param a input and output
+   */
+  inline void inc16(int *a)
+  {
+    __asm__ __volatile__ ( \
+      "lock incw %0\n" \
+      : "+m" (*a) \
+      );
+  }
+
+  /**
+   * \fn asm_pause
+   * \brief pause instruction used in spinlock (cf Intel Manual)
+   */
+  inline void asm_pause()
+  {
+    __asm__ __volatile__ ( \
+      "pause\n" \
+      : \
+      : \
+      );
+  }
+
+  /**
+   * \fn asm_mbarrier
+   * \brief memory barrier instruction (cf Intel Manual)
+   */
+  inline void asm_mbarrier()
+  {
+    __asm__ __volatile__ (\
+      "mfence\n" \
+      : \
+      : \
+      );
+  }
 }
 
 }
