@@ -1,14 +1,14 @@
 /*
- * File: acpi_madt.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_madt.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Multiple APIC Description Table
  *
  */
 
-#include <x86/acpi_rsdt.hh>
+#include <arch/acpi_rsdt.hh>
 
-#include <x86/acpi_madt.hh>
+#include <arch/acpi_madt.hh>
 
 namespace acpi
 {

@@ -1,6 +1,6 @@
 /*
- * File: trampoline.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: trampoline.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Macros for the trampoline code that will boot APs
  *
@@ -9,7 +9,7 @@
 #ifndef TRAMPOLINE_HH_
 # define TRAMPOLINE_HH_
 
-# include <x86/paging_macro.hh>
+# include <arch/paging_macro.hh>
 
 # define TR_START_AP_VECTOR KERNEL_SMP_VECT
 # define TR_START_AP_ADDR_PHYS KERNEL_SMP_PAGE

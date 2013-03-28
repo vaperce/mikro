@@ -10,7 +10,7 @@
 # define MEMORY_MANAGER_I_HH_
 
 # include <arch_template.hh>
-# include <x86/gdt_manager.hh>
+# include <arch/gdt_manager.hh>
 
 namespace mem
 {

@@ -1,6 +1,6 @@
 /*
- * File: lapic_manager.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: lapic_manager.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Manage the local apic for each CPU
  *
@@ -9,7 +9,7 @@
 #include <paging.hh>
 #include <logger.hh>
 
-#include <x86/lapic_manager.hh>
+#include <arch/lapic_manager.hh>
 
 namespace smp
 {

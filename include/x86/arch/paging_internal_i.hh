@@ -7,7 +7,7 @@
 #ifndef PAGING_INTERNAL_I
 #define PAGING_INTERNAL_I
 
-#include <x86/paging_macro.hh>
+#include <arch/paging_macro.hh>
 #include <paging.hh>
 
 namespace mem

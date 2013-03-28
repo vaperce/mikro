@@ -15,7 +15,7 @@
 #include <task_manager.hh>
 #include <paging.hh>
 #include <panic.hh>
-#include <x86/acpi.hh>
+#include <arch/acpi.hh>
 
 #include <init.hh>
 

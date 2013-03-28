@@ -24,7 +24,7 @@ $(BUILD_PATH)%.o: %.c
 $(BUILD_PATH)%.o: %.s
 	@$(MKDIR) -p $(@D)
 	@$(ECHO) "\t[AS] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(CPP) -I$(INCLUDE_PATH) $< | $(AS) $(ASFLAGS) -o $@
+	$(CPP) $(CPPFLAGS) $< | $(AS) $(ASFLAGS) -o $@
 
 clean:
 	$(RM) $(OBJS) $(DEPS) $(TARGET)

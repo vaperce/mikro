@@ -1,15 +1,15 @@
 /*
- * File: acpi_rsdp.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_rsdp.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Root System Descriptor Pointer
  *
  */
 
 #include <cstring.hh>
-#include <x86/bios.hh>
+#include <arch/bios.hh>
 
-#include <x86/acpi_rsdp.hh>
+#include <arch/acpi_rsdp.hh>
 
 namespace acpi
 {

@@ -8,8 +8,8 @@
 
 #include <logger.hh>
 #include <paging.hh>
-#include <x86/trampoline.hh>
-#include <x86/acpi.hh>
+#include <arch/trampoline.hh>
+#include <arch/acpi.hh>
 
 #ifdef MIKRO32
 # include <arch/asm.hh>

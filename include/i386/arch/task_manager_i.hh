@@ -7,7 +7,7 @@
 # include <paging.hh>
 # include <arch/asm.hh>
 # include <x86/asm.hh>
-# include <x86/gdt_manager.hh>
+# include <arch/gdt_manager.hh>
 # include <memory_manager.hh>
 # include <cstring.hh>
 # include <logger.hh>

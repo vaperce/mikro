@@ -6,7 +6,7 @@
 # define PIT_ORG_FREQ   0x1234DE
 # define PIT_IRQ        0x40
 
-# include <x86/io.hh>
+# include <arch/io.hh>
 
 namespace irq
 {

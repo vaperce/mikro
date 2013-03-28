@@ -1,12 +1,12 @@
 /*
  * File: gdt_manager.cc
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class implementation that manages the gdt
  *
  */
 
-#include <x86/gdt_manager.hh>
+#include <arch/gdt_manager.hh>
 
 void GDTManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity)
 {

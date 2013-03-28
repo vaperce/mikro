@@ -1,15 +1,15 @@
 /*
  * File: mp.cc
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Manipulate the Multi processor struct defined by Intel
  *
  */
 
 #include <logger.hh>
-#include <x86/bios.hh>
+#include <arch/bios.hh>
 
-#include <x86/mp.hh>
+#include <arch/mp.hh>
 
 namespace smp
 {
@@ -26,7 +26,7 @@ struct MPManager::MPEntry MPManager::_parse_entry_table[] =
 u8 MPManager::_ap_apic_ids[AP_MAX];
 
 MPManager::MPManager()
-  : _mpf (0), 
+  : _mpf (0),
     _mcth (0),
     _lapic_addr (0),
     _ap_count (0),
@@ -63,7 +63,7 @@ bool MPManager::_searchFloatingInZone(size_t addr, size_t len)
 
 bool MPManager::_searchFloating()
 {
-  /* 
+  /*
    * According to the spec, search in:
    * 1/ the first 1K of the EBDA
    * 2/ 639K - 640K
@@ -126,7 +126,7 @@ bool MPManager::_parseCPU(char* addr_ptr)
   {
     if (_ap_count == AP_MAX)
     {
-      log::err("MP") << "CPU number limit reached, will only use " << AP_MAX; 
+      log::err("MP") << "CPU number limit reached, will only use " << AP_MAX;
       return false;
     }
     _ap_apic_ids[_ap_count++] = cpu_ent->local_apic_id;

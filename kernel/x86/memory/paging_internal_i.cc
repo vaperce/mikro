@@ -8,7 +8,7 @@
 #include <allocator_internal.hh>
 #include <cstring.hh>
 #include <logger.hh>
-#include <x86/paging_internal_i.hh>
+#include <arch/paging_internal_i.hh>
 
 
 extern void * _stext;

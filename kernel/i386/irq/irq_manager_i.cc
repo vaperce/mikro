@@ -8,7 +8,7 @@
 
 #include <logger.hh>
 #include <panic.hh>
-#include <x86/gdt_manager.hh>
+#include <arch/gdt_manager.hh>
 
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>

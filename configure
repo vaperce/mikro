@@ -70,6 +70,7 @@ CXXFLAGS=" -integrated-as"
 CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11"
 CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
 CPP=cpp
+CPPFLAGS=""
 ASFLAGS=""
 LD=ld
 LDFLAGS=" -nostdlib -nodefaultlib -melf_$TARGET_ARCH"
@@ -236,7 +237,9 @@ HOST = $HOST_SYSTEM
 # Compilers
 CXX = $CXX
 CC = $CC
+
 CPP = $CPP
+CPPFLAGS = $CPPFLAGS
 
 CFLAGS += $CFLAGS
 CFLAGS += -D$ARCH_MACRO $DEBUG_FLAG
