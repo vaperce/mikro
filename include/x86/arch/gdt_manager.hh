@@ -1,6 +1,6 @@
 /*
  * File: gdt_manager.hh
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that manages the gdt
  *
