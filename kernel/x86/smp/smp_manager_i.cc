@@ -1,6 +1,6 @@
 /*
- * File: smp_manager_i.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: smp_manager_i.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Handle SMP on x86 arch
  *
@@ -12,7 +12,7 @@
 #include <x86/acpi.hh>
 
 #ifdef MIKRO32
-# include <i386/asm.hh>
+# include <arch/asm.hh>
 #endif
 
 #include <arch/smp_manager_i.hh>
@@ -55,7 +55,7 @@ void SMPManagerImpl<x86>::init()
   lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
-  
+
   if (acpi::manager.madt->getCPUCount())
     _wakeAllAPs();
 }
@@ -93,7 +93,7 @@ void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
 
   // FIXME: Unmap this page later ?
   void* stack = mem::kernelAD.mmap(0, 1, mem::ZONE_NORMAL | mem::READ | mem::WRITE);
-  
+
 #ifdef MIKRO32
   trampoline_cr3[0] = AsmI386::get_cr3();
 #else

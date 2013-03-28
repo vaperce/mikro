@@ -1,4 +1,4 @@
-#include <i386/pit_manager.hh>
+#include <arch/pit_manager.hh>
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
 

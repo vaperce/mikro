@@ -10,7 +10,7 @@
 
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
-#include <i386/pic_manager.hh>
+#include <arch/pic_manager.hh>
 
 namespace irq
 {

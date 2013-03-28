@@ -10,7 +10,7 @@
 #include <panic.hh>
 #include <x86/gdt_manager.hh>
 
-#include <i386/asm.hh>
+#include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
 

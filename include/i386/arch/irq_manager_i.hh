@@ -10,8 +10,8 @@
 # define IRQ_MANAGER_I_HH_
 
 # include <arch_template.hh>
-# include <i386/pic_manager.hh>
-# include <i386/pit_manager.hh>
+# include <arch/pic_manager.hh>
+# include <arch/pit_manager.hh>
 # include <irq_common.hh>
 
 # define LIDT(Value)                       \
