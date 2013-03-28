@@ -27,7 +27,7 @@ int init(multiboot_info_t* info)
 #endif
 
   cpu::info.init();
-  mem::manager->init();
+  mem::manager.init();
   irq::manager.init();
 
   if (!mem::Paging::init(info))

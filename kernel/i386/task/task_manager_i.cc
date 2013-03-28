@@ -20,14 +20,14 @@ namespace task
     uint16_t tss_id = 3;
     uint16_t usercode_id = 4;
     uint16_t userdata_id = 5;
-    mem::MemoryManagerX86 *memx;
+    mem::MemoryManager *memx;
 
     log::info("Task") << "init";
-    memx = static_cast<mem::MemoryManagerX86*>(mem::manager);
+    memx = &mem::manager;
 
     /* 1 */
     memset(&_tss, 0x0, sizeof (tss));
-    memx->_gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
+    memx->arch.gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
                         (u32)&_tss,
                         sizeof (tss),
                         GDT_DPL_3 | 0x9,
@@ -35,14 +35,14 @@ namespace task
     AsmX86::ltrw(tss_id << 3);
 
     /* 2 */
-    memx->_gdtm.setGate(usercode_id,
+    memx->arch.gdtm.setGate(usercode_id,
                         0x0,
                         0xFFFFFFFF,
                         GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
                         GDT_GRANULARITY_PAGE);
 
     /* 3 */
-    memx->_gdtm.setGate(userdata_id,
+    memx->arch.gdtm.setGate(userdata_id,
                         0x0,
                         0xFFFFFFFF,
                         GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
@@ -86,7 +86,7 @@ namespace task
 
   }
 
-  /* 
+  /*
    * 1 - Set selector
    * 2 - Get new as
    * 3 - Set interrupt stack
@@ -118,16 +118,16 @@ namespace task
     task->regs.fs = task->regs.ds;
 
     /* 2 */
-    
+
     task->as = mem::Paging::newAD();
 
     /* 3 */
 
     task->esp0 = reinterpret_cast<u32>(mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE));
-    task->esp0 += 4096 * 2 - 100; 
+    task->esp0 += 4096 * 2 - 100;
 
     /* 4 */
-    
+
     task->regs.esp_prev = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
     task->regs.esp_prev += 4096 * 2 - 100;
     task->regs.eip = entry;

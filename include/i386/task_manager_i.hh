@@ -8,7 +8,7 @@
 # include <i386/asm.hh>
 # include <x86/asm.hh>
 # include <x86/gdt_manager.hh>
-# include <x86/memory_manager_i.hh>
+# include <memory_manager.hh>
 # include <cstring.hh>
 # include <logger.hh>
 
