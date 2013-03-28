@@ -1,15 +1,16 @@
 /*
- * File: pic_manager.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: pic_manager.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that manages the 8259PIC
  *
  */
 
-#include <x86/io.hh>
+#include <arch/io.hh>
+#include <arch/irq_manager_i.hh>
+#include <arch/pic_manager.hh>
 
-#include <i386/irq_manager_i.hh>
-#include <i386/pic_manager.hh>
+#include <irq_manager.hh>
 
 namespace irq
 {
@@ -43,8 +44,8 @@ static void picSetHandlers()
 
   for (; i < (PIC_IRQ_TABLE_SIZE / 2); i++)
   {
-    irq::manager->setHandler(PIC_MASTER_INTR + i, picIrqHandler);
-    irq::manager->setHandler(PIC_SLAVE_INTR + i, picIrqHandler);
+    irq::manager.setHandler(PIC_MASTER_INTR + i, picIrqHandler);
+    irq::manager.setHandler(PIC_SLAVE_INTR + i, picIrqHandler);
   }
 }
 

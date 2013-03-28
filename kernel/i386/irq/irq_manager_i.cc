@@ -1,6 +1,6 @@
 /*
  * File: irq_manager_i.cc
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Irq manager for i386
  *
@@ -8,10 +8,11 @@
 
 #include <logger.hh>
 #include <panic.hh>
-#include <x86/gdt_manager.hh>
+#include <arch/gdt_manager.hh>
 
-#include <i386/asm.hh>
-#include <i386/irq_manager_i.hh>
+#include <arch/asm.hh>
+#include <arch/irq_manager_i.hh>
+#include <irq_manager.hh>
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
@@ -38,10 +39,10 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
   regsi = static_cast<irq::RegsDumpI386*>(regs);
   error = reinterpret_cast<irq::ErrorCodePageFault*>(&regsi->err_code);
 
-  log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << AsmI386::get_cr2() << dsp::dec;
-  log::err("IRQ") << "\tPresent: " << (error->present? "Yes" : "No");  
-  log::err("IRQ") << "\tAccess causing by " << (error->wr ? "writing" : "reading");  
-  log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");  
+  log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << asmf::regs::get_cr2() << dsp::dec;
+  log::err("IRQ") << "\tPresent: " << (error->present? "Yes" : "No");
+  log::err("IRQ") << "\tAccess causing by " << (error->wr ? "writing" : "reading");
+  log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");
 
   /* FIXME: page fault reparation */
   err::panic("PageFault not implemented");
@@ -50,11 +51,7 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
 namespace irq
 {
 
-IRQManagerI386 manager_x86;
-IRQManager* manager = &manager_x86;
-
-
-void IRQManagerI386::init()
+void IRQManagerImpl<i386>::init()
 {
   log::info("IRQ") << "init";
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
@@ -67,7 +64,7 @@ void IRQManagerI386::init()
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
-  LIDT(_idt_ptr);
+  asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
 
   pic_manager.init();
   pit_manager.init();
@@ -77,10 +74,10 @@ void IRQManagerI386::init()
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
 
-  STI();
+  asmf::irq::sti();
 }
 
-bool IRQManagerI386::setHandler(u32 num, irq_handler h)
+bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
@@ -88,12 +85,12 @@ bool IRQManagerI386::setHandler(u32 num, irq_handler h)
       num < PIC_MASTER_INTR + PIC_IRQ_TABLE_SIZE &&
       _handler_table[num])
     pic_manager.setHandler(num - PIC_MASTER_INTR, h);
-  else  
+  else
     _handler_table[num] = h;
   return true;
 }
 
-void IRQManagerI386::_fillIdt(u32 idx, size_t offset)
+void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset)
 {
   if (idx >= IRQ_VECTOR_SIZE)
     return;
@@ -110,7 +107,7 @@ void IRQManagerI386::_fillIdt(u32 idx, size_t offset)
   _idt_table[idx].off_16_31 = (offset >> 16) & 0xffff;
 }
 
-void IRQManagerI386::_zeroIdt(u32 idx)
+void IRQManagerImpl<i386>::_zeroIdt(u32 idx)
 {
   if (idx > IRQ_VECTOR_SIZE)
     return;
@@ -127,12 +124,12 @@ void IRQManagerI386::_zeroIdt(u32 idx)
   _idt_table[idx].off_16_31 = 0;
 }
 
-RegsDump* IRQManagerI386::getCurrentRegsDump()
+RegsDump* IRQManagerImpl<i386>::getCurrentRegsDump()
 {
   return _cur_regs;
 }
 
-void IRQManagerI386::setCurrentRegsDump(RegsDump *regs)
+void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 {
   _cur_regs = regs;
 }
@@ -141,7 +138,7 @@ void IRQManagerI386::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  irq::manager_x86.setCurrentRegsDump(dump);
+  irq::manager.arch.setCurrentRegsDump(dump);
   if (_handler_table[dump->int_num])
     _handler_table[dump->int_num](dump);
   else

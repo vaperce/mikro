@@ -1,12 +1,12 @@
 /*
- * File: bios.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: bios.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Functions useful with a bios
  *
  */
 
-#include <x86/bios.hh>
+#include <arch/bios.hh>
 
 namespace bios
 {

@@ -1,12 +1,12 @@
 /*
- * File: acpi.c 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi.c
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: ACPI operations
  *
  */
 
-#include <x86/acpi.hh>
+#include <arch/acpi.hh>
 
 namespace acpi
 {

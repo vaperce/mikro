@@ -1,4 +1,4 @@
-#include <i386/serial_manager_i.hh>
+#include <arch/serial_manager_i.hh>
 
 namespace serial
 {
@@ -19,7 +19,7 @@ namespace serial
     while(!(status & 0x1))
       INB(_port + 5, status);
     INB(_port, res);
-    
+
     return res;
   }
 #endif
@@ -42,7 +42,7 @@ namespace serial
   {
     uint16_t port = _get_real_com(com);
 
-    OUTB(port + 1, 0x00); 
+    OUTB(port + 1, 0x00);
     OUTB(port + 3, 0x80);
     OUTB(port + 0, SERIAL_BR57600);
     OUTB(port + 1, 0x00);
@@ -100,5 +100,5 @@ namespace serial
       }
     }
   }
-  
+
 }

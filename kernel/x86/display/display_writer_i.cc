@@ -7,9 +7,9 @@
  */
 
 #include <cstring.hh>
-#include <x86/io.hh>
+#include <arch/io.hh>
 
-#include <x86/display_writer_i.hh>
+#include <arch/display_writer_i.hh>
 
 namespace dsp
 {

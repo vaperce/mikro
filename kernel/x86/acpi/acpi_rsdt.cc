@@ -1,6 +1,6 @@
 /*
- * File: acpi_rsdt.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_rsdt.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Root System Descriptor Table
  *
@@ -8,7 +8,7 @@
 
 #include <paging.hh>
 
-#include <x86/acpi_rsdt.hh>
+#include <arch/acpi_rsdt.hh>
 
 namespace acpi
 {

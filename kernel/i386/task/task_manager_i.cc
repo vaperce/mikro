@@ -1,4 +1,4 @@
-#include <i386/task_manager_i.hh>
+#include <arch/task_manager_i.hh>
 
 namespace task
 {
@@ -11,24 +11,43 @@ namespace task
 
   /*
    * 1 - Set tss
+   * 2 - Set user code
+   * 3 - Set user data
    */
 
   void TaskManagerI386::init()
   {
     uint16_t tss_id = 3;
-    mem::MemoryManagerX86 *memx;
+    uint16_t usercode_id = 4;
+    uint16_t userdata_id = 5;
+    mem::MemoryManager *memx;
 
     log::info("Task") << "init";
-    memx = static_cast<mem::MemoryManagerX86*>(mem::manager);
+    memx = &mem::manager;
 
     /* 1 */
     memset(&_tss, 0x0, sizeof (tss));
-    memx->_gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
+    memx->arch.gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
                         (u32)&_tss,
                         sizeof (tss),
                         GDT_DPL_3 | 0x9,
-                        0);
-    AsmX86::ltrw(tss_id << 3);
+                        GDT_GRANULARITY_BYTE);
+    asmf::ltrw(tss_id << 3);
+
+    /* 2 */
+    memx->arch.gdtm.setGate(usercode_id,
+                        0x0,
+                        0xFFFFFFFF,
+                        GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                        GDT_GRANULARITY_PAGE);
+
+    /* 3 */
+    memx->arch.gdtm.setGate(userdata_id,
+                        0x0,
+                        0xFFFFFFFF,
+                        GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                        GDT_GRANULARITY_PAGE);
+
   }
 
   /* 1 - Save curent task
@@ -42,12 +61,12 @@ namespace task
   {
     TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
     TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
-    irq::IRQManagerI386 *irq_m;
-    irq::RegsDumpI386   *cur_regs;
+    irq::IRQManager *irq_m;
+    irq::RegsDumpI386 *cur_regs;
 
-    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager->getCurrentRegsDump());
-      
-    /* 1 */  
+    cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager.getCurrentRegsDump());
+
+    /* 1 */
     if (task_from_i != 0)
       memcpy(&task_from_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
 
@@ -58,38 +77,63 @@ namespace task
     memcpy(cur_regs, &task_to_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 4 */
-    irq_m = static_cast<irq::IRQManagerI386*>(irq::manager);
-    irq_m->pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
+    irq_m = &irq::manager;
+    irq_m->arch.pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
 
 
     /* 5 */
-    AsmI386::set_cr3(task_to_i->cr3);
+    asmf::regs::set_cr3(task_to_i->cr3);
 
   }
 
-  Task* TaskManagerI386::build(uint32_t entry, u8 dlp)
+  /*
+   * 1 - Set selector
+   * 2 - Get new as
+   * 3 - Set interrupt stack
+   * 4 - Set stack and entry point
+   * 5 - Get cr3
+   */
+
+  Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
   {
     TaskI386 *task = new TaskI386();
 
+
+    /* 1 */
+
+    if (!dpl)
+    {
+      task->regs.cs = SEG_SELECTOR(1, 0, 0);
+      task->regs.ds = SEG_SELECTOR(2, 0, 0);
+    }
+    else
+    {
+      task->regs.cs = SEG_SELECTOR(4, 0, 3);
+      task->regs.ds = SEG_SELECTOR(5, 0, 3);
+    }
+
+    task->regs.ss = task->regs.ds;
+    task->regs.es = task->regs.ds;
+    task->regs.gs = task->regs.ds;
+    task->regs.fs = task->regs.ds;
+
+    /* 2 */
+
+    task->as = mem::Paging::newAD();
+
+    /* 3 */
+
+    task->esp0 = reinterpret_cast<u32>(mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE));
+    task->esp0 += 4096 * 2 - 100;
+
+    /* 4 */
+
+    task->regs.esp_prev = reinterpret_cast<u32>(task->as->mmap(0, 2, mem::READ | mem::WRITE));
+    task->regs.esp_prev += 4096 * 2 - 100;
     task->regs.eip = entry;
 
-    /* FIXME: when alloc is donne
-     * do:
-     */
-
-    (void)dlp;
-    __asm__ __volatile__ ("mov %%esp, %0" : "=&r" (task->regs.esp));
-    task->esp0 = task->regs.esp;
-    
-    task->regs.cs = 0x8;
-    task->regs.ds = 0x10;
-    task->regs.ss = 0x10;
-    task->regs.es = 0x10;
-    task->regs.gs = 0x10;
-    task->regs.fs = 0x10;
-
-    task->cr3 = AsmI386::get_cr3();
-    /* done */
+    /* 5 */
+    task->cr3 = reinterpret_cast<u32>(task->as->getPDT());
 
     return task;
   }

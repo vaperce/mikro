@@ -6,7 +6,7 @@
  *
  */
 
-#include <x86/io.hh>
+#include <x86/arch/io.hh>
 
 #include "logger.h"
 

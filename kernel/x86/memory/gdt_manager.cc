@@ -1,12 +1,13 @@
 /*
  * File: gdt_manager.cc
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class implementation that manages the gdt
  *
  */
 
-#include <x86/gdt_manager.hh>
+#include <arch/asm.hh>
+#include <arch/gdt_manager.hh>
 
 void GDTManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity)
 {
@@ -36,15 +37,15 @@ void GDTManager::applyGDT()
   _gdt_ptr.base_addr = (u32)&_gdt;
 #endif
 
-  LGDT(_gdt_ptr);
+  asmf::mem::lgdt(reinterpret_cast<void*>(&_gdt_ptr));
 
-  SET_DS(SEG_SELECTOR(2, 0, 0));
-  SET_SS(SEG_SELECTOR(2, 0, 0));
-  SET_ES(SEG_SELECTOR(2, 0, 0));
-  SET_FS(SEG_SELECTOR(2, 0, 0));
-  SET_GS(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_ds(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_ss(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_es(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_fs(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_gs(SEG_SELECTOR(2, 0, 0));
 
-  SET_CS(SEG_SELECTOR(1, 0, 0)); // Kernel Code
+  asmf::regs::set_cs(SEG_SELECTOR(1, 0, 0)); // Kernel Code
 }
 
 void GDTManager::initDefaultGDT()

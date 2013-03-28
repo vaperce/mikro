@@ -1,6 +1,6 @@
 /*
  * File: pic_manager.hh
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that manages the 8259PIC
  *
@@ -9,7 +9,8 @@
 #ifndef PIC_MANAGER_HH_
 # define PIC_MANAGER_HH_
 
-# include <irq_manager.hh>
+# include <types.hh>
+# include <irq_common.hh>
 
 # define PIC_MASTER_PA 0x20
 # define PIC_MASTER_PB 0x21
@@ -23,7 +24,6 @@
 
 namespace irq
 {
-
   class PicManager
   {
     public:

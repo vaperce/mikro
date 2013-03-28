@@ -5,6 +5,7 @@
  */
 
 #include "allocator_internal.hh"
+#include "arch/asm.hh"
 #include "arch/paging_internal_i.hh"
 #include "config.hh"
 #include "cstring.hh"
@@ -101,27 +102,6 @@ void PagingBasics::pt_change(Pte *pte, void *paddr_page, u16 rights)
 
 // TODO: invalidate issue + free all
 
-void PagingBasics::reloadCR3()
-{
-  __asm__ __volatile__ (
-    "mov %%cr3, %%eax \n"
-    "mov %%eax, %%cr3 \n"
-  :
-  :
-  : "eax"
-  );
-}
-
-void PagingBasics::invalidate(void *area)
-{
-  __asm__ __volatile__ (
-    "invlpg (%0) \n"
-  :
-  : "r" (area)
-  :
-  );
-}
-
 void PageTableKernel::add(void *paddr, void *vaddr, size_t nrPages, u16 flags)
 {
   Pte *pte;
@@ -166,7 +146,7 @@ void PageTableKernel::free(void *vaddr, size_t nrPages)
   for (size_t i = 0; i < nrPages; i++)
   {
     _basics.pt_delete(pte);
-    _basics.invalidate(vaddr);
+    asmf::mem::invlpg(vaddr);
 
     pte++;
     vaddr = (void *) ((u32) vaddr + 0x1000);
@@ -372,6 +352,7 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
     for (u32 j = 0; j < bound_pt; j++)
     {
       _basics.pt_delete(pte);
+      asmf::mem::invlpg(vaddr);
       pte++;
     }
 
@@ -723,12 +704,7 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
   dest += dataSizeAligned;
 
   /* load new page directory */
-  __asm__ __volatile__ (
-    "mov %%eax, %%cr3 \n"
-  :
-  : "a" (pdt_paddr)
-  :
-  );
+  asmf::regs::set_cr3(pdt_paddr);
 
   return true;
 }

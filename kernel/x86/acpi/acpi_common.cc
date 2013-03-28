@@ -1,6 +1,6 @@
 /*
- * File: acpi_common.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_common.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Common struct and functions for ACPI
  *
@@ -8,9 +8,9 @@
 
 #include <cstring.hh>
 #include <paging.hh>
-#include <x86/acpi_rsdt.hh>
+#include <arch/acpi_rsdt.hh>
 
-#include <x86/acpi_common.hh>
+#include <arch/acpi_common.hh>
 
 namespace acpi
 {

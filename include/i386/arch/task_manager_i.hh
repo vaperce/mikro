@@ -2,11 +2,12 @@
 # define TASK_MANAGER_I_HH_
 
 # include <task_manager.hh>
-# include <i386/irq_manager_i.hh>
-# include <i386/asm.hh>
-# include <x86/asm.hh>
-# include <x86/gdt_manager.hh>
-# include <x86/memory_manager_i.hh>
+# include <irq_manager.hh>
+# include <arch/irq_manager_i.hh>
+# include <paging.hh>
+# include <arch/asm.hh>
+# include <arch/gdt_manager.hh>
+# include <memory_manager.hh>
 # include <cstring.hh>
 # include <logger.hh>
 
@@ -16,6 +17,7 @@ namespace task
   {
     /* Env */
     irq::RegsDumpI386   regs;
+    mem::AddressSpace    *as;
 
     /* Memory */
     uint32_t            cr3;

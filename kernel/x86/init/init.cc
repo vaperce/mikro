@@ -1,6 +1,6 @@
 /*
- * File: init.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: init.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Init functions for x86
  *
@@ -15,7 +15,7 @@
 #include <task_manager.hh>
 #include <paging.hh>
 #include <panic.hh>
-#include <x86/acpi.hh>
+#include <arch/acpi.hh>
 
 #include <init.hh>
 
@@ -26,9 +26,9 @@ int init(multiboot_info_t* info)
   dsp::dwriter = serial::manager;
 #endif
 
-  cpu::info->init();
-  mem::manager->init();
-  irq::manager->init();
+  cpu::info.init();
+  mem::manager.init();
+  irq::manager.init();
 
   if (!mem::Paging::init(info))
     err::panic("Paging initialization failed.");
@@ -39,7 +39,7 @@ int init(multiboot_info_t* info)
   // ACPI no more needed at this time
   acpi::manager.release();
 
-  //task::manager->init();
+  task::manager->init();
 
   return 1;
 }

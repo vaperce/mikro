@@ -1,6 +1,6 @@
 /*
- * File: irq_manager.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: irq_manager.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Abstract irq manager
  *
@@ -10,24 +10,34 @@
 # define IRQ_MANAGER_HH_
 
 # include <types.hh>
+# include <config.hh>
+# include <irq_common.hh>
+# include <arch/irq_manager_i.hh>
 
 namespace irq
 {
-  struct RegsDump
-  {
-  }__attribute__((packed));
-
-  typedef void (*irq_handler)(struct RegsDump* regs);
-
   class IRQManager
   {
     public:
-      virtual void init() = 0;
-      virtual bool setHandler(u32 num, irq_handler h) = 0;
-      virtual RegsDump* getCurrentRegsDump() = 0;
+      inline void init()
+      {
+        arch.init();
+      }
+
+      inline bool setHandler(u32 num, irq_handler h)
+      {
+        return arch.setHandler(num, h);
+      }
+
+      RegsDump* getCurrentRegsDump()
+      {
+        return arch.getCurrentRegsDump();
+      }
+
+      IRQManagerImpl<ARCH> arch;
   };
 
-  extern IRQManager* manager;
+  extern IRQManager manager;
 }
 
 #endif /* !IRQ_MANAGER_HH_ */

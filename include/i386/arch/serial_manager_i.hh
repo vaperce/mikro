@@ -10,7 +10,7 @@
 # define SERIAL_8N1     0x03
 # define SERIAL_FIFO_8  0x07
 
-# include <x86/io.hh>
+# include <arch/io.hh>
 # include <serial_manager.hh>
 # include <types.hh>
 
@@ -29,7 +29,7 @@ namespace serial
       virtual void init(int com);
       virtual void write(uint32_t port, const char* data, uint32_t size);
       virtual void read(uint32_t port, char* data, uint32_t size);
-      
+
 
     private:
       int _get_real_com(int com);

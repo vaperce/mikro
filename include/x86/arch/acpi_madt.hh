@@ -1,6 +1,6 @@
 /*
- * File: acpi_madt.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_madt.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Multiple APIC Description Table
  *
@@ -9,7 +9,7 @@
 #ifndef ACPI_MADT_HH_
 # define ACPI_MADT_HH_
 
-# include <x86/acpi_common.hh>
+# include <arch/acpi_common.hh>
 
 # define MAX_CPU_NUMBER 256
 

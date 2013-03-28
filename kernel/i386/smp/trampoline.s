@@ -1,4 +1,4 @@
-#include <x86/trampoline.hh>
+#include <arch/trampoline.hh>
 
 #define RELOC_ADDR(x) (x - trampoline_start + TR_START_AP_ADDR_PHYS)
 
