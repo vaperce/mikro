@@ -103,10 +103,6 @@ namespace mem
         return (((unsigned int) vaddr) >> 12) & 0x3FF;
       }
 
-      /* Control functions */
-      void reloadCR3();
-      void invalidate(void *area);
-
       // Kernel move function
       bool moveKernel(multiboot_info_t *info, KernelMapping &kmap);
 

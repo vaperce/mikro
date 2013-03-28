@@ -9,6 +9,7 @@
 #include <cstring.hh>
 #include <logger.hh>
 #include <arch/paging_internal_i.hh>
+#include <arch/asm.hh>
 
 
 extern void * _stext;
@@ -425,7 +426,7 @@ void PagingInternalI386::pageTablesKernel_free(void *vaddr, size_t nrPages)
   for (size_t i = 0; i < nrPages; i++)
   {
     pt_delete(pte);
-    invalidate(vaddr);
+    asmf::mem::invlpg(vaddr);
 
     pte++;
     vaddr = (void *) ((u32) vaddr + 0x1000);
@@ -501,27 +502,6 @@ bool PagingInternalI386::pageTables_free(void *pd_vaddr, void *vaddr,
 }
 
 // TODO: invalidate issue + free all
-
-void PagingInternalI386::reloadCR3()
-{
-  __asm__ __volatile__ (
-    "mov %%cr3, %%eax \n"
-    "mov %%eax, %%cr3 \n"
-  :
-  :
-  : "eax"
-  );
-}
-
-void PagingInternalI386::invalidate(void *area)
-{
-  __asm__ __volatile__ (
-    "invlpg (%0) \n"
-  :
-  : "r" (area)
-  :
-  );
-}
 
 bool PagingInternalI386::moveKernel(multiboot_info_t *info,
     KernelMapping &kmap)
@@ -727,12 +707,7 @@ bool PagingInternalI386::moveKernel(multiboot_info_t *info,
   dest += dataSizeAligned;
 
   /* load new page directory */
-  __asm__ __volatile__ (
-    "mov %%eax, %%cr3 \n"
-  :
-  : "a" (pdt_paddr)
-  :
-  );
+  asmf::regs::set_cr3(pdt_paddr);
 
   return true;
 }

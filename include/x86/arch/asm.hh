@@ -16,6 +16,32 @@ namespace asmf
     __asm__ __volatile__ ("ltrw %w0" : : "r" (tss_selector));
   }
 
+namespace mem
+{
+
+  inline void invlpg(void* area)
+  {
+    __asm__ __volatile__ (
+      "invlpg (%0) \n"
+    :
+    : "r" (area)
+    :
+    );
+  }
+
+  inline void reloadCR3()
+  {
+    __asm__ __volatile__ (
+      "mov %%cr3, %%eax \n"
+      "mov %%eax, %%cr3 \n"
+    :
+    :
+    : "eax"
+    );
+  }
+
+}
+
 namespace regs
 {
 
