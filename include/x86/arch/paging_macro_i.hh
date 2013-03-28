@@ -1,11 +1,13 @@
 /**
- * \file paging_macro.hh
+ * \file paging_macro_i.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Paging macros for x86
  */
 
-#ifndef PAGING_MACRO
-#define PAGING_MACRO
+#ifndef PAGING_MACRO_I_HH_
+#define PAGING_MACRO_I_HH_
+
+#include "memory/paging_macro.hh"
 
 #ifndef MIKRO64
 /* i386 case */
@@ -40,4 +42,4 @@
 #define KERNEL_SMP_PAGE           (KERNEL_SMP_VECT << 12)
 
 #endif /* !MIKRO64 */
-#endif /* !PAGING_MACRO */
+#endif /* !PAGING_MACRO_I_HH_ */

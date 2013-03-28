@@ -1,0 +1,115 @@
+/**
+ * \file virtual_memory.hh
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
+ * \brief Virtual memory tools
+ */
+
+#include "memory/paging_macro.hh"
+#include "memory/virtual_memory.hh"
+
+namespace mem
+{
+
+bool VMemAreas::fitIn(unsigned long addr, size_t nrPages, bool kernel)
+{
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
+  if (empty())
+    return true;
+
+  if (kernel)
+  {
+    beginAddr = KERNEL_AS_BEGIN;
+    endAddr = KERNEL_AS_END;
+  }
+  else
+  {
+    beginAddr = USER_AS_BEGIN;
+    endAddr = USER_AS_END;
+  }
+
+  Set<VMemArea>::Iterator itNext = begin();
+  ++itNext;
+
+  for (Set<VMemArea>::Iterator it = begin(); it != end(); ++it,
+      ++itNext)
+  {
+    if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
+    {
+      if (addr >= beginAddr &&
+          addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
+        return true;
+    }
+
+    if (itNext != end())
+    {
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        if (addr > (unsigned long) (*it).end() &&
+            addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
+          return true;
+      }
+    }
+    else if ((unsigned long) (*it).end() != endAddr)
+    {
+      if (addr > (unsigned long) (*it).end() &&
+          (addr - 1) + (nrPages << 12) <= endAddr)
+        return true;
+    }
+  }
+
+  return false;
+}
+
+void *VMemAreas::findRoom(size_t nrPages, bool kernel)
+{
+  unsigned long beginAddr;
+  unsigned long endAddr;
+
+  if (kernel)
+  {
+    beginAddr = KERNEL_AS_BEGIN;
+    endAddr = KERNEL_AS_END;
+  }
+  else
+  {
+    beginAddr = USER_AS_BEGIN;
+    endAddr = USER_AS_END;
+  }
+
+  if (empty())
+    return (void *) beginAddr;
+
+  Set<VMemArea>::Iterator itNext = begin();
+  ++itNext;
+
+  for (Set<VMemArea>::Iterator it = begin(); it != end(); ++it,
+      ++itNext)
+  {
+    if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
+    {
+      if (((unsigned long) (*it).begin() - beginAddr) >> 12 >= nrPages)
+        return (void *) beginAddr;
+    }
+
+    if (itNext != end())
+    {
+      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      {
+        if (((unsigned long) (*itNext).begin() - (unsigned long) (*it).end()
+              - 1) >> 12 >= nrPages)
+          return (void *) ((unsigned long) (*it).end() + 1);
+      }
+    }
+    else if ((unsigned long) (*it).end() != endAddr)
+    {
+      if ((endAddr - (unsigned long) (*it).end()) >> 12 >= nrPages)
+        return (void *) ((unsigned long) (*it).end() + 1);
+    }
+  }
+
+  return 0;
+}
+
+}

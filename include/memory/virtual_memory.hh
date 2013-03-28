@@ -1,0 +1,102 @@
+/**
+ * \file virtual_memory.hh
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
+ * \brief Virtual memory tools
+ */
+
+#ifndef VIRTUAL_MEMORY_HH_
+#define VIRTUAL_MEMORY_HH_
+
+#include "list.hh"
+#include "memory/phys_allocator.hh"
+#include "set.hh"
+
+namespace mem
+{
+  class VMemArea // Virtual Memory Area
+  {
+    public:
+      enum Flags
+      {
+        ZONE_RESERVED   = 0x1,
+        KERNEL_RESERVE  = 0x2,
+        SWAPPED         = 0x4
+      };
+
+      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
+          unsigned long nrPages)
+        : _flags(0), _vaddr_begin(vaddr_begin), _pmas(pmas)
+      {
+        _vaddr_end = (void *)
+          ((unsigned long) vaddr_begin + (nrPages << 12) - 1);
+      }
+
+      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
+        : _flags(0), _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end),
+          _pmas(pmas)
+      { }
+
+      bool operator <(const VMemArea &vma) const
+      {
+        return (unsigned long) _vaddr_begin < (unsigned long) vma._vaddr_begin;
+      }
+
+      bool getFlag(unsigned int flag)
+      {
+        return _flags & flag;
+      }
+
+      void setFlags(unsigned int flag)
+      {
+        _flags |= flag;
+      }
+
+      void unsetFlags(unsigned int flag)
+      {
+        _flags &= ~flag;
+      }
+
+      void *begin()
+      {
+        return _vaddr_begin;
+      }
+
+      void *end()
+      {
+        return _vaddr_end;
+      }
+
+      size_t nrPages()
+      {
+        return ((size_t) _vaddr_end - (size_t) _vaddr_begin + 1) >> 12;
+      }
+
+      List<PMemArea *> *getPMAS()
+      {
+        return _pmas;
+      }
+
+    private:
+      unsigned int _flags;
+
+      void *_vaddr_begin;
+      void *_vaddr_end;
+
+      List<PMemArea *> *_pmas;
+  };
+
+  class VMemAreas
+    : public Set<VMemArea>
+  {
+    public:
+      VMemAreas()
+        : Set(CRITICAL)
+      { }
+
+      bool fitIn(unsigned long addr, size_t nrPages, bool kernel);
+      void *findRoom(size_t nrPages, bool kernel);
+  };
+}
+
+
+#endif /* !VIRTUAL_MEMORY_HH_ */

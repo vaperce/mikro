@@ -12,10 +12,12 @@
 #ifndef PAGING
 #define PAGING
 
-#include <allocator.hh>
-#include <list.hh>
-#include <paging_internal.hh>
-#include <set.hh>
+#include "allocator.hh"
+#include "list.hh"
+#include "multiboot.h"
+#include "memory/paging_internal.hh"
+#include "set.hh"
+
 
 # define PAGE_SIZE 0x1000
 
@@ -124,13 +126,10 @@ namespace mem
       AddressSpace()
       { }
 
-      AddressSpace(PagingInternal *pi);
-
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
-      Set<VMemArea> _vmas;
-      PagingInternal *_pi;
+      VMemAreas _vmas;
 
       friend class Paging;
   };
@@ -142,17 +141,6 @@ namespace mem
   class KernelAddressSpace
   {
     public:
-      /**
-       * \fn KernelAddressSpace
-       * \brief constructor
-       *
-       * \param pi PagingInternal class for the architecture
-       *
-       */
-      KernelAddressSpace(PagingInternal *pi)
-        : _pi(pi)
-      { }
-
       /**
        * \fn mmap
        * \brief anonymous mapping of pages
@@ -210,10 +198,6 @@ namespace mem
        *
        */
       bool munmap(void *vaddr);
-
-    private:
-
-      PagingInternal *_pi;
   };
 
 
@@ -227,6 +211,7 @@ namespace mem
    * \class Paging
    * \brief handle kernl space Address Space (unique in class Paging)
    */
+  // TODO: remove uneeded class
   class Paging
   {
     public:
@@ -239,7 +224,9 @@ namespace mem
        */
       static bool init(multiboot_info_t *info)
       {
-        return _pi->init(info);
+        //return _pi->init(info);
+        (void)info;
+        return true;
       }
 
       /**
@@ -249,15 +236,12 @@ namespace mem
        */
       static AddressSpace *newAD()
       {
-        AddressSpace *ad = new AddressSpace(_pi);
+        AddressSpace *ad = new AddressSpace();
         if (!ad || !ad->init())
           return 0;
 
         return ad;
       }
-
-    private:
-      static PagingInternal *_pi;
   };
 
   inline void* alignOnPage(void* addr)

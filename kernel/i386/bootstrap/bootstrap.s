@@ -1,4 +1,4 @@
-#include <x86/paging_macro.hh>
+#include <x86/arch/paging_macro_i.hh>
 
 .global k_entry
 

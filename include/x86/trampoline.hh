@@ -9,7 +9,7 @@
 #ifndef TRAMPOLINE_HH_
 # define TRAMPOLINE_HH_
 
-# include <x86/paging_macro.hh>
+# include <x86/arch/paging_macro_i.hh>
 
 # define TR_START_AP_VECTOR KERNEL_SMP_VECT
 # define TR_START_AP_ADDR_PHYS KERNEL_SMP_PAGE
