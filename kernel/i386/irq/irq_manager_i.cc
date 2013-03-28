@@ -64,7 +64,7 @@ void IRQManagerImpl<i386>::init()
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
-  LIDT(_idt_ptr);
+  asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
 
   pic_manager.init();
   pit_manager.init();
@@ -74,7 +74,7 @@ void IRQManagerImpl<i386>::init()
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
 
-  STI();
+  asmf::irq::sti();
 }
 
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)

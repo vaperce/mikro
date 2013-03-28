@@ -12,13 +12,8 @@
 # include <arch_template.hh>
 # include <arch/pic_manager.hh>
 # include <arch/pit_manager.hh>
+# include <arch/asm.hh>
 # include <irq_common.hh>
-
-# define LIDT(Value)                       \
-  __asm__ __volatile__ ("lidt %0" : : "m"(Value) )
-
-# define STI()  \
-  __asm__ __volatile__ ("sti" : : )
 
 # define IRQ_VECTOR_SIZE 256
 

@@ -42,6 +42,24 @@ namespace mem
 
 }
 
+namespace irq
+{
+  inline void sti()
+  {
+    __asm__ __volatile__ ("sti" : : );
+  }
+
+  inline void cli()
+  {
+    __asm__ __volatile__ ("cli" : : );
+  }
+
+  inline void lidt(void* addr)
+  {
+    __asm__ __volatile__ ("lidtw %0" : : "m" (*(void**)addr));
+  }
+}
+
 namespace regs
 {
 
