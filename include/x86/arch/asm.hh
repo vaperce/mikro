@@ -142,7 +142,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  void inc(int *a)
+  void inc(u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock incl %0\n" \
@@ -156,7 +156,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  void dec(int *a)
+  void dec(u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock decl %0\n" \
@@ -171,7 +171,7 @@ struct Atomic<x86>
    * \param a input
    * \param b input and output
    */
-  void add(int a, int *b)
+  void add(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "lock addl %1, %0\n" \
@@ -187,7 +187,7 @@ struct Atomic<x86>
    * \param a input
    * \param b input and output
    */
-  void sub(int a, int *b)
+  void sub(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "lock subl %1, %0\n" \
@@ -203,7 +203,7 @@ struct Atomic<x86>
    * \param a register
    * \param b memory
    */
-  void xchg(int a, int *b)
+  void xchg(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "xchgl %0, %1\n" \
@@ -306,13 +306,16 @@ namespace atomic
    * \param src source
    * \param dest dstination
    */
-  inline void xadd(int src, int *dest)
+  inline u32 xadd(u32 src, u32 *dest)
   {
+    register u32 res = src;
     __asm__ __volatile__ ( \
       "lock xadd %0, %1\n" \
-      : "+r" (src), "+m" (*dest) \
+      : "=r" (res), "+m" (*dest) \
       : \
       );
+
+    return res;
   }
 
   /**
@@ -321,7 +324,7 @@ namespace atomic
    *
    * \param a input and output
    */
-  inline void inc16(int *a)
+  inline void inc16(u16 *a)
   {
     __asm__ __volatile__ ( \
       "lock incw %0\n" \

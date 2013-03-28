@@ -1,47 +1,54 @@
 /**
- * \file spinlock.hh
+ * \file spinlock_i.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Define anything needed to use spinlocks
  */
 
-#ifndef SPINLOCK_HH
-#define SPINLOCK_HH
+#ifndef SPINLOCK_I_HH_
+#define SPINLOCK_I_HH_
 
+#include "arch_template.hh"
+#include "arch/asm.hh"
 #include "types.hh"
-#include "x86_atomic.hh"
 
-class Spinlock
+template<typename T>
+class SpinlockImpl
+{
+};
+
+template<>
+class SpinlockImpl<x86>
 {
   public:
-    Spinlock()
+    SpinlockImpl<x86>()
     {
       _lock.val = 0;
     }
 
     void lock()
     {
-      ticket_lock buf;
-      buf.head = 1;
-      buf.tail = 0;
+      ticket_lock buff;
+      buff.queue.head = 0;
+      buff.queue.tail = 1;
 
-      Atomic::xadd(buf.val, &_lock.val);
+      buff.val = asmf::atomic::xadd(buff.val, &_lock.val);
 
       while (true)
       {
         if (buff.queue.head == buff.queue.tail)
           break;
 
-        Atomic::asm_pause();
+        asmf::atomic::asm_pause();
 
         buff.queue.head = _lock.queue.head;
       }
 
-      asm_mbarrier();
+      asmf::atomic::asm_mbarrier();
     }
 
     void unlock()
     {
-      Atomic::inc16(&_lock.queue.tail);
+      asmf::atomic::inc16(&_lock.queue.head);
     }
 
   private:
@@ -58,4 +65,4 @@ class Spinlock
     ticket_lock _lock;
 };
 
-#endif /* !SPINLOCK_HH */
+#endif /* !SPINLOCK_I_HH_ */
