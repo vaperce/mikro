@@ -1,16 +1,29 @@
-#ifndef ASM_I_HH_
-# define ASM_I_HH_
+/*
+ * File: asm.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: ASM inline functions
+ *
+ */
 
-# include <types.hh>
+#ifndef ASM_HH_
+# define ASM_HH_
 
-struct AsmI386
+namespace asmf
+{
+  inline void ltrw(uint16_t tss_selector)
+  {
+    __asm__ __volatile__ ("ltrw %w0" : : "r" (tss_selector));
+  }
+
+namespace regs
 {
 
 # define GET_CRX(x)                     \
-  static uint32_t get_cr##x (void) \
+  inline size_t get_cr##x (void)        \
   {                                     \
-    uint32_t ret;                       \
-    __asm__("movl %%cr" #x ", %0\n\t"        \
+    size_t ret;                         \
+    __asm__("mov %%cr" #x ", %0\n\t"    \
             : "=&r" (ret));             \
     return ret;                         \
   }
@@ -24,9 +37,9 @@ GET_CRX(4)
 # undef GET_CRX
 
 # define SET_CRX(x)                       \
-  static void set_cr##x (uint32_t v) \
+  inline void set_cr##x (size_t v)        \
   {                                       \
-    __asm__("movl %0, %%cr" #x "\n\t"          \
+    __asm__("mov %0, %%cr" #x "\n\t"      \
             : /* No output */             \
             : "r" (v)                     \
             : "memory");                  \
@@ -40,6 +53,8 @@ SET_CRX(4)
 
 # undef SET_CRX
 
-};
+}
 
-#endif /* ASM_I_HH_ */
+}
+
+#endif /* !ASM_HH_ */

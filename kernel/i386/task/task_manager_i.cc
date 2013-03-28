@@ -32,7 +32,7 @@ namespace task
                         sizeof (tss),
                         GDT_DPL_3 | 0x9,
                         GDT_GRANULARITY_BYTE);
-    AsmX86::ltrw(tss_id << 3);
+    asmf::ltrw(tss_id << 3);
 
     /* 2 */
     memx->arch.gdtm.setGate(usercode_id,
@@ -82,7 +82,7 @@ namespace task
 
 
     /* 5 */
-    AsmI386::set_cr3(task_to_i->cr3);
+    asmf::regs::set_cr3(task_to_i->cr3);
 
   }
 
