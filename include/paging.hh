@@ -224,8 +224,7 @@ namespace mem
        */
       static bool init(multiboot_info_t *info)
       {
-        //return _pi->init(info);
-        (void)info;
+        return pi.impl.init(info);
         return true;
       }
 
