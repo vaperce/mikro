@@ -1,6 +1,6 @@
 /*
- * File: icxxabi.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: icxxabi.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: atexit and finalize functions defined by the abi
  *
@@ -8,6 +8,8 @@
 
 #ifndef ICXXABI_HH_
 # define ICXXABI_HH_
+
+# include <compiler_tools.hh>
 
 extern "C"
 {
@@ -22,7 +24,7 @@ int __cxa_atexit(void (*destructor) (void *), void* arg, void* dso);
  * If this functions is called with the null function, call EVERY desctructor.
  * Otherwise call only the specified destructor.
  */
-void __cxa_finalize(void* f);
+void asmcall __cxa_finalize(void* f);
 
 }
 

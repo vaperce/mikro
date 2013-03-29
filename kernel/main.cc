@@ -1,11 +1,12 @@
 /*
- * File: main.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: main.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: First C++ code executed
  *
  */
 
+#include <compiler_tools.hh>
 #include <multiboot.h>
 #include <multiboot_info.hh>
 #include <panic.hh>
@@ -15,7 +16,7 @@
 #include <scheduler.hh>
 #include <init.hh>
 
-extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
+extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {

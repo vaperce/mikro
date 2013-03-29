@@ -6,6 +6,7 @@
  *
  */
 
+#include <compiler_tools.hh>
 #include <logger.hh>
 #include <paging.hh>
 #include <arch/trampoline.hh>
@@ -23,7 +24,7 @@ extern "C" char trampolineJmpAddr[];
 
 static u32 wakeCPUCount;
 
-extern "C" void startAPKernel()
+extern "C" asmcall void startAPKernel()
 {
   /* Entry point in kernel for APs */
   wakeCPUCount++;

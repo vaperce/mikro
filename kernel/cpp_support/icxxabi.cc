@@ -48,7 +48,7 @@ static void fillGap(int gap)
   memcpy(&(atexit_func_table[gap]), &(atexit_func_table[gap + 1]), size);
 }
 
-void __cxa_finalize(void* f)
+void asmcall __cxa_finalize(void* f)
 {
   /* We must call every destructor (in reverse order) */
   if (f == 0)
