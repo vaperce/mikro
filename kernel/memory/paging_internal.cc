@@ -1,5 +1,5 @@
 /**
- * \file paging_iternal.cc
+ * \file paging_internal.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Paging internal class
  */
@@ -8,6 +8,6 @@
 
 namespace mem
 {
-/* Certainly the most interessant code of the world :D */
+/* Certainly the most interesting code of the world :D */
 PagingInternal pi;
 }

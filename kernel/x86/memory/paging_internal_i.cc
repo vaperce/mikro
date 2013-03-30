@@ -428,7 +428,7 @@ bool PagingInternalImpl<x86>::init(multiboot_info_t *info)
   nrPageRealNormal += 1;
 
   // Stack
-  // FIXME: Freeable?
+  // FIXME: Can be freed?
   if (!_tools.addStartKernelMapping(
         PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x2000), 2), false,
         startMapping))
@@ -509,11 +509,11 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
    * **************
    *
    * PHYSICAL MAPPING (from low to high addresses)
-   * > Low memory overlaping:
+   * > Low memory overlapping:
    *  - SMP Page
    *  - Kernel stack
    *  - Video Memory
-   * > Begining at kmap.paddr:
+   * > Beginning at kmap.paddr:
    *  - Section .text
    *  - Section .rodata
    *  - Section .data

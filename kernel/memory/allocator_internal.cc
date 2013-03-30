@@ -46,7 +46,7 @@ void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
 }
 
 /*
- * This allocator is really fast developped, dummy and not optimized
+ * This allocator is really fast developed, dummy and not optimized
  * Moreover it never unmaps any page!!!
  *
  * TODO: anything better
