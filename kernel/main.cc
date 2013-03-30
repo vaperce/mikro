@@ -28,6 +28,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
 
   init(info);
 
+  assert(true);
+
   test::manager->run();
 
   while (1)

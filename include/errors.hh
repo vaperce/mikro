@@ -8,13 +8,13 @@
 #define ERRORS_HH_
 
 #include "compiler_tools.hh"
-#include "display_manager.hh"
+#include "logger.hh"
 
 #define assert(x) \
   do { \
     if (unlikely(x)) { \
-      log::fatal << "Assertion failed in " << __FUNCTION__  << " at " << \
-          __FILE__ << ":" << __LINE__; \
+      log::fatal("PANIC") << "Assertion failed in " << __FUNCTION__  << \
+      " at " << __FILE__ << ":" << __LINE__; \
       panic(); \
     } \
   } while(0)

@@ -5,7 +5,7 @@
  */
 
 #include <allocator_internal.hh>
-#include <assert.hh>
+#include <errors.hh>
 #include <paging.hh>
 
 #define FREEBIT 0x8000
@@ -17,7 +17,7 @@ void KernelAllocator::init()
   if (!_list)
   {
     AllocStatus *as = (AllocStatus *) _pageHandler->getPage(0);
-    Assert::True(!as);
+    assert(!as);
 
     as->size = FREEBIT | (0x1000 - sizeof(AllocStatus));
     as->next = 0;
@@ -58,16 +58,13 @@ void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
  */
 void *KernelAllocator::allocate(size_t size, u16 flags)
 {
-  // TODO: change something to respect zones
-  Assert::True(!_list);
+  assert(!_list);
   /*
    * You can only allocate the size:
    *  - 4080B in 32 bit kernel
    *  - 4072B in 64 bit kernel
    */
-  //Assert::True(size > 0x1000 - 2 * sizeof(AllocStatus));
-  if (size > 0x1000 - 2 * sizeof(AllocStatus))
-    return 0;
+  assert(size > 0x1000 - 2 * sizeof(AllocStatus));
 
   AllocStatus *as = _list;
   unsigned int chunkSize;

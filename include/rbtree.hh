@@ -8,7 +8,7 @@
 #define RBTREE_HH
 
 #include <allocator.hh>
-#include <assert.hh>
+#include <errors.hh>
 #include <list.hh>
 #include <pair.hh>
 
@@ -68,7 +68,7 @@ class RbTree
 
         A &operator *()
         {
-          Assert::True(!_cur_it);
+          assert(!_cur_it);
           return _cur_it->_item;
         }
 
