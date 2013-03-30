@@ -8,7 +8,7 @@
 
 #include <multiboot.h>
 #include <multiboot_info.hh>
-#include <panic.hh>
+#include <errors.hh>
 #include <smp_manager.hh>
 #include <logger.hh>
 #include <test_manager.hh>
@@ -20,7 +20,8 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
     /* Something went wrong during boot, abort */
-    err::panic("Incorrect multiboot magic.");
+    log::fatal << "Incorrect multiboot magic.";
+    panic();
   }
 
   log::info("Mikro") << "Kernel is booting...";

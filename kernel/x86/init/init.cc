@@ -14,7 +14,8 @@
 #include <cpu_info.hh>
 #include <task_manager.hh>
 #include <paging.hh>
-#include <panic.hh>
+#include <errors.hh>
+#include <logger.hh>
 #include <arch/acpi.hh>
 
 #include <init.hh>
@@ -31,7 +32,10 @@ int init(multiboot_info_t* info)
   irq::manager.init();
 
   if (!mem::Paging::init(info))
-    err::panic("Paging initialization failed.");
+  {
+    log::fatal << "Paging initialization failed.";
+    panic();
+  }
 
   acpi::manager.init();
   smp::manager.init();

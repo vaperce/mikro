@@ -1,4 +1,6 @@
 #include <test_manager.hh>
+#include <errors.hh>
+#include <logger.hh>
 
 namespace test
 {
@@ -38,7 +40,10 @@ namespace test
         if (line[i - 1] == '\n')
           break;
         if (i == 511)
-          err::panic("Commande Buffer Overflow");
+        {
+          log::fatal << "Commande Buffer Overflow";
+          panic();
+        }
       }
       line[i - 1] = 0;
     

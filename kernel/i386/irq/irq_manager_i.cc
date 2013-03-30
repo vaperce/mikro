@@ -7,7 +7,7 @@
  */
 
 #include <logger.hh>
-#include <panic.hh>
+#include <errors.hh>
 #include <arch/gdt_manager.hh>
 
 #include <arch/asm.hh>
@@ -23,12 +23,14 @@ extern "C" void Name (void);
 
 extern "C" void generalFault(struct irq::RegsDump*)
 {
-  err::panic("General Protection Fault");
+  log::fatal << "General Protection Fault";
+  panic();
 }
 
 extern "C" void doubleFault(struct irq::RegsDump*)
 {
-  err::panic("Double Fault");
+  log::fatal << "Double Fault";
+  panic();
 }
 
 extern "C" void pageFault(struct irq::RegsDump* regs)
@@ -45,7 +47,8 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
   log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");
 
   /* FIXME: page fault reparation */
-  err::panic("PageFault not implemented");
+  log::fatal << "PageFault not implemented";
+  panic();
 }
 
 namespace irq
