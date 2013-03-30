@@ -20,15 +20,13 @@ extern "C" void k_main(unsigned long magic, multiboot_info_t*	info)
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
     /* Something went wrong during boot, abort */
-    log::fatal << "Incorrect multiboot magic.";
+    log::fatal("PANIC") << "Incorrect multiboot magic.";
     panic();
   }
 
   log::info("Mikro") << "Kernel is booting...";
 
   init(info);
-
-  assert(true);
 
   test::manager->run();
 

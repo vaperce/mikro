@@ -41,7 +41,7 @@ namespace test
           break;
         if (i == 511)
         {
-          log::fatal << "Commande Buffer Overflow";
+          log::fatal("Test") << "Commande Buffer Overflow";
           panic();
         }
       }

@@ -23,13 +23,13 @@ extern "C" void Name (void);
 
 extern "C" void generalFault(struct irq::RegsDump*)
 {
-  log::fatal << "General Protection Fault";
+  log::fatal("IRQ") << "General Protection Fault";
   panic();
 }
 
 extern "C" void doubleFault(struct irq::RegsDump*)
 {
-  log::fatal << "Double Fault";
+  log::fatal("IRQ") << "Double Fault";
   panic();
 }
 
@@ -47,7 +47,7 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
   log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");
 
   /* FIXME: page fault reparation */
-  log::fatal << "PageFault not implemented";
+  log::fatal("IRQ") << "PageFault not implemented";
   panic();
 }
 

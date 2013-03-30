@@ -15,6 +15,6 @@
  */
 extern "C" void __cxa_pure_virtual()
 {
-  log::fatal << "Call to a pure virtual function";
+  log::fatal("PANIC") << "Call to a pure virtual function";
   panic();
 }

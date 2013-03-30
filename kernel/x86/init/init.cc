@@ -33,7 +33,7 @@ int init(multiboot_info_t* info)
 
   if (!mem::Paging::init(info))
   {
-    log::fatal << "Paging initialization failed.";
+    log::fatal("Paging") << "Initialization failed.";
     panic();
   }
 
