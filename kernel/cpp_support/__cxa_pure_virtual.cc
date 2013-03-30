@@ -6,7 +6,8 @@
  *
  */
 
-#include <panic.hh>
+#include <errors.hh>
+#include <logger.hh>
 
 /* 
  * This function is called when a call to a virtual function happen
@@ -14,5 +15,6 @@
  */
 extern "C" void __cxa_pure_virtual()
 {
-  err::panic("Call to a pure virtual function");
+  log::fatal("PANIC") << "Call to a pure virtual function";
+  panic();
 }

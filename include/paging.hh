@@ -225,7 +225,6 @@ namespace mem
       static bool init(multiboot_info_t *info)
       {
         return pi.impl.init(info);
-        return true;
       }
 
       /**

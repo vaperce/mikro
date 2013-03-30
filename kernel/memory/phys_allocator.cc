@@ -27,7 +27,7 @@ unsigned int StdAllocator::bucketSize[] =
 
 PMemArea *PMemArea::halfSplit()
 {
-  Assert::True(_order == -1);
+  assert(_order == -1);
   size_t newNrPages = nrPages() >> 1;
 
   _order--;
@@ -422,7 +422,7 @@ PMemArea *PhysAllocator::getFreePMA(int order, u16 flags)
 
 bool PhysAllocator::setFreePMAS(List<PMemArea *> *pmas)
 {
-  Assert::True(!pmas);
+  assert(!pmas);
 
   for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
     if (!setFreePMA(*it))
@@ -433,7 +433,7 @@ bool PhysAllocator::setFreePMAS(List<PMemArea *> *pmas)
 
 bool PhysAllocator::setFreePMA(PMemArea *pma)
 {
-  Assert::True(!pma);
+  assert(!pma);
 
   pma->down();
   if (pma->isFree())

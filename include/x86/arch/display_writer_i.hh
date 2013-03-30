@@ -14,6 +14,7 @@
 # define DEFAULT_ATTR 0x07
 # define LINE_NUMBER 25
 # define COLUMN_NUMBER 80
+# define VIDEOMEM_VADDR 0xc00b8000
 
 namespace dsp
 {

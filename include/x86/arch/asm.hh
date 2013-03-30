@@ -90,6 +90,14 @@ GET_REG(ss)
 GET_REG(es)
 GET_REG(fs)
 GET_REG(gs)
+GET_REG(eax)
+GET_REG(ebx)
+GET_REG(ecx)
+GET_REG(edx)
+GET_REG(esp)
+GET_REG(ebp)
+GET_REG(esi)
+GET_REG(edi)
 
 # undef GET_CRX
 
