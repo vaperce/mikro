@@ -2,7 +2,7 @@
  * File: display_writer.hh
  * Author: Julien Freche <julien.freche@lse.epita.fr> 
  *
- * Description: Arch independant class that print char on screen
+ * Description: Arch independent class that print char on screen
  *
  */
 
