@@ -31,7 +31,7 @@ namespace smp
         INIT = 5,
         StartUP = 6
       };
-      
+
       enum DestinationMode
       {
         Physical = 0,

@@ -2,7 +2,7 @@
  * File: memory_manager.hh
  * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
- * Description: Arch independant class that manages memory
+ * Description: Arch independent class that manages memory
  *
  */
 

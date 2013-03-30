@@ -209,9 +209,9 @@ namespace mem
 
   /**
    * \class Paging
-   * \brief handle kernl space Address Space (unique in class Paging)
+   * \brief handle kernel space Address Space (unique in class Paging)
    */
-  // TODO: remove uneeded class
+  // TODO: remove unneeded class
   class Paging
   {
     public:

@@ -2,7 +2,7 @@
 # define SCHEDULER_RR_HH_
 
 /*
- * Scheduler Round Robin
+ * Round Robin Scheduler
  */
 
 # include <scheduler.hh>

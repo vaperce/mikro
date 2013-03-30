@@ -18,7 +18,7 @@ namespace test
       virtual void msg(const char *cmd) = 0;
       virtual void end() = 0;
   };
-  
+
   class PrinterSerial : public Printer
   {
     public:

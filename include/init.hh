@@ -1,6 +1,6 @@
 /*
- * File: init.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: init.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Init functions
  *

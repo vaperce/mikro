@@ -12,7 +12,7 @@
 #ifndef MIKRO64
 /* i386 case */
 
-// FIXME: prety simple setting, should be more cleverly set
+// FIXME: simple setting, should be more cleverly set
 #define KERNEL_AS_BEGIN           0xC0000000
 #define KERNEL_AS_END             0xFFFFFFFF
 

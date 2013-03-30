@@ -138,8 +138,8 @@ class Atomic
 
 /**
  * \class Atomic<x86>
- * \brief Every atomic assembly operations that can be usefull for x86
- *	  archictecture
+ * \brief Every atomic assembly operations that can be useful for x86
+ *	  architecture
  */
 template<>
 struct Atomic<x86>
@@ -312,7 +312,7 @@ namespace atomic
    * \brief compute an atomic exchanged add (cf Intel Manual)
    *
    * \param src source
-   * \param dest dstination
+   * \param dest destination
    */
   inline u32 xadd(u32 src, u32 *dest)
   {

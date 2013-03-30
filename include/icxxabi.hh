@@ -21,7 +21,7 @@ extern "C"
 int __cxa_atexit(void (*destructor) (void *), void* arg, void* dso);
 
 /*
- * If this functions is called with the null function, call EVERY desctructor.
+ * If this functions is called with the null function, call EVERY destructor.
  * Otherwise call only the specified destructor.
  */
 void asmcall __cxa_finalize(void* f);

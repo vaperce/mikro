@@ -5,7 +5,7 @@
 
 namespace scheduler
 {
-  
+
   class Scheduler
   {
     public:

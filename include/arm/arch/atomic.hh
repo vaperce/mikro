@@ -1,8 +1,8 @@
 /**
  * \file arm_atomic.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief Every atomic assembly operations that can be usefull for Arm
- *	  archictecture
+ * \brief Every atomic assembly operations that can be useful for Arm
+ *	  architecture
  */
 
 #ifndef ATOMIC_HH
@@ -10,8 +10,8 @@
 
 /**
  * \class Atomic
- * \brief Every atomic assembly operations that can be usefull for Arm
- *	  archictecture
+ * \brief Every atomic assembly operations that can be useful for Arm
+ *	  architecture
  */
 
 class Atomic

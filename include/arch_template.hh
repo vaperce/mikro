@@ -1,6 +1,6 @@
 /*
- * File: arch_template.c 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: arch_template.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Utilities classes for arch templates
  *
