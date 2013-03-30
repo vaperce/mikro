@@ -1,6 +1,6 @@
 /*
- * File: logger.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: logger.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Handle logs in the kernel side
  *
@@ -80,13 +80,13 @@ namespace log
             return *this;
 # endif
 
-        *this << "\n[" 
+        *this << "\n["
               << dsp::attr(_attr) << _name << dsp::attr(ATTR_DEFAULT)
               << "] ";
 
         if (module)
-          *this << dsp::attr(COLOR_BLACK | COLOR_LIGHT) 
-            << module << dsp::attr(ATTR_DEFAULT) << " : ";
+          *this << dsp::attr(COLOR_BLACK | COLOR_LIGHT)
+            << module << dsp::attr(ATTR_DEFAULT) << ": ";
 
         return *this;
       }
