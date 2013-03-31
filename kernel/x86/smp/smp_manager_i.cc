@@ -22,7 +22,7 @@ extern "C" char trampolineCR3[];
 extern "C" char trampolineStack[];
 extern "C" char trampolineJmpAddr[];
 
-static u32 wakeCPUCount;
+static volatile u32 wakeCPUCount;
 
 extern "C" asmcall void startAPKernel()
 {
