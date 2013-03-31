@@ -212,6 +212,7 @@ case $TARGET_ARCH in
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
     ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
+    CXXFLAGS="$CXXFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow"
     MACRO_ZONE_DMA="1"
     ;;
   "x86_64")
