@@ -1,6 +1,6 @@
 /*
- * File: cpu_info_i.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: cpu_info_i.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Informations about x86 CPUs
  *
@@ -22,6 +22,7 @@
 # define CPUID_FUN_INTEL_PROC_TOPO 0xb
 
 # define CPUID_FEATURE_HTT (1 << 28)
+# define CPUID_FEATURE_SSE (1 << 25)
 
 # define REGS_EAX 0
 # define REGS_EBX 1
@@ -60,6 +61,7 @@ namespace cpu
         return _hthread;
       }
 
+      bool hasSSE();
       void printInfos();
 
     private:

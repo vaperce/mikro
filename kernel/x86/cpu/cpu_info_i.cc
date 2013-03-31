@@ -1,6 +1,6 @@
 /*
- * File: cpu_info_i.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: cpu_info_i.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description:
  *
@@ -125,9 +125,21 @@ u32 CpuInfoImpl<x86>::_extractField(u32 n, u32 begin, u32 end)
   return ((n & hmask & lmask) >> begin);
 }
 
+bool CpuInfoImpl<x86>::hasSSE()
+{
+  u32 regs[4];
+
+  _cpuID(CPUID_FUN_STD_FEATURES, regs);
+
+  if (regs[REGS_EDX] & CPUID_FEATURE_SSE)
+    return true;
+
+  return false;
+}
+
 void CpuInfoImpl<x86>::_cpuID(u32 eax, u32 ecx, u32 regs[4])
 {
-  __asm__ __volatile__ ("cpuid" 
+  __asm__ __volatile__ ("cpuid"
                         : "=a" (regs[REGS_EAX]), "=b" (regs[REGS_EBX]),
                           "=c" (regs[REGS_ECX]), "=d" (regs[REGS_EDX])
                         : "a" (eax), "c" (ecx));

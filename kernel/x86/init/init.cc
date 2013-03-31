@@ -12,6 +12,7 @@
 #include <irq_manager.hh>
 #include <smp_manager.hh>
 #include <cpu_info.hh>
+#include <cpu_features.hh>
 #include <task_manager.hh>
 #include <paging.hh>
 #include <errors.hh>
@@ -43,6 +44,7 @@ int init(multiboot_info_t* info)
   // ACPI no more needed at this time
   acpi::manager.release();
 
+  cpu::features.init();
   task::manager->init();
 
   return 1;
