@@ -1,6 +1,6 @@
 /*
- * File: display_manager.cc 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: display_manager.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that defines stream operators to write on screen
  *
@@ -17,7 +17,7 @@ StreamBaseHelper hex(16);
 StreamBaseHelper dec(10);
 StreamBaseHelper bin(2);
 
-StreamAttributes attr(ATTR_DEFAULT); 
+StreamAttributes attr(ATTR_DEFAULT);
 
 DisplayManager::DisplayManager()
   : _base(10)
@@ -59,18 +59,20 @@ DisplayManager& DisplayManager::operator<<(void* ptr)
 
 DisplayManager& DisplayManager::operator<<(unsigned long val)
 {
-  char buff[64];
-  int i = 63;
-  
+  char buff[65];
+  int i = 64;
+
   if (!val)
   {
     *this << '0';
     return *this;
   }
 
+  buff[i--] = 0;
+
   for( ; val && i ; --i, val /= _base)
     buff[i] = "0123456789abcdef"[val % _base];
-  
+
   *this << &buff[i+1];
 
   return *this;
