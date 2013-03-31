@@ -83,6 +83,8 @@ MAKE=make
 ARCH_MACRO=""
 ARCH_GENERIC=""
 
+MIKRO_ROOT_PATH=`pwd`
+
 # Retrieve arguments
 for i
 do
@@ -266,6 +268,13 @@ BOCHS= bochs
 ECHO = $ECHO
 RM = rm -f
 MKDIR	= mkdir
+
+# Some paths
+MIKRO_ROOT_PATH = $MIKRO_ROOT_PATH/
+INCLUDE_PATH = $MIKRO_ROOT_PATH/include/
+BUILD_PATH = $MIKRO_ROOT_PATH/build-$TARGET_ARCH/
+KERNEL_PATH = kernel/
+TOOL_PATH = tools/
 
 # EOF
 EOF

@@ -11,17 +11,17 @@ ifdef POST_PROCESS
 	$(POST_PROCESS) $@
 endif
 
-$(BUILD_PATH)%.o: %.cc 
+$(BUILD_PATH)%.o: %.cc $(MIKRO_ROOT_PATH)Makefile.rules
 	@$(MKDIR) -p $(@D) 
 	@$(ECHO) "\t[CXX] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CXX) $(CXXFLAGS) -MMD -c $< -o $@
 
-$(BUILD_PATH)%.o: %.c 
+$(BUILD_PATH)%.o: %.c $(MIKRO_ROOT_PATH)Makefile.rules
 	@$(MKDIR) -p $(@D) 
 	@$(ECHO) "\t[CC] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CC) $(CFLAGS) -MMD -c $< -o $@
 
-$(BUILD_PATH)%.o: %.s
+$(BUILD_PATH)%.o: %.s $(MIKRO_ROOT_PATH)Makefile.rules
 	@$(MKDIR) -p $(@D)
 	@$(ECHO) "\t[AS] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(CPP) $(CPPFLAGS) $< | $(AS) $(ASFLAGS) -o $@
