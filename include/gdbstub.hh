@@ -4,35 +4,36 @@
  * \brief Gdb remote stub
  */
 
-class GdbStub
+#ifndef GDBSTUB_HH_
+#define GDBSTUB_HH_
+
+#include "arch/gdbstub_i.hh"
+#include "config.hh"
+#include "irq_manager.hh"
+#include "types.hh"
+
+namespace debug
 {
-  public:
-    void init();
 
-    static u8 hex(char in);
-    static void hex2mem(char *buff, char *to, u32 size);
-    static void mem2hex(char *in, char *buff, u32 size);
+  class GdbStub
+  {
+    public:
+      void init()
+      {
+        _impl.init();
+      }
 
-    static u32 hex2u32(char *buff)
-    {
-      u32 res;
-      hex2mem(buff, &res, 8);
+    void irqHandler(irq::RegsDump *regs);
 
-      return res;
-    }
+    private:
+      GdbStubImpl<ARCH_GENERIC> _impl;
 
-    static u64 hex2u64(char *buff)
-    {
-      u64 res;
-      hex2mem(buff, &res, 16);
+      bool handleRequest(u32 size, irq::RegsDump *regs);
+      bool readMemory(u32 size);
+      bool writeMemory(u32 size);
+  };
 
-      return res;
-    }
+  extern GdbStub gdbstub;
+}
 
-
-  private:
-    char _buff[1024];
-    GdbStubImpl<ARCH_GENERIC> _impl;
-
-    void handle_request(u32 size);
-};
+#endif /* !GDBSTUB_HH_ */
