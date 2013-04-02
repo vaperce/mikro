@@ -14,6 +14,7 @@
 
 namespace debug
 {
+  void irqHandler(irq::RegsDump *regs);
 
   class GdbStub
   {
@@ -23,17 +24,17 @@ namespace debug
         _impl.init();
       }
 
-    void irqHandler(irq::RegsDump *regs);
-
     private:
       GdbStubImpl<ARCH_GENERIC> _impl;
 
       bool handleRequest(u32 size, irq::RegsDump *regs);
       bool readMemory(u32 size);
       bool writeMemory(u32 size);
+
+      friend void irqHandler(irq::RegsDump *regs);
   };
 
-  extern GdbStub gdbstub;
+  extern GdbStub gdbStub;
 }
 
 #endif /* !GDBSTUB_HH_ */

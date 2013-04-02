@@ -10,7 +10,7 @@
 namespace debug
 {
 
-GdbStub gdbstub;
+GdbStub gdbStub;
 
 bool GdbStub::readMemory(u32 size)
 {
@@ -91,9 +91,7 @@ bool GdbStub::handleRequest(u32 size, irq::RegsDump *regs)
     /*
      * g
      * Read general registers.
-     * Register order: eax, ecx, edx, ebx, esp, ebp, esi, edi, eip, eflags, cs,
-     * ss, ds, es, fs, gs
-     */
+          */
     case 'g':
       if (!_impl.readRegs(regs, size))
         break;
@@ -123,7 +121,7 @@ bool GdbStub::handleRequest(u32 size, irq::RegsDump *regs)
      * Used to detach gdb from the remote system.
      */
     case 'D':
-      _impl.detach();
+      _impl.detach(regs);
       return true;
 
     default:
@@ -134,13 +132,15 @@ bool GdbStub::handleRequest(u32 size, irq::RegsDump *regs)
   return false;
 }
 
-void GdbStub::irqHandler(irq::RegsDump *regs)
+void irqHandler(irq::RegsDump *regs)
 {
   u32 size;
 
+  gdbStub._impl.haltReason();
+
   do
-    size = _impl.internal.receive();
-  while (handleRequest(size, regs));
+    size = gdbStub._impl.internal.receive();
+  while (gdbStub.handleRequest(size, regs));
 }
 
 }

@@ -35,7 +35,7 @@ namespace debug
     bool writeRegs(irq::RegsDump *regs, u32 size);
 
     void haltReason();
-    void detach();
+    void detach(irq::RegsDump *regs);
 
     GdbStubInternal internal;
   };

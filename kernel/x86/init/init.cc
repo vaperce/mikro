@@ -17,6 +17,7 @@
 #include <errors.hh>
 #include <logger.hh>
 #include <arch/acpi.hh>
+#include <gdbstub.hh>
 
 #include <init.hh>
 
@@ -30,6 +31,10 @@ int init(multiboot_info_t* info)
   cpu::info.init();
   mem::manager.init();
   irq::manager.init();
+
+#ifdef GDBSTUB
+  debug::gdbStub.init();
+#endif
 
   if (!mem::Paging::init(info))
   {

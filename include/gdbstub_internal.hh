@@ -45,6 +45,11 @@ namespace debug
         return res;
       }
 
+      u32 getPort()
+      {
+        return _port;
+      }
+
       char buff[1024];
 
     private:

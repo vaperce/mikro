@@ -293,7 +293,7 @@ if [ "$ZONE_DMA" -eq 1 ]; then
   echo '# define MIKRO_ZONE_DMA' >> ./include/config.hh
 fi
 if [ "$GDB_STUB" -eq 1 ]; then
-  echo '# define GDB_STUB' >> ./include/config.hh
+  echo '# define GDBSTUB' >> ./include/config.hh
 fi
 
 
