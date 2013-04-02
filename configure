@@ -82,6 +82,7 @@ MAKE=make
 
 ARCH_MACRO=""
 ARCH_GENERIC=""
+GDB_STUB=0
 
 # Retrieve arguments
 for i
@@ -93,6 +94,9 @@ do
       ;;
     "--release")
       RELEASE=1
+      ;;
+    "--gdbstub")
+      GDB_STUB=1
       ;;
     "--arch="*)
       TARGET_ARCH="${i##--arch=}"
@@ -108,7 +112,7 @@ do
       ;;
     *)
       echo "Unknown option -> $i"
-      echo "" 
+      echo ""
       usage
       exit 1
       ;;
@@ -210,7 +214,7 @@ case $TARGET_ARCH in
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="x86"
     ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
-    MACRO_ZONE_DMA="1"
+    ZONE_DMA=1
     ;;
   "x86_64")
     ASFLAGS="$ASFLAGS --64"
@@ -218,11 +222,12 @@ case $TARGET_ARCH in
     ARCH_GENERIC="x86"
     CXXFLAGS="$CXXFLAGS -m64 -mcmodel=large -mno-red-zone -mno-mmx -mno-sse"
     CXXFLAGS="$CXXFLAGS -mno-sse2 -mno-sse3 -mno-3dnow"
-    MACRO_ZONE_DMA="1"
+    ZONE_DMA=1
     ;;
   "armv7")
     ARCH_MACRO="MIKRO32"
     ARCH_GENERIC="arm"
+    ZONE_DMA=0
     ;;
 esac
 
@@ -282,7 +287,16 @@ cat <<EOF > ./include/config.hh
 # define $ARCH_MACRO
 # define ARCH $TARGET_ARCH
 # define ARCH_GENERIC $ARCH_GENERIC
-# define MIKRO_ZONE_DMA $MACRO_ZONE_DMA 
-
-#endif /* !CONFIG_HH_ */
 EOF
+
+if [ "$ZONE_DMA" -eq 1 ]; then
+  echo '# define MIKRO_ZONE_DMA' >> ./include/config.hh
+fi
+if [ "$GDB_STUB" -eq 1 ]; then
+  echo '# define GDB_STUB' >> ./include/config.hh
+fi
+
+
+
+echo '' >> ./include/config.hh
+echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
