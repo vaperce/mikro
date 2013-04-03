@@ -19,9 +19,6 @@ bool GdbStub::readMemory(u32 size)
   nrChars = _impl.internal.hex2int(&_impl.internal.buff[1], addr, size);
   _impl.internal.hex2int(&_impl.internal.buff[2 + nrChars], memSize, size);
 
-  log::debug("GdbStub") << dsp::hex << addr;
-  log::debug("GdbStub") << dsp::hex << memSize;
-
   _impl.internal.mem2hex((char *) addr, _impl.internal.buff, memSize);
   _impl.internal.send(_impl.internal.buff, memSize << 1);
 
