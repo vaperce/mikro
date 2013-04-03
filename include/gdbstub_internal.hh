@@ -27,23 +27,8 @@ namespace debug
 
       u8 hex(char in);
       void hex2mem(const char *buff, char *to, u32 size);
+      u32 hex2int(const char *buff, u32 &res, u32 size);
       void mem2hex(const char *in, char *buff, u32 size);
-
-      u32 hex2u32(const char *buff)
-      {
-        u32 res;
-        hex2mem(buff, (char *) &res, 8);
-
-        return res;
-      }
-
-      u64 hex2u64(const char *buff)
-      {
-        u64 res;
-        hex2mem(buff, (char *) &res, 16);
-
-        return res;
-      }
 
       u32 getPort()
       {

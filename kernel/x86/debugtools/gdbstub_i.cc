@@ -51,53 +51,53 @@ bool GdbStubImpl<x86>::readRegs(irq::RegsDump *regs, u32 size)
   size_t realEsp = archRegs->esp + 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->eax, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->ecx, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->edx, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->ebx, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &realEsp, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->ebp, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->esi, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->edi, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->eip, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->eflags, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->cs, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->ss, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->ds, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->es, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->fs, cBuff, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->gs, cBuff, sizeof(size_t));
 
-  internal.send(internal.buff, 16 * sizeof(size_t));
+  internal.send(internal.buff, 2 * 16 * sizeof(size_t));
 
   return true;
 }
@@ -110,54 +110,54 @@ bool GdbStubImpl<x86>::writeRegs(irq::RegsDump *regs, u32 size)
   irq::RegsDumpI386 *archRegs = (irq::RegsDumpI386 *) regs;
   char *cBuff = &internal.buff[1];
 
-  internal.hex2mem(cBuff, (char *) &archRegs->eax, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->eax, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->ecx, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->ecx, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->edx, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->edx, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->ebx, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->ebx, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
   size_t fakeEsp;
-  internal.hex2mem(cBuff, (char *) &fakeEsp, sizeof(size_t));
+  internal.hex2mem(cBuff, (char *) &fakeEsp, 2 * sizeof(size_t));
   archRegs->esp = fakeEsp - 2 * sizeof(size_t);
-  cBuff += sizeof(size_t);
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->ebp, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->ebp, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->esi, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->esi, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->edi, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->edi, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->eip, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->eip, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->eflags, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->eflags, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->cs, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->cs, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->ss, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->ss, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->ds, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->ds, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->es, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->es, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->fs, sizeof(size_t));
-  cBuff += sizeof(size_t);
+  internal.hex2mem(cBuff, (char *) &archRegs->fs, 2 * sizeof(size_t));
+  cBuff += 2 * sizeof(size_t);
 
-  internal.hex2mem(cBuff, (char *) &archRegs->gs, sizeof(size_t));
+  internal.hex2mem(cBuff, (char *) &archRegs->gs, 2 * sizeof(size_t));
 
   internal.send("OK", 2);
   return true;

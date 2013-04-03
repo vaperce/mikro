@@ -14,11 +14,13 @@ GdbStub gdbStub;
 
 bool GdbStub::readMemory(u32 size)
 {
-  if (size != 1 + 8 + 1 + 8)
-    return false;
+  u32 addr, memSize, nrChars;
 
-  u32 addr = _impl.internal.hex2u32(&_impl.internal.buff[1]);
-  u32 memSize = _impl.internal.hex2u32(&_impl.internal.buff[10]);
+  nrChars = _impl.internal.hex2int(&_impl.internal.buff[1], addr, size);
+  _impl.internal.hex2int(&_impl.internal.buff[2 + nrChars], memSize, size);
+
+  log::debug("GdbStub") << dsp::hex << addr;
+  log::debug("GdbStub") << dsp::hex << memSize;
 
   _impl.internal.mem2hex((char *) addr, _impl.internal.buff, memSize);
   _impl.internal.send(_impl.internal.buff, memSize << 1);
@@ -28,17 +30,14 @@ bool GdbStub::readMemory(u32 size)
 
 bool GdbStub::writeMemory(u32 size)
 {
-  if (size <= 1 + 8 + 1 + 8)
-    return false;
+  u32 addr, memSize, nrChars;
 
-  u32 addr = _impl.internal.hex2u32(&_impl.internal.buff[1]);
-  u32 mem_size = _impl.internal.hex2u32(&_impl.internal.buff[10]);
+  nrChars = _impl.internal.hex2int(&_impl.internal.buff[1], addr, size);
+  nrChars += _impl.internal.hex2int(&_impl.internal.buff[2 + nrChars], memSize,
+      size);
 
-  if (size != 1 + 8 + 1 + 8 + 1 + mem_size)
-    return false;
-
-  _impl.internal.hex2mem(&_impl.internal.buff[19], (char *) addr,
-      mem_size << 1);
+  _impl.internal.hex2mem(&_impl.internal.buff[3 + nrChars], (char *) addr,
+      memSize << 1);
   _impl.internal.send("OK", 2);
 
   return true;
@@ -121,14 +120,12 @@ bool GdbStub::handleRequest(u32 size, irq::RegsDump *regs)
      * Used to detach gdb from the remote system.
      */
     case 'D':
+    case 'k':
       _impl.detach(regs);
       return true;
-
-    default:
-      return false;
   }
 
-  log::warn("Gdb Stub") << "Invalid packet";
+  _impl.internal.send("", 0);
   return false;
 }
 
@@ -140,7 +137,7 @@ void irqHandler(irq::RegsDump *regs)
 
   do
     size = gdbStub._impl.internal.receive();
-  while (gdbStub.handleRequest(size, regs));
+  while (!gdbStub.handleRequest(size, regs));
 }
 
 }

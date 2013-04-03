@@ -14,13 +14,14 @@ char hexchars[] = "0123456789abcdef";
 
 u8 GdbStubInternal::hex(char in)
 {
-  if (in <= '9')
-    return in - '9';
-  else if (in <= 'f')
+  if (in >= '0' && in <= '9')
+    return in - '0';
+  else if (in >= 'a' && in <= 'f')
     return in - 'a' + 10;
-  else if (in <= 'F')
+  else if (in >= 'A' && in <= 'F')
     return in - 'A' + 10;
-  return 0;
+
+  return 42;
 }
 
 void GdbStubInternal::hex2mem(const char *buff, char *to, u32 size)
@@ -29,6 +30,25 @@ void GdbStubInternal::hex2mem(const char *buff, char *to, u32 size)
 
   for (u32 i = 0; i < (size >> 1); i++)
     *mem++ = (hex(*buff++) << 4) + hex(*buff++);
+}
+
+u32 GdbStubInternal::hex2int(const char *buff, u32 &res, u32 size)
+{
+  res = 0;
+  u8 hexVal;
+  u32 nrChars = 0;
+
+  for (u32 i = 0; i < size; i++)
+  {
+    hexVal = hex(*buff++);
+    if (hexVal > 0xF)
+      break;
+
+    res = (res << 4) | hexVal;
+    nrChars++;
+  }
+
+  return nrChars;
 }
 
 void GdbStubInternal::mem2hex(const char *in, char *buff, u32 size)
@@ -65,7 +85,8 @@ void GdbStubInternal::send(const char *buff, u32 size)
   do
   {
     serial::manager->write(_port, "$", 1);
-    serial::manager->write(_port, buff, size);
+    if (size)
+      serial::manager->write(_port, buff, size);
     serial::manager->write(_port, "#", 1);
     serial::manager->write(_port, cs_char, 2);
 
@@ -89,7 +110,7 @@ u32 GdbStubInternal::receive()
       serial::manager->read(_port, &buff[size], 1);
     while (buff[size++] != '#');
 
-    size -= 2;
+    size--;
 
     u8 cs_computed = checksum(buff, size);
     u8 cs_sent;
