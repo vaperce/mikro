@@ -306,7 +306,10 @@ if [ "$GDB_STUB" -eq 1 ]; then
   echo '# define GDBSTUB' >> ./include/config.hh
 fi
 
-
-
 echo '' >> ./include/config.hh
 echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
+
+cat <<EOF > mikrob.conf
+k mikro
+b
+EOF

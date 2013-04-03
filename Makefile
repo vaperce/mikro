@@ -3,6 +3,7 @@
 -include Makefile.rules
 
 KERNEL_NAME = mikro
+MIKROB_CONFIG = mikrob.conf
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
 STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH)/stage1.bin
 STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
@@ -92,13 +93,13 @@ vdisk: bootloader kernel
 	fi
 	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
 	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG)
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG)
 
 clean::
 	$(RM) $(BUILD_PATH)$(FLOPPY)
 
 distclean::
-	$(RM) -R build-* $(MNT_POINT) Makefile.rules
+	$(RM) -R build-* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)
 	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
 
 
