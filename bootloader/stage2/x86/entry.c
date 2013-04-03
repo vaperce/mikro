@@ -19,6 +19,7 @@
 #include "utils.h"
 #include "multiboot_info.h"
 #include "elf_loader.h"
+#include "allocator.h"
 
 #include "entry.h"
 
@@ -58,7 +59,15 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   log_init();
   log_display_string("Mikro-bootloader - Stage 2\n\n");
 
-  char buff[512];
+  if (allocator_init(mem_map, entry_number) != 0)
+    abort("Could not init the early allocator");
+
+  /* Save the memory map to a safe location */
+  struct e820entry* saved_mem_map = malloc(sizeof (struct e820entry) * entry_number);
+  memcpy(saved_mem_map, mem_map, sizeof (struct e820entry) * entry_number);
+  mem_map = saved_mem_map;
+
+  char* buff = malloc(sizeof (char) * 512);
   enum Drive drv = Master;
   struct BootSector* bsector = (struct BootSector*)buff;
   u32 lba_start = 0;
