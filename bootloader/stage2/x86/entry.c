@@ -23,11 +23,48 @@
 
 #include "entry.h"
 
-#define KERNEL_NAME "mikro"
+#define CONFIG_FILE_NAME "mikrob.conf"
+#define CONFIG_FILE_SIZE_MAX 4096
 
-static ELF_EHDR* loadKernelOnExt2(u64 lba_start,
+static ELF_EHDR* loadKernelOnExt2(struct Ext2Infos* infos,
+                                  struct Ext2Inode* root_ino,
+                                  const char* k_name,
                                   struct e820entry* mem_map,
                                   u32 entry_number)
+{
+  char kernel_ino_buff[1024 << infos->spb->s_log_block_size];
+  struct Ext2Inode* kernel_ino = ext2GetFileFromDir(infos, root_ino,
+                                                    kernel_ino_buff,
+                                                    k_name);
+  if (kernel_ino == 0)
+    abort("Kernel image not found.");
+
+  return elfLoad(infos, kernel_ino, mem_map, entry_number);
+}
+
+static void boot(ELF_EHDR* elf_h, struct e820entry* mem_map, u32 entry_number)
+{
+  if (elf_h == 0)
+    abort("Kernel loading fail");
+
+  multiboot_info_t info;
+  struct multiboot_header* multi_h =
+                           findMultibootHeader((char*)elf_h);
+
+  if (multi_h == 0)
+    abort("Kernel is not multiboot compliant");
+  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
+
+  void* ep = (void*)elf_h->e_entry;
+
+  JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, &info, ep);
+
+  /* Should never be reached */
+  abort("Fail to jump to the kernel code");
+}
+
+static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
+                              u32 entry_number)
 {
   struct Ext2Infos infos;
   struct Ext2Super spb;
@@ -44,14 +81,44 @@ static ELF_EHDR* loadKernelOnExt2(u64 lba_start,
   struct Ext2Inode* root_ino = ext2GetInode(&infos, root_ino_buff,
                                             EXT2_ROOT_INO);
 
-  char kernel_ino_buff[1024 << spb.s_log_block_size];
-  struct Ext2Inode* kernel_ino = ext2GetFileFromDir(&infos, root_ino,
-                                                    kernel_ino_buff,
-                                                    KERNEL_NAME);
-  if (kernel_ino == 0)
-    abort("Kernel image not found.");
+  char config_ino_buff[1024 << spb.s_log_block_size];
+  struct Ext2Inode* config_ino = ext2GetFileFromDir(&infos, root_ino,
+                                                    config_ino_buff,
+                                                    CONFIG_FILE_NAME);
 
-  return elfLoad(&infos, kernel_ino, mem_map, entry_number);
+  char* config_file = malloc(CONFIG_FILE_SIZE_MAX);
+  ext2ReadFileContent(&infos, config_ino, config_file);
+
+  ELF_EHDR* elf_h = 0;
+
+  while (1)
+  {
+    switch (config_file[0])
+    {
+      case ('k'):
+        {
+          char* k_name = &(config_file[2]);
+
+          while (config_file[0] != '\n')
+            config_file++;
+          config_file[0] = 0;
+          config_file++;
+
+          elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
+          break;
+        }
+      case ('b'):
+        {
+          boot(elf_h, mem_map, entry_number);
+          break;
+        }
+      default:
+        {
+          abort("Unknown command in the config file");
+        }
+    }
+
+  }
 }
 
 void entry(struct e820entry* mem_map, u32 entry_number)
@@ -75,23 +142,5 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   readATA(drv, 0, 1, (short*)buff);
   lba_start = findBootable(bsector);
 
-  ELF_EHDR* elf_h = loadKernelOnExt2(lba_start, mem_map, entry_number);
-
-  if (elf_h == 0)
-    abort("Kernel loading fail");
-
-  multiboot_info_t info;
-  struct multiboot_header* multi_h =
-                           findMultibootHeader((char*)elf_h);
-
-  if (multi_h == 0)
-    abort("Kernel is not multiboot compliant");
-  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
-
-  void* ep = (void*)elf_h->e_entry;
-
-  JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, &info, ep);
-
-  /* Should never be reached */
-  abort("Fail to jump to the kernel code");
+  parse_config_file(lba_start, mem_map, entry_number);
 }
