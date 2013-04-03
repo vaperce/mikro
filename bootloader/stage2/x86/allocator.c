@@ -6,7 +6,6 @@
  *
  */
 
-#include "logger.h"
 #include "allocator.h"
 
 static void* mem_limit;
@@ -21,25 +20,17 @@ int allocator_init(struct e820entry* mem_map, u32 entry_number)
         return -1;
 
       mem_limit = (char*)mem_map[i].addr + mem_map[i].len;
-      log_display_string("mem_limit = ");
-      log_display_number((u32)mem_limit, 16);
-      log_display_string("\n");
     }
   }
 
+  // FIXME: Remove this line when kernel panic is solved
   mem_limit = (void*)0x400000;
   return 0;
 }
 
 void* malloc(size_t sz)
 {
-      log_display_string("size = ");
-      log_display_number(sz, 10);
-      log_display_string("\n");
   mem_limit = (char*)mem_limit - (sz + 512);
-      log_display_string("return addr = ");
-      log_display_number((u32)mem_limit, 16);
-      log_display_string("\n");
   return mem_limit;
 }
 
