@@ -55,7 +55,7 @@ static void* loadModuleOnExt2(struct Ext2Infos* infos,
     abort("Module image not found.");
 
   u64 len = module_ino->i_size;
-  char* data = malloc(len);
+  char* data = malloc_page_aligned(len);
   *end_addr = (u64)(data + len);
 
   ext2ReadFileContent(infos, module_ino, data);
