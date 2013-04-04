@@ -24,4 +24,7 @@ int fillMultibootInfo(struct multiboot_header* header,
 /* True if the kernel wants aligned module */
 u8 multibootAlignModule(struct multiboot_header* header);
 
+int addMultibootModule(multiboot_info_t* info, void* start, void* end,
+                       const char* name);
+
 #endif /* !MULTIBOOT_INFO_H_ */

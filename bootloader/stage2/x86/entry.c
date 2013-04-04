@@ -42,22 +42,37 @@ static ELF_EHDR* loadKernelOnExt2(struct Ext2Infos* infos,
   return elfLoad(infos, kernel_ino, mem_map, entry_number);
 }
 
-static void boot(ELF_EHDR* elf_h, struct e820entry* mem_map, u32 entry_number)
+static void* loadModuleOnExt2(struct Ext2Infos* infos,
+                              struct Ext2Inode* root_ino,
+                              const char* m_name,
+                              u64* end_addr)
+{
+  char module_ino_buff[1024 << infos->spb->s_log_block_size];
+  struct Ext2Inode* module_ino = ext2GetFileFromDir(infos, root_ino,
+                                                    module_ino_buff,
+                                                    m_name);
+  if (module_ino == 0)
+    abort("Module image not found.");
+
+  u64 len = module_ino->i_size;
+  char* data = malloc(len);
+  *end_addr = (u64)(data + len);
+
+  ext2ReadFileContent(infos, module_ino, data);
+
+  return data;
+}
+
+static void boot(ELF_EHDR* elf_h, multiboot_info_t* info)
 {
   if (elf_h == 0)
     abort("Kernel loading fail");
 
-  multiboot_info_t info;
-  struct multiboot_header* multi_h =
-                           findMultibootHeader((char*)elf_h);
-
-  if (multi_h == 0)
+  if (info == 0)
     abort("Kernel is not multiboot compliant");
-  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
 
   void* ep = (void*)elf_h->e_entry;
-
-  JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, &info, ep);
+  JUMP_TO_KERNEL(MULTIBOOT_BOOTLOADER_MAGIC, info, ep);
 
   /* Should never be reached */
   abort("Fail to jump to the kernel code");
@@ -91,6 +106,12 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
 
   ELF_EHDR* elf_h = 0;
 
+  /* Add infos to the multiboot header */
+  multiboot_info_t info;
+  struct multiboot_header* multi_h =
+                           findMultibootHeader((char*)elf_h);
+  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
+
   while (1)
   {
     switch (config_file[0])
@@ -109,7 +130,21 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
         }
       case ('b'):
         {
-          boot(elf_h, mem_map, entry_number);
+          boot(elf_h, &info);
+          break;
+        }
+      case ('m'):
+        {
+          char* m_name = &(config_file[2]);
+
+          while (config_file[0] != '\n')
+            config_file++;
+          config_file[0] = 0;
+          config_file++;
+
+          u64 end = 0;
+          void* start = loadModuleOnExt2(&infos, root_ino, m_name, &end);
+          addMultibootModule(&info, start, (void*)end, m_name);
           break;
         }
       default:

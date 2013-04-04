@@ -8,9 +8,14 @@
 
 #include <types.hh>
 
+#include "allocator.h"
 #include "abort.h"
 
 #include "multiboot_info.h"
+
+#define MODULE_MAX 256
+
+static struct multiboot_mod_list* mods;
 
 struct multiboot_header* findMultibootHeader(char* file_content)
 {
@@ -50,6 +55,28 @@ void fillMultibootMemInfo(multiboot_info_t* info,
   }
 }
 
+static void create_mods_info(multiboot_info_t* info)
+{
+  mods = malloc(sizeof (struct multiboot_mod_list) * MODULE_MAX);
+  info->mods_count = 0;
+  info->mods_addr = (multiboot_uint32_t)mods;
+}
+
+int addMultibootModule(multiboot_info_t* info, void* start, void* end,
+                       const char* name)
+{
+  if (info->mods_count == MODULE_MAX)
+    return -1;
+
+  mods[info->mods_count].mod_start = (multiboot_uint32_t)start;
+  mods[info->mods_count].mod_end = (multiboot_uint32_t)end;
+  mods[info->mods_count].cmdline = (multiboot_uint32_t)name;
+  mods[info->mods_count].pad = 0;
+  info->mods_count++;
+
+  return 0;
+}
+
 int fillMultibootInfo(struct multiboot_header* header,
                       multiboot_info_t* info,
                       struct e820entry* mmap,
@@ -67,6 +94,8 @@ int fillMultibootInfo(struct multiboot_header* header,
     abort("Multiboot video info is not currently supported");
   if ((header->flags & MULTIBOOT_AOUT_KLUDGE) > 0)
     abort("Multiboot aout kludge is not currently supported");
+
+  create_mods_info(info);
 
   return 1;
 }
