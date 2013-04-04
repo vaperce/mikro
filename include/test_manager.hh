@@ -6,6 +6,7 @@
 # include <cstring.hh>
 
 # include <test/test_irq.hh>
+# include <test/test_task.hh>
 
 namespace test
 {

@@ -11,6 +11,7 @@ namespace test
 
   TestHanlde    tests [] = {
     {"irq", &TestIRQ::run},
+    {"task", &TestTask::run},
     {0, 0}
   };
 
