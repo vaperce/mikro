@@ -48,7 +48,7 @@ bool GdbStubImpl<x86>::readRegs(irq::RegsDump *regs, u32 size)
   (void) size;
   irq::RegsDumpI386 *archRegs = (irq::RegsDumpI386 *) regs;
   char *cBuff = internal.buff;
-  size_t realEsp = archRegs->esp + 2 * sizeof(size_t);
+  size_t realEsp = archRegs->esp + 5 * sizeof(size_t);
 
   internal.mem2hex((char *) &archRegs->eax, cBuff, sizeof(size_t));
   cBuff += 2 * sizeof(size_t);
@@ -124,7 +124,7 @@ bool GdbStubImpl<x86>::writeRegs(irq::RegsDump *regs, u32 size)
 
   size_t fakeEsp;
   internal.hex2mem(cBuff, (char *) &fakeEsp, 2 * sizeof(size_t));
-  archRegs->esp = fakeEsp - 2 * sizeof(size_t);
+  archRegs->esp = fakeEsp - 5 * sizeof(size_t);
   cBuff += 2 * sizeof(size_t);
 
   internal.hex2mem(cBuff, (char *) &archRegs->ebp, 2 * sizeof(size_t));
