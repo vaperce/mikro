@@ -12,6 +12,11 @@ static void* mem_limit;
 
 int allocator_init(struct e820entry* mem_map, u32 entry_number)
 {
+  (void)mem_map;
+  (void)entry_number;
+
+  // FIXME: Do something smart ?
+#if 0
   for (u32 i = 0; i < entry_number; i++)
   {
     if (mem_map[i].addr == MEM_UPPER)
@@ -22,15 +27,16 @@ int allocator_init(struct e820entry* mem_map, u32 entry_number)
       mem_limit = (char*)mem_map[i].addr + mem_map[i].len;
     }
   }
+#endif
 
-  // FIXME: Remove this line when kernel panic is solved
+  // Use this addr because it is the last mapped by mikro
   mem_limit = (void*)0x400000;
   return 0;
 }
 
 void* malloc(size_t sz)
 {
-  mem_limit = (char*)mem_limit - (sz + 512);
+  mem_limit = (char*)mem_limit - sz;
   return mem_limit;
 }
 
