@@ -95,6 +95,7 @@ namespace mem
       void add(void *paddr, void *vaddr, size_t nrPages, u16 flags);
       void change(void *vaddr, size_t nrPages, u16 rights);
       void free(void *vaddr, size_t nrPages);
+      void *getPaddr(void *vaddr);
 
       u32 getPtsPaddr()
       {
@@ -122,6 +123,7 @@ namespace mem
       bool change(void *pd_vaddr, void *vaddr, size_t nrPages, u16 rights);
       void attachKernel(void *pd_vaddr);
       bool free(void *pd_vaddr, void *vaddr, size_t nrPages);
+      void *getPaddr(void *pd_vaddr, void *vaddr);
 
     private:
       PagingBasics _basics;

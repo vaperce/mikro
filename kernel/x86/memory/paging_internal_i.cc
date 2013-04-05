@@ -153,6 +153,20 @@ void PageTableKernel::free(void *vaddr, size_t nrPages)
   }
 }
 
+
+void *PageTableKernel::getPaddr(void *vaddr)
+{
+  assert((u32) vaddr < KERNEL_AS_BEGIN);
+
+  Pte *pte = (Pte *) _pts_vaddr;
+  pte += VIRT2PHYS((u32) vaddr) >> 12;
+
+  if (!pte->p)
+    return 0;
+
+  return (void *) ((pte->addr << 12) | ((size_t) vaddr & 0xFFF));
+}
+
 bool PageTableUser::create(void **paddr, void **vaddr)
 {
   if (!pi.kASInternal.kmap(paddr, vaddr))
@@ -363,6 +377,25 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
   return true;
 }
 
+void *PageTableUser::getPaddr(void *pd_vaddr, void *vaddr)
+{
+  Pde *pde = (Pde *) pd_vaddr;
+  pde += _basics.pdt_offset(vaddr);
+
+  if (!pde->p)
+    return 0;
+
+  void *pt_vaddr = pi.kASInternal.temporaryMap((void *) (pde->addr << 12));
+  if (!pt_vaddr)
+    return 0;
+
+  Pte *pte = (Pte *) pt_vaddr;
+  pte += _basics.pt_offset(vaddr);
+
+  pi.kASInternal.temporaryUnmap(pt_vaddr);
+
+  return (void *) ((pte->addr << 12) | ((size_t) vaddr & 0xFFF));
+}
 
 bool PagingInternalImpl<x86>::init(multiboot_info_t *info)
 {

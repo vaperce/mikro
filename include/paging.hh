@@ -113,6 +113,19 @@ namespace mem
       bool munmap(void *vaddr);
 
       /**
+       * \fn getPaddr
+       * \brief return physical address of virtual address
+       * Return 0 on error
+       *
+       * \param vaddr virtual address to convert
+       *
+       */
+      void *getPaddr(void *vaddr)
+      {
+        return pi.impl.pageTableUser.getPaddr(_vaddr_pdt, vaddr);
+      }
+
+      /**
        * \fn getPDT
        * \brief return PDT physical address
        *
@@ -198,6 +211,20 @@ namespace mem
        *
        */
       bool munmap(void *vaddr);
+
+      /**
+       * \fn getPaddr
+       * \brief return physical address of virtual address
+       * Return 0 on error
+       *
+       * \param vaddr virtual address to convert
+       *
+       */
+      void *getPaddr(void *vaddr)
+      {
+        return pi.impl.pageTableKernel.getPaddr(vaddr);
+      }
+
   };
 
 
