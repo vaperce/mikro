@@ -116,6 +116,8 @@ namespace task
     task->regs.es = task->regs.ds;
     task->regs.gs = task->regs.ds;
     task->regs.fs = task->regs.ds;
+  
+    task->regs.eflags = (1 << 1) | (1 << 9);
 
     /* 2 */
 
