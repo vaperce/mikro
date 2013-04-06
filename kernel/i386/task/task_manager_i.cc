@@ -53,15 +53,13 @@ namespace task
   /* 1 - Save curent task
    * 2 - Set kernel stack in tss
    * 3 - Set environement in stack
-   * 4 - Acknolegde interrutpion
-   * 5 - Set CR3
+   * 4 - Set CR3
    */
 
   void TaskManagerI386::switchTo(Task *task_from, Task *task_to)
   {
     TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
     TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
-    irq::IRQManager *irq_m;
     irq::RegsDumpI386 *cur_regs;
 
     cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager.getCurrentRegsDump());
@@ -77,13 +75,7 @@ namespace task
     memcpy(cur_regs, &task_to_i->regs, sizeof (irq::RegsDumpI386));
 
     /* 4 */
-    irq_m = &irq::manager;
-    irq_m->arch.pic_manager.acknolegde(cur_regs->int_num - PIC_MASTER_INTR);
-
-
-    /* 5 */
     asmf::regs::set_cr3(task_to_i->cr3);
-
   }
 
   /*
@@ -136,6 +128,7 @@ namespace task
 
     /* 5 */
     task->cr3 = reinterpret_cast<u32>(task->as->getPDT());
+
 
     return task;
   }
