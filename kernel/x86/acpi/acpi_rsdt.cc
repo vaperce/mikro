@@ -32,8 +32,7 @@ bool RSDTManager::init(void* addr)
   if (strncmp(_rsdt_ptr->header.sig, ACPI_RSDT_SIGN_STR, ACPI_TABLE_SIGN_STR_LEN) != 0)
   {
     mem::kernelAD.munmap(_page_addr);
-    if (_page_addr == 0)
-      return false;
+    return false;
   }
 
   return true;
