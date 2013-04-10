@@ -48,7 +48,7 @@ namespace acpi
   {
     public:
       MADTManager();
-      void init(RSDTManager* rsdt);
+      bool init(RSDTManager* rsdt);
       void parseCPUs();
 
       inline u32 getCPUCount()

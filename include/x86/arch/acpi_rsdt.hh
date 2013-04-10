@@ -25,7 +25,7 @@ namespace acpi
   {
     public:
       ~RSDTManager();
-      void init(void* addr);
+      bool init(void* addr);
       void release();
 
       inline u32 getEntryNumber()

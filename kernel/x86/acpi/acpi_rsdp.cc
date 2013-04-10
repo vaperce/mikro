@@ -16,7 +16,7 @@ namespace acpi
 
 RSDPManager rsdp;
 
-void RSDPManager::init()
+bool RSDPManager::init()
 {
   /*
    * According to spec, search in:
@@ -29,16 +29,20 @@ void RSDPManager::init()
   if (ebda_addr)
   {
     // FIXME: use virtual addr
-    _rsdp_ptr = _searchRSDTinZone(ebda_addr, 0x400);
+    _rsdp_ptr = _searchRSDPinZone(ebda_addr, 0x400);
     if (_rsdp_ptr)
-      return;
+      return true;
   }
 
   // FIXME: use virtual addr
-  _rsdp_ptr = _searchRSDTinZone(0xe0000, 0x20000);
+  _rsdp_ptr = _searchRSDPinZone(0xe0000, 0x20000);
+  if (_rsdp_ptr)
+    return true;
+
+  return false;
 }
 
-struct Rsdp* RSDPManager::_searchRSDTinZone(size_t addr, size_t len)
+struct Rsdp* RSDPManager::_searchRSDPinZone(size_t addr, size_t len)
 {
   char* addr_ptr = (char*)addr;
 

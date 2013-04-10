@@ -22,9 +22,9 @@ MADTManager::MADTManager()
 {
 }
 
-void MADTManager::init(RSDTManager* rsdp)
+bool MADTManager::init(RSDTManager* rsdp)
 {
-  findACPITable(rsdp, ACPI_MADT_SIGN_STR);
+  return findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 
 void MADTManager::parseCPUs()

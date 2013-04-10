@@ -7,30 +7,61 @@
  */
 
 #include <arch/acpi.hh>
+#include <logger.hh>
 
 namespace acpi
 {
 
 ACPIManager manager;
 
-void ACPIManager::init()
+ACPIManager::ACPIManager()
+  : rsdp(0),
+    rsdt(0),
+    madt(0)
+{
+}
+
+bool ACPIManager::init()
 {
   rsdp = new RSDPManager();
-  rsdp->init();
+  if (!rsdp->init())
+  {
+    log::err("ACPI") << "Unable to find RSDP";
+    release();
+    return false;
+  }
 
   rsdt = new RSDTManager();
-  rsdt->init(rsdp->getRSDTAddr());
+  if (!rsdt->init(rsdp->getRSDTAddr()))
+  {
+    log::err("ACPI") << "Unable to find RSDT";
+    release();
+    return false;
+  }
 
   madt = new MADTManager();
-  madt->init(rsdt);
+  if (!madt->init(rsdt))
+  {
+    log::err("ACPI") << "Unable to find MADT";
+    release();
+    return false;
+  }
+
   madt->parseCPUs();
+
+  return true;
 }
 
 void ACPIManager::release()
 {
-  delete madt;
-  delete rsdt;
-  delete rsdp;
+  if (madt)
+    delete madt;
+
+  if (rsdt)
+    delete rsdt;
+
+  if (rsdp)
+    delete rsdp;
 }
 
 }

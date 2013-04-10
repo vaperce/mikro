@@ -43,11 +43,15 @@ int init(multiboot_info_t* info)
     panic();
   }
 
-  acpi::manager.init();
-  smp::manager.init();
-
-  // ACPI no more needed at this time
-  acpi::manager.release();
+  if (acpi::manager.init())
+  {
+    smp::manager.init();
+    acpi::manager.release();
+  }
+  else
+  {
+    log::warn("SMP") << "Unable to find infos about CPU(s)";
+  }
 
   cpu::features.init();
   task::manager->init();

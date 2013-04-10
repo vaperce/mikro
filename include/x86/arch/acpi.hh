@@ -18,7 +18,8 @@ namespace acpi
   class ACPIManager
   {
     public:
-      void init();
+      ACPIManager();
+      bool init();
       void release();
 
       RSDPManager* rsdp;

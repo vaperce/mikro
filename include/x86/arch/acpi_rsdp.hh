@@ -1,6 +1,6 @@
 /*
- * File: acpi_rsdp.c 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_rsdp.c
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Root System Descriptor Pointer
  *
@@ -34,7 +34,7 @@ namespace acpi
   class RSDPManager
   {
     public:
-      void init();
+      bool init();
 
       void* getRSDTAddr()
       {
@@ -44,7 +44,7 @@ namespace acpi
       }
 
     private:
-      struct Rsdp* _searchRSDTinZone(size_t addr, size_t len);
+      struct Rsdp* _searchRSDPinZone(size_t addr, size_t len);
 
       struct Rsdp* _rsdp_ptr;
   };
