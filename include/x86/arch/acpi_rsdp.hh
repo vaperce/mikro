@@ -9,8 +9,8 @@
 #ifndef ACPI_RSDP_HH_
 # define ACPI_RSDP_HH_
 
-# define ACPI_RSDP_SIGN_STR "RSD PTR"
-# define ACPI_RSDP_SIGN_STR_LEN 7
+# define ACPI_RSDP_SIGN_STR "RSD PTR "
+# define ACPI_RSDP_SIGN_STR_LEN 8
 
 # include <types.hh>
 
@@ -18,7 +18,7 @@ namespace acpi
 {
   struct Rsdp
   {
-    char sig[8];
+    char sig[ACPI_RSDP_SIGN_STR_LEN];
     u8 cksum;
     char oemid[6];
     u8 rev;
