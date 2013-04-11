@@ -7,6 +7,7 @@
 #ifndef PHYS_ALLOCATOR_HH_
 #define PHYS_ALLOCATOR_HH_
 
+#include "arch/asm.hh"
 #include "config.hh"
 #include "map.hh"
 #include "set.hh"
@@ -20,26 +21,16 @@ namespace mem
   {
     public:
       PMemArea(void *paddr_begin, unsigned long nrPages, int order = -1)
-        : _paddr_begin(paddr_begin), _count(0)
+        : _paddr_begin(paddr_begin), _count(0), _order(order)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
-        // TODO: optim here
-        if (order == -1)
-          _order = computeOrder(nrPages);
-        else
-          _order = order;
       }
 
       PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
-        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
-      {
-        // TODO: optim here
-        if (order == -1)
-          _order = computeOrder(nrPages());
-        else
-          _order = order;
-      }
+        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0),
+          _order(order)
+      { }
 
       bool operator <(const PMemArea &pma) const
       {
@@ -48,12 +39,12 @@ namespace mem
 
       void up()
       {
-        _count++; // TODO: must be atomic inc in SMP
+        asmf::Atomic<ARCH_GENERIC>::inc(&_count);
       }
 
       void down()
       {
-        _count--; // TODO: must be atomic dec in SMP
+        asmf::Atomic<ARCH_GENERIC>::dec(&_count);
       }
 
       bool isFree() const
@@ -76,14 +67,16 @@ namespace mem
         return ((size_t) _paddr_end - (size_t) _paddr_begin + 1) >> 12;
       }
 
-      int order() const
+      static int computeOrder(size_t nrPage);
+
+      int order()
       {
+        if (_order == -1)
+          _order = computeOrder(nrPages());
         return _order;
       }
 
       PMemArea *halfSplit();
-
-      static int computeOrder(size_t nrPage);
 
     private:
       void *_paddr_begin;
