@@ -38,8 +38,9 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
       if (h->len > PAGE_SIZE)
       {
         mem::kernelAD.munmap(_page_addr);
-        // FIXME: h->len / PAGE_SIZE should be rounded up
-        _page_addr = mem::kernelAD.mmap(0, mem::tools::alignOnPage(table_addr), h->len / PAGE_SIZE, mem::READ);
+        _page_addr = mem::kernelAD.mmap(0, mem::tools::alignOnPage(table_addr),
+                                           mem::tools::length2nrPages(h->len),
+                                           mem::READ);
         _table_addr = (char*)_page_addr + offset;
       }
 
