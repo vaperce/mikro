@@ -41,7 +41,7 @@ boot-bootloader: $(BUILD_PATH)$(FLOPPY) $(EMUL)-bootloader
 
 boot-debug: all vdisk $(EMUL)-debug
 
-boot-debug2: all vdisk $(EMUL)-debug2
+boot-debug-monitor: all vdisk $(EMUL)-debug-monitor
 
 ## Emulators managment
 
@@ -64,7 +64,7 @@ qemu-debug:
 	sleep 1
 	$(GDB) $(KERNEL_IMG)
 
-qemu-debug2:
+qemu-debug-monitor:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
 
 bochs:
@@ -77,6 +77,9 @@ bochs-debug:
 
 bochs-kernel:
 	$(ECHO) "Not implemented"
+
+bochs-debug-monitor:
+	$(ECHO) "Not implemented with bochs"
 
 bochs-bootloader:
 	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
