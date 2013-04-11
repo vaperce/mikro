@@ -72,4 +72,32 @@ class SpinlockImpl<x86>
     ticket_lock _lock;
 };
 
+template<typename T>
+class SpinlockIntImpl
+{
+};
+
+template<>
+class SpinlockIntImpl<x86>
+  : public SpinlockImpl<x86>
+{
+  public:
+    SpinlockIntImpl<x86>()
+      : SpinlockImpl<x86>()
+    { }
+
+    void lock()
+    {
+      asmf::irq::cli();
+      SpinlockImpl<x86>::lock();
+    }
+
+    void unlock()
+    {
+      SpinlockImpl<x86>::unlock();
+      if (!isLocked())
+        asmf::irq::sti();
+    }
+};
+
 #endif /* !SPINLOCK_I_HH_ */

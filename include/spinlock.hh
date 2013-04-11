@@ -32,4 +32,26 @@ class Spinlock
     SpinlockImpl<x86> _spin;
 };
 
+class SpinlockInt
+{
+  public:
+    void lock()
+    {
+      _spin.lock();
+    }
+
+    void unlock()
+    {
+      _spin.unlock();
+    }
+
+    bool isLocked()
+    {
+      return _spin.isLocked();
+    }
+
+  private:
+    SpinlockIntImpl<x86> _spin;
+};
+
 #endif /* !SPINLOCK_HH_ */
