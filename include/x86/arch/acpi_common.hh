@@ -1,6 +1,6 @@
 /*
- * File: acpi_common.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: acpi_common.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Common struct and functions for ACPI
  *
@@ -50,6 +50,8 @@ namespace acpi
       void* _table_addr;
       void* _page_addr;
   };
+
+  u8 checksum(const void* st, int len);
 }
 
 #endif /* !ACPI_COMMON_HH_ */

@@ -10,6 +10,7 @@
 #include <arch/bios.hh>
 
 #include <arch/acpi_rsdp.hh>
+#include <arch/acpi_common.hh>
 
 namespace acpi
 {
@@ -30,16 +31,21 @@ bool RSDPManager::init()
   {
     // FIXME: use virtual addr
     _rsdp_ptr = _searchRSDPinZone(ebda_addr, 0x400);
-    if (_rsdp_ptr)
+    if (_rsdp_ptr && _checksum_acpi1())
       return true;
   }
 
   // FIXME: use virtual addr
   _rsdp_ptr = _searchRSDPinZone(0xe0000, 0x20000);
-  if (_rsdp_ptr)
+  if (_rsdp_ptr && _checksum_acpi1())
     return true;
 
   return false;
+}
+
+bool RSDPManager::_checksum_acpi1()
+{
+  return (acpi::checksum(_rsdp_ptr, 20) == 0);
 }
 
 struct Rsdp* RSDPManager::_searchRSDPinZone(size_t addr, size_t len)

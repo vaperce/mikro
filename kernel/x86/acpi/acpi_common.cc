@@ -43,6 +43,13 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
         _table_addr = (char*)_page_addr + offset;
       }
 
+      // Checksum verification
+      if (acpi::checksum(h, h->len) != 0)
+      {
+        mem::kernelAD.munmap(_page_addr);
+        return 0;
+      }
+
       return 1;
     }
 
@@ -57,6 +64,17 @@ void ACPITable::release()
   mem::kernelAD.munmap(_page_addr);
   _page_addr = 0;
   _table_addr = 0;
+}
+
+u8 checksum(const void* st, int len)
+{
+  const u8* data = (const u8*)st;
+  int sum = 0;
+
+  for(int i = 0; i < len; i++)
+    sum += data[i];
+
+  return sum & 0xff;
 }
 
 }

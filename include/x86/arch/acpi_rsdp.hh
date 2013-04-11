@@ -45,6 +45,7 @@ namespace acpi
 
     private:
       struct Rsdp* _searchRSDPinZone(size_t addr, size_t len);
+      bool _checksum_acpi1();
 
       struct Rsdp* _rsdp_ptr;
   };

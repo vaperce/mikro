@@ -29,7 +29,9 @@ bool RSDTManager::init(void* addr)
   u32 offset = (char*)addr - (char*)mem::alignOnPage(addr);
   _rsdt_ptr = reinterpret_cast<struct Rsdt*>((char*)_page_addr + offset);
 
-  if (strncmp(_rsdt_ptr->header.sig, ACPI_RSDT_SIGN_STR, ACPI_TABLE_SIGN_STR_LEN) != 0)
+  if (strncmp(_rsdt_ptr->header.sig, ACPI_RSDT_SIGN_STR,
+                                     ACPI_TABLE_SIGN_STR_LEN) != 0
+      || (acpi::checksum(_rsdt_ptr, _rsdt_ptr->header.len) != 0))
   {
     mem::kernelAD.munmap(_page_addr);
     return false;
