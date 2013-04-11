@@ -11,6 +11,8 @@
 #include "arch/asm.hh"
 #include "types.hh"
 
+#include "logger.hh"
+
 template<typename T>
 class SpinlockImpl
 {
@@ -49,6 +51,11 @@ class SpinlockImpl<x86>
     void unlock()
     {
       asmf::atomic::inc16(&_lock.queue.head);
+    }
+
+    bool isLocked()
+    {
+      return (_lock.queue.head != _lock.queue.tail);
     }
 
   private:

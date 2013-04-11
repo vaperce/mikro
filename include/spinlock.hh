@@ -23,6 +23,11 @@ class Spinlock
       _spin.unlock();
     }
 
+    bool isLocked()
+    {
+      return _spin.isLocked();
+    }
+
   private:
     SpinlockImpl<x86> _spin;
 };

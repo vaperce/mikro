@@ -318,8 +318,8 @@ namespace atomic
   {
     register u32 res = src;
     __asm__ __volatile__ ( \
-      "lock xadd %0, %1\n" \
-      : "=r" (res), "+m" (*dest) \
+      "lock xadd %0, (%1)\n" \
+      : "=r" (res), "+r" (dest) \
       : \
       );
 
