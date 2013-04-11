@@ -8,6 +8,7 @@
 #define KERNEL_RESERVE_HH_
 
 #include "memory/virtual_memory.hh"
+#include "spinlock.hh"
 
 #define MINRESERVED 42
 
@@ -43,7 +44,9 @@ namespace mem
       };
 
       ReservedPage *_reserve;
-      long _nrReserved;
+      size_t _nrReserved;
+
+      SpinlockInt _lock;
   };
 }
 

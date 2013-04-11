@@ -150,7 +150,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  void inc(u32 *a)
+  static void inc(u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock incl %0\n" \
@@ -164,7 +164,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  void dec(u32 *a)
+  static void dec(u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock decl %0\n" \
@@ -179,7 +179,7 @@ struct Atomic<x86>
    * \param a input
    * \param b input and output
    */
-  void add(u32 a, u32 *b)
+  static void add(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "lock addl %1, %0\n" \
@@ -195,7 +195,7 @@ struct Atomic<x86>
    * \param a input
    * \param b input and output
    */
-  void sub(u32 a, u32 *b)
+  static void sub(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "lock subl %1, %0\n" \
@@ -211,7 +211,7 @@ struct Atomic<x86>
    * \param a register
    * \param b memory
    */
-  void xchg(u32 a, u32 *b)
+  static void xchg(u32 a, u32 *b)
   {
     __asm__ __volatile__ ( \
       "xchgl %0, %1\n" \
@@ -228,7 +228,7 @@ struct Atomic<x86>
    * \param b register
    * \param c memory
    */
-  u8 cas8(u8 a, u8 b, u8 *c)
+  static u8 cas8(u8 a, u8 b, u8 *c)
   {
     register int accu = a;
 
@@ -249,7 +249,7 @@ struct Atomic<x86>
    * \param b register
    * \param c memory
    */
-  u16 cas16(u16 a, u16 b, u16 *c)
+  static u16 cas16(u16 a, u16 b, u16 *c)
   {
     register int accu = a;
 
@@ -270,7 +270,7 @@ struct Atomic<x86>
    * \param b register
    * \param c memory
    */
-  u32 cas32(u32 a, u32 b, u32 *c)
+  static u32 cas32(u32 a, u32 b, u32 *c)
   {
     register int accu = a;
 
@@ -291,7 +291,7 @@ struct Atomic<x86>
    * \param b register
    * \param c memory
    */
-  u64 cas64(u64 a, u64 b, u64 *c)
+  static u64 cas64(u64 a, u64 b, u64 *c)
   {
     register int accu = a;
 

@@ -10,6 +10,7 @@
 #include "config.hh"
 #include "map.hh"
 #include "set.hh"
+#include "spinlock.hh"
 
 #define MAXBUCKET 11
 
@@ -133,21 +134,14 @@ namespace mem
       static unsigned int bucketSize[];
 
     private:
-      struct Bucket
-      {
-        Bucket()
-          : pmas(CRITICAL)
-        { }
+      Map<unsigned long, PMemArea *> _buckets[MAXBUCKET];
 
-        Map<unsigned long, PMemArea *> pmas;
-        // spinlock
-      };
-
-      Bucket _buckets[MAXBUCKET];
       unsigned long _startAddr;
       size_t _nrPages;
       size_t _freePages;
       size_t _allocPages;
+
+      SpinlockInt _lock;
   };
 
   // TODO: review not working Reserved Allocator

@@ -4,6 +4,7 @@
  * \brief Page physical allocator
  */
 
+#include "arch/asm.hh"
 #include "memory/phys_allocator.hh"
 #include "memory/paging_internal.hh"
 
@@ -93,8 +94,8 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
           return false;
 
         Pair<Map<unsigned long, PMemArea*>::Iterator, bool> ins_res =
-          _buckets[order].pmas.insert(make_pair(mapStart, tmpPMA));
-        if (ins_res.first == _buckets[order].pmas.end())
+          _buckets[order].insert(make_pair(mapStart, tmpPMA));
+        if (ins_res.first == _buckets[order].end())
           return false;
 
         mapNrPages -= StdAllocator::bucketSize[order];
@@ -115,34 +116,35 @@ PMemArea *StdAllocator::allocate(int order)
   PMemArea *res = 0;
   Map<unsigned long, PMemArea *>::Iterator it;
 
-  // spin[order] lock
-  if (!_buckets[order].pmas.empty())
-  {
-    it = _buckets[order].pmas.begin();
-    res = (*it).second;
-    _buckets[order].pmas.erase(it);
+  _lock.lock();
 
-    // spin[order] unlock
+  if (!_buckets[order].empty())
+  {
+    it = _buckets[order].begin();
+    res = (*it).second;
+    _buckets[order].erase(it);
   }
   else
   {
     int curOrder = order + 1;
 
-    // spin[curOrder] lock
     while (true)
     {
-      if (!_buckets[curOrder].pmas.empty())
+      if (!_buckets[curOrder].empty())
       {
         if (curOrder == order + 1)
         {
           PMemArea *splited;
 
-          it = _buckets[curOrder].pmas.begin();
+          it = _buckets[curOrder].begin();
           splited = (*it).second;
           res = splited->halfSplit();
 
           if (!splited)
+          {
+            _lock.unlock();
             return 0;
+          }
 
           break;
         }
@@ -151,21 +153,24 @@ PMemArea *StdAllocator::allocate(int order)
           PMemArea *splited1;
           PMemArea *splited2;
 
-          it = _buckets[curOrder].pmas.begin();
+          it = _buckets[curOrder].begin();
           splited1 = (*it).second;
           splited2 = splited1->halfSplit();
 
           if (!splited2)
+          {
+            _lock.unlock();
             return 0;
+          }
 
-          _buckets[curOrder].pmas.erase(it);
+          _buckets[curOrder].erase(it);
 
           curOrder--;
           Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res1 =
-            _buckets[curOrder].pmas.insert(
+            _buckets[curOrder].insert(
                 make_pair((unsigned long) splited1->begin(), splited1));
 
-          if (ins_res1.first == _buckets[curOrder].pmas.end())
+          if (ins_res1.first == _buckets[curOrder].end())
           {
             delete splited1;
             delete splited2;
@@ -173,10 +178,10 @@ PMemArea *StdAllocator::allocate(int order)
           }
 
           Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res2 =
-            _buckets[curOrder].pmas.insert(
+            _buckets[curOrder].insert(
                 make_pair((unsigned long) splited2->begin(), splited2));
 
-          if (ins_res2.first == _buckets[curOrder].pmas.end())
+          if (ins_res2.first == _buckets[curOrder].end())
           {
             delete splited2;
             break;
@@ -189,21 +194,20 @@ PMemArea *StdAllocator::allocate(int order)
           break;
 
         curOrder++;
-
-        // spin[curOrder] lock
       }
     }
-
-    for (int i = curOrder; i >= order; i--)
-      // spin[i] unlock
-      ;
   }
 
   if (res)
   {
-    _allocPages += StdAllocator::bucketSize[order]; // TODO: must be atomic
-    _freePages -= StdAllocator::bucketSize[order]; // TODO: must be atomic
+    asmf::Atomic<ARCH_GENERIC>::add(StdAllocator::bucketSize[order],
+        &_allocPages);
+    asmf::Atomic<ARCH_GENERIC>::sub(StdAllocator::bucketSize[order],
+        &_freePages);
   }
+
+  _lock.unlock();
+
   return res;
 }
 
@@ -215,14 +219,15 @@ bool StdAllocator::deallocate(PMemArea *pma)
   int curOrder = pma->order();
   Map<unsigned long, PMemArea *>::Iterator it;
 
-  // spin[order] lock
+  _lock.lock();
+
   while (true)
   {
     buddyAddr = (unsigned long) pma->begin() ^
         StdAllocator::bucketSize[pma->order()];
 
-    it = _buckets[pma->order()].pmas.find(buddyAddr);
-    if (it != _buckets[pma->order()].pmas.end())
+    it = _buckets[pma->order()].find(buddyAddr);
+    if (it != _buckets[pma->order()].end())
     {
       if (buddyAddr < (unsigned long) pma->begin())
         *pma = PMemArea((void *) buddyAddr, pma->end(), pma->order() + 1);
@@ -230,34 +235,32 @@ bool StdAllocator::deallocate(PMemArea *pma)
         *pma = PMemArea(pma->begin(), (*it).second->end() , pma->order() + 1);
 
       delete (*it).second;
-      _buckets[pma->order()].pmas.erase(it);
+      _buckets[pma->order()].erase(it);
 
       if (curOrder == MAXBUCKET - 1)
         break;
 
       curOrder++;
-
-      // spin[curOrder] lock
     }
     else
       break;
   }
 
   Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
-    _buckets[curOrder].pmas.insert(
+    _buckets[curOrder].insert(
         make_pair((unsigned long) pma->begin(), pma));
 
-  res = (ins_res.first != _buckets[curOrder].pmas.end());
-
-  for (int i = curOrder; i >= order; i--)
-    // spin[i] unlock
-    ;
+  res = (ins_res.first != _buckets[curOrder].end());
 
   if (res)
   {
-    _allocPages -= StdAllocator::bucketSize[order]; // TODO: must be atomic
-    _freePages += StdAllocator::bucketSize[order]; // TODO: must be atomic
+    asmf::Atomic<ARCH_GENERIC>::sub(StdAllocator::bucketSize[order],
+        &_allocPages);
+    asmf::Atomic<ARCH_GENERIC>::add(StdAllocator::bucketSize[order],
+        &_freePages);
   }
+
+  _lock.unlock();
 
   return res;
 }

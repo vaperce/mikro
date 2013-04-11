@@ -5,6 +5,7 @@
  */
 
 #include "allocator.hh"
+#include "arch/asm.hh"
 #include "memory/kernel_reserve.hh"
 #include "paging.hh"
 
@@ -21,12 +22,9 @@ bool KernelReserve::init(void *begin_vaddr, size_t nrPages)
     if (!reserved)
       return false;
 
-    // TODO: use lock free list
-    // Well, as it is init, in this case we don't really care here
     reserved->next = _reserve;
     _reserve = reserved;
-
-    _nrReserved++; // Must be atomic or in spin lock
+    _nrReserved++;
 
     vaddr = (void *) ((size_t) vaddr + 0x1000);
   }
@@ -54,11 +52,12 @@ bool KernelReserve::check()
       if (!reserved)
         return false; // Low Mem issue
 
-      // TODO: use lock free list
+      _lock.lock();
       reserved->next = _reserve;
       _reserve = reserved;
+      _lock.unlock();
 
-      _nrReserved++; // Must be atomic or in spin lock
+      asmf::Atomic<ARCH_GENERIC>::inc(&_nrReserved);
     }
   }
 
@@ -90,10 +89,12 @@ void *KernelReserve::get()
   ReservedPage *reserved;
   void *res;
 
-  // TODO: use lock free list
+  _lock.lock();
   reserved = _reserve;
   _reserve = reserved->next;
-  _nrReserved--; // Must be atomic or in spin lock
+  _lock.unlock();
+
+  asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
 
   res = reserved->vaddr;
   delete reserved;
