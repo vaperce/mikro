@@ -358,4 +358,21 @@ bool KernelAddressSpace::munmap(void *vaddr)
   return true;
 }
 
+void tools::clearPage(void *page)
+{
+#ifdef MIKRO64
+  u64 *data = (u64 *) page;
+
+  // In compiler, we trust
+  for (u32 i = 0; i < 0x200; i++, data++)
+    *data = 0;
+#else /* MIKRO64 */
+  u32 *data = (u32 *) page;
+
+  // In compiler, we trust
+  for (u32 i = 0; i < 0x400; i++, data++)
+    *data = 0;
+#endif /* MIKRO64 */
+}
+
 }

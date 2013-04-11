@@ -113,7 +113,7 @@ namespace task
 
     /* 2 */
 
-    task->as = mem::Paging::newAD();
+    task->as = mem::newAD();
 
     /* 3 */
 

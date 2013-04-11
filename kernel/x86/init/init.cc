@@ -37,7 +37,7 @@ int init(multiboot_info_t* info)
   debug::gdbStub.init();
 #endif
 
-  if (!mem::Paging::init(info))
+  if (!mem::initPaging(info))
   {
     log::fatal("Paging") << "Initialization failed.";
     panic();

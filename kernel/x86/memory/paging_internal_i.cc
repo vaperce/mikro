@@ -172,7 +172,7 @@ bool PageTableUser::create(void **paddr, void **vaddr)
   if (!pi.kASInternal.kmap(paddr, vaddr))
     return false;
 
-  PagingTools::clearPage(*vaddr);
+  tools::clearPage(*vaddr);
 
   return true;
 }
@@ -214,7 +214,7 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
             KMAP_TEMPORARY | KMAP_NOLOCK))
         return false;
 
-      PagingTools::clearPage(pt_vaddr);
+      tools::clearPage(pt_vaddr);
 
       _basics.pdt_change(pde, pt_paddr, READ | WRITE |
           EXEC | KERNEL);
@@ -642,7 +642,7 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
   pde = (Pde *) nullPde;
   for (u32 i = 0; i < KERNEL_NR_PT; i++)
   {
-    PagingTools::clearPage((void *) dest);
+    tools::clearPage((void *) dest);
 
     _basics.pdt_change(pde, (void *) pt_paddr, READ | WRITE |
         EXEC | KERNEL);

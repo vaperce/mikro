@@ -30,7 +30,6 @@ namespace mem
       return (1 + ((dividend - 1) / divisor));
     }
 
-    static void clearPage(void *page);
     static void setUp(List<PMemArea *> *pmas);
   };
 }

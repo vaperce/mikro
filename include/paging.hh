@@ -145,7 +145,8 @@ namespace mem
       // mutex
       VMemAreas _vmas;
 
-      friend class Paging;
+      friend AddressSpace *newAD();
+;
   };
 
   /**
@@ -228,51 +229,71 @@ namespace mem
 
   };
 
-
-  /**
+  /*
    * kernel address space object
    */
   extern KernelAddressSpace kernelAD;
 
+  /**
+   * \fn init
+   * \brief init paging
+   *
+   * \param info multiboot header from bootloader
+   *
+   */
+  inline bool initPaging(multiboot_info_t *info)
+  {
+    return pi.impl.init(info);
+  }
 
   /**
-   * \class Paging
-   * \brief handle kernel space Address Space (unique in class Paging)
+   * \fn newAD
+   * \brief get a new user land address space
+   *
    */
-  // TODO: remove unneeded class
-  class Paging
+  inline AddressSpace *newAD()
   {
-    public:
-      /**
-       * \fn init
-       * \brief init paging
-       *
-       * \param info multiboot header from bootloader
-       *
-       */
-      static bool init(multiboot_info_t *info)
-      {
-        return pi.impl.init(info);
-      }
+    AddressSpace *ad = new AddressSpace();
+    if (!ad || !ad->init())
+      return 0;
 
-      /**
-       * \fn newAD
-       * \brief get a new user land address space
-       *
-       */
-      static AddressSpace *newAD()
-      {
-        AddressSpace *ad = new AddressSpace();
-        if (!ad || !ad->init())
-          return 0;
+    return ad;
+  }
 
-        return ad;
-      }
-  };
-
-  inline void* alignOnPage(void* addr)
+  namespace tools
   {
-    return (void*)(~0xfff & (size_t)addr);
+    /**
+     * \fn alignOnPage
+     * \brief align address on page address
+     *
+     * \param addr address to align
+     *
+     */
+    inline void* alignOnPage(void* addr)
+    {
+      return (void*)(~0xfff & (size_t)addr);
+    }
+
+    /**
+     * \fn clearPage
+     * \brief clear page (set all page to 0)
+     *
+     * \param page page address
+     *
+     */
+    void clearPage(void *page);
+
+    /**
+     * \fn length2nrPages
+     * \brief convert length to a number to pages
+     *
+     * \param length length to convert
+     *
+     */
+    inline u32 length2nrPages(size_t length)
+    {
+      return PagingTools::divUp(length, 0x1000);
+    }
   }
 }
 

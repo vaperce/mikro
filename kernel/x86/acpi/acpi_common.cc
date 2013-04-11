@@ -27,8 +27,8 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
   for (int i = 0; i < entries; i++)
   {
     void* table_addr = rsdt->getPointerToEntry(i);
-    _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), 1, mem::READ);
-    u32 offset = (char*)table_addr - (char*)mem::alignOnPage(table_addr);
+    _page_addr = mem::kernelAD.mmap(0, mem::tools::alignOnPage(table_addr), 1, mem::READ);
+    u32 offset = (char*)table_addr - (char*)mem::tools::alignOnPage(table_addr);
     _table_addr = (char*)_page_addr + offset;
     struct ACPIHeader* h = getTableAddr<struct ACPIHeader*>();
 
@@ -39,7 +39,7 @@ int ACPITable::findACPITable(RSDTManager* rsdt, const char* sign)
       {
         mem::kernelAD.munmap(_page_addr);
         // FIXME: h->len / PAGE_SIZE should be rounded up
-        _page_addr = mem::kernelAD.mmap(0, mem::alignOnPage(table_addr), h->len / PAGE_SIZE, mem::READ);
+        _page_addr = mem::kernelAD.mmap(0, mem::tools::alignOnPage(table_addr), h->len / PAGE_SIZE, mem::READ);
         _table_addr = (char*)_page_addr + offset;
       }
 
