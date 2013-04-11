@@ -142,6 +142,7 @@ namespace mem
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
+      // mutex
       VMemAreas _vmas;
 
       friend class Paging;

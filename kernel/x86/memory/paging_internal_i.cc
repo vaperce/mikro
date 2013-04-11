@@ -210,7 +210,8 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
     {
       void *pt_paddr;
 
-      if (!pi.kASInternal.kmap(&pt_paddr, &pt_vaddr, true))
+      if (!pi.kASInternal.kmap(&pt_paddr, &pt_vaddr,
+            KMAP_TEMPORARY | KMAP_NOLOCK))
         return false;
 
       PagingTools::clearPage(pt_vaddr);
