@@ -20,14 +20,14 @@ namespace mem
   class PMemArea // Physical Memory Area
   {
     public:
-      PMemArea(void *paddr_begin, unsigned long nrPages, int order = -1)
+      PMemArea(void *paddr_begin, unsigned long nrPages, int order = -2)
         : _paddr_begin(paddr_begin), _count(0), _order(order)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
       }
 
-      PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
+      PMemArea(void *paddr_begin, void *paddr_end, int order = -2)
         : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0),
           _order(order)
       { }
@@ -71,7 +71,7 @@ namespace mem
 
       int order()
       {
-        if (_order == -1)
+        if (_order == -2)
           _order = computeOrder(nrPages());
         return _order;
       }
