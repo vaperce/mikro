@@ -14,6 +14,7 @@
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
+#include <syscall.hh>
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
@@ -62,9 +63,12 @@ void IRQManagerImpl<i386>::init()
     _handler_table[i] = 0;
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr) \
-  _fillIdt(Num, (size_t)Name);
+  _fillIdt(Num, (size_t)Name, 0);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
+
+  // Load the syscall stub
+  _fillIdt(SYSCALL_GATE, (size_t)syscall_entry, 3);
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
@@ -94,7 +98,7 @@ bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
   return true;
 }
 
-void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset)
+void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
 {
   if (idx >= IRQ_VECTOR_SIZE)
     return;
@@ -106,7 +110,7 @@ void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset)
   _idt_table[idx].constant2 = 0x3;
   _idt_table[idx].d = 1; // 32 bits
   _idt_table[idx].constant3 = 0;
-  _idt_table[idx].dpl = 0; // Privilege
+  _idt_table[idx].dpl = dpl; // Privilege
   _idt_table[idx].present = 1;
   _idt_table[idx].off_16_31 = (offset >> 16) & 0xffff;
 }

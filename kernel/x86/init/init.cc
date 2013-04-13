@@ -19,6 +19,7 @@
 #include <logger.hh>
 #include <arch/acpi.hh>
 #include <gdbstub.hh>
+#include <syscall.hh>
 
 #include <init.hh>
 
@@ -32,6 +33,7 @@ int init(multiboot_info_t* info)
   cpu::info.init();
   mem::manager.init();
   irq::manager.init();
+  syscallInit();
 
 #ifdef GDBSTUB
   debug::gdbStub.init();
