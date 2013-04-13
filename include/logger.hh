@@ -19,12 +19,13 @@ namespace log
 {
   enum LogLevel
   {
-    Fatal = 0,
-    Error = 1,
-    Warning = 2,
-    Info = 3,
-    Verbose = 4,
-    Debug = 5,
+    Raw = 0,
+    Fatal = 1,
+    Error = 2,
+    Warning = 3,
+    Info = 4,
+    Verbose = 5,
+    Debug = 6
   };
 
   extern LogLevel global_log_level;
@@ -34,13 +35,11 @@ namespace log
   extern const char* log_current_module;
 # endif
 
-  class RealLogger;
-
   class LoggerTicket
   {
     public:
       LoggerTicket(enum LogLevel l)
-        : lvl (l),
+        : _lvl (l),
           _has_lock (true)
       {
         _lock.lock();
@@ -50,14 +49,15 @@ namespace log
       {
         if (_has_lock)
         {
-          dsp::kout << "\n";
+          if (_lvl != Raw)
+            dsp::kout << "\n";
           _lock.unlock();
         }
       }
 
       // Transfer ownership
       LoggerTicket(LoggerTicket&& t)
-        : lvl (t.lvl),
+        : _lvl (t._lvl),
           _has_lock (t._has_lock)
       {
         t._has_lock = false;
@@ -72,18 +72,28 @@ namespace log
             return *this;
     # endif
 
-        if (global_log_level < lvl)
+        if (global_log_level < _lvl)
           return *this;
 
         dsp::kout << t;
         return *this;
       }
 
-      enum LogLevel lvl;
 
     private:
       static Spinlock _lock;
+      enum LogLevel _lvl;
       bool _has_lock;
+  };
+
+  class RawLogger
+  {
+    public:
+
+      LoggerTicket operator()()
+      {
+        return move(LoggerTicket(Raw));
+      }
   };
 
   class RealLogger
@@ -143,6 +153,7 @@ namespace log
       }
   };
 
+  extern RawLogger raw;
   extern RealLogger fatal;
   extern RealLogger err;
   extern RealLogger warn;

@@ -13,6 +13,7 @@
 namespace log
 {
 
+RawLogger raw;
 RealLogger fatal(Fatal, "FTL", COLOR_RED | COLOR_BG(COLOR_WHITE));
 RealLogger err(Error, "ERR", COLOR_RED);
 RealLogger warn(Warning, "WRN", COLOR_YELLOW);
