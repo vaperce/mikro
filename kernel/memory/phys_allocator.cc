@@ -146,6 +146,17 @@ PMemArea *StdAllocator::allocate(int order)
             return 0;
           }
 
+          _buckets[curOrder].erase(it);
+          Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
+            _buckets[curOrder].insert(
+                make_pair((unsigned long) splited->begin(), splited));
+
+          if (ins_res.first == _buckets[curOrder].end())
+          {
+            delete splited;
+            break;
+          }
+
           break;
         }
         else
