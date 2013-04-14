@@ -20,16 +20,15 @@ namespace mem
   class PMemArea // Physical Memory Area
   {
     public:
-      PMemArea(void *paddr_begin, unsigned long nrPages, int order = -2)
+      PMemArea(void *paddr_begin, unsigned long nrPages)
         : _paddr_begin(paddr_begin), _count(0), _order(order)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
       }
 
-      PMemArea(void *paddr_begin, void *paddr_end, int order = -2)
-        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0),
-          _order(order)
+      PMemArea(void *paddr_begin, void *paddr_end)
+        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
       { }
 
       bool operator <(const PMemArea &pma) const
@@ -67,34 +66,58 @@ namespace mem
         return ((size_t) _paddr_end - (size_t) _paddr_begin + 1) >> 12;
       }
 
-      static int computeOrder(size_t nrPage);
-
-      int order()
-      {
-        if (_order == -2)
-          _order = computeOrder(nrPages());
-        return _order;
-      }
-
-      PMemArea *halfSplit();
-
-    private:
+    protected:
       void *_paddr_begin;
       void *_paddr_end;
 
       unsigned int _count;
-      int _order;
+  };
+
+  class StdAllocItem
+    : public PMemArea
+  {
+    public:
+      StdAllocItem(void *paddr_begin, unsigned long nrPages, size_t offset,
+          u8 order = MAXBUCKET)
+        : PMemArea(paddr_begin, nrPages), _offset(offset)
+      {
+        if (order == MAXBUCKET)
+          _order = StdAllocator::computeOrder(nrPages);
+        else
+          _order = order;
+      }
+
+      StdAllocItem(void *paddr_begin, void *paddr_end, size_t offset,
+          u8 order = MAXBUCKET)
+        : PMemArea(paddr_begin, paddr_end), _offset(offset)
+      {
+        if (order == MAXBUCKET)
+          _order = StdAllocator::computeOrder(nrPages());
+        else
+          _order = order;
+      }
+
+      u8 order()
+      {
+        return _order;
+      }
+
+      StdAllocItem *halfSplit()
+
+    private;
+      u8 _order;
+      size_t _offset;
   };
 
   class StdAllocator
   {
     public:
       StdAllocator()
-        : _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
+        : _items(0), _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
       { }
 
-      bool init(unsigned long start, size_t nrPages, size_t nrPageRealStart,
-          Set<PMemArea> &toSet);
+      bool init(unsigned long start, size_t nrPages, size_t allocPages,
+          void *preAlloc, Set<PMemArea> &toSet);
 
       PMemArea *allocate(int order);
       bool deallocate(PMemArea *pma);
@@ -125,12 +148,15 @@ namespace mem
       }
 
       static unsigned int bucketSize[];
+      static u8 computeOrder(u32 nrPage);
 
     private:
-      Map<unsigned long, PMemArea *> _buckets[MAXBUCKET];
+      List<StdAllocItem *> _buckets[MAXBUCKET];
+      StdAllocItem *items;
 
       unsigned long _startAddr;
       size_t _nrPages;
+
       size_t _freePages;
       size_t _allocPages;
 

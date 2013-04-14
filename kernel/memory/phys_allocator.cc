@@ -26,47 +26,49 @@ unsigned int StdAllocator::bucketSize[] =
   1024
 };
 
-PMemArea *PMemArea::halfSplit()
+StdAllocItem *StdAllocItem::halfSplit()
 {
-  assert(_order == -1);
   size_t newNrPages = nrPages() >> 1;
 
   _order--;
   _paddr_end = (void *) ((size_t) _paddr_begin + (newNrPages << 12) - 1);
 
-  return new(CRITICAL) PMemArea((void *) ((size_t) _paddr_begin +
+  return new(CRITICAL) StdAllocItem((void *) ((size_t) _paddr_begin +
         (newNrPages << 12)), newNrPages, _order);
 }
 
-int PMemArea::computeOrder(size_t nrPage)
+u8 StdAllocator::computeOrder(u32 nrPage)
 {
   if (nrPage > StdAllocator::bucketSize[MAXBUCKET - 1])
-    return -1;
+    return MAXBUCKET;
 
-  for (int i = MAXBUCKET - 1; i > 0; i--)
+  for (i8 i = MAXBUCKET - 1; i > 0; i--)
   {
     if (nrPage > StdAllocator::bucketSize[i - 1] &&
         nrPage <= StdAllocator::bucketSize[i])
       return i;
   }
 
-  return 0;
+  return MAXBUCKET;
 }
 
-bool StdAllocator::init(unsigned long start, size_t nrPages,
-    size_t nrPageRealStart, Set<PMemArea> &toSet)
+bool StdAllocator::init(unsigned long start, size_t nrPages, size_t allocPages,
+    void *preAlloc, Set<PMemArea> &toSet)
 {
   _startAddr = start;
   _nrPages = nrPages;
-  _allocPages = nrPageRealStart;
-  _freePages = nrPages - nrPageRealStart;
+  _allocPages = allocPages;
+  _items = (StdAllocItem *) preAlloc;
 
   unsigned long endZone = start + (nrPages << 12) - 1;
 
   unsigned long mapStart;
   size_t mapNrPages;
+  size_t prevMapNrPages = 0;
+  size_t offset;
 
-  PMemArea *tmpPMA;
+  StdAllocItem *allocIt;
+  StdAllocItem *curArea = _items;
 
   for (Set<PMemArea>::Iterator it = toSet.begin(); it != toSet.end(); ++it)
   {
@@ -84,18 +86,20 @@ bool StdAllocator::init(unsigned long start, size_t nrPages,
     else
       mapNrPages = ((unsigned long) (*it).end() - mapStart + 1) >> 12;
 
+    offset = mapStart - prevMapNrPages;
+    prevMapNrPages = mapNrPages;
+    _freePages += mapNrPages;
+
     for (int order = MAXBUCKET - 1; order >= 0; --order)
     {
       while (mapNrPages >= StdAllocator::bucketSize[order])
       {
-        tmpPMA = new PMemArea((void *) mapStart,
-            StdAllocator::bucketSize[order], order);
-        if (!tmpPMA)
+        allocIt = new StdAllocItem((void *) mapStart,
+            StdAllocator::bucketSize[order], offset, order);
+        if (!allocIt)
           return false;
 
-        Pair<Map<unsigned long, PMemArea*>::Iterator, bool> ins_res =
-          _buckets[order].insert(make_pair(mapStart, tmpPMA));
-        if (ins_res.first == _buckets[order].end())
+        if (!_buckets[order].push_front(allocIt))
           return false;
 
         mapNrPages -= StdAllocator::bucketSize[order];
