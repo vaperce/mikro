@@ -73,63 +73,29 @@ namespace mem
       unsigned int _count;
   };
 
-  class StdAllocItem
-    : public PMemArea
-  {
-    public:
-      StdAllocItem(void *paddr_begin, unsigned long nrPages, size_t offset,
-          u8 order = MAXBUCKET)
-        : PMemArea(paddr_begin, nrPages), _offset(offset)
-      {
-        if (order == MAXBUCKET)
-          _order = StdAllocator::computeOrder(nrPages);
-        else
-          _order = order;
-      }
-
-      StdAllocItem(void *paddr_begin, void *paddr_end, size_t offset,
-          u8 order = MAXBUCKET)
-        : PMemArea(paddr_begin, paddr_end), _offset(offset)
-      {
-        if (order == MAXBUCKET)
-          _order = StdAllocator::computeOrder(nrPages());
-        else
-          _order = order;
-      }
-
-      u8 order()
-      {
-        return _order;
-      }
-
-      StdAllocItem *halfSplit()
-
-    private;
-      u8 _order;
-      size_t _offset;
-  };
-
   class StdAllocator
   {
     public:
       StdAllocator()
-        : _items(0), _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
+        : _areas(0), _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
       { }
 
-      bool init(unsigned long start, size_t nrPages, size_t allocPages,
-          void *preAlloc, Set<PMemArea> &toSet);
+      bool init(size_t start, size_t nrPages, size_t realNrPages,
+          Set<PMemArea> &allocatableAreas, void *preAlloc);
+
+      PMemArea *earlyAllocate(size_t paddr, int order, bool freeable);
 
       PMemArea *allocate(int order);
-      bool deallocate(PMemArea *pma);
+      void deallocate(PMemArea *pma);
 
-      unsigned long begin()
+      void *begin()
       {
-        return _startAddr;
+        return (void *) begin;
       }
 
-      unsigned long end()
+      void *end()
       {
-        return _startAddr + (_nrPages << 12) - 1;
+        return (void *) (_startAddr + (_nrPages << 12) - 1);
       }
 
       size_t nrPages()
@@ -137,28 +103,75 @@ namespace mem
         return _nrPages;
       }
 
-      size_t nrFreePages()
+      u32 nrFreePages()
       {
         return _freePages;
       }
 
-      size_t nrAllocPages()
+      u32 nrAllocPages()
       {
         return _allocPages;
       }
 
       static unsigned int bucketSize[];
-      static u8 computeOrder(u32 nrPage);
+      static u8 computeOrder(size_t nrPage);
 
     private:
-      List<StdAllocItem *> _buckets[MAXBUCKET];
-      StdAllocItem *items;
+      class AllocItem
+        : public PMemArea
+      {
+        public:
+          StdAllocItem(void *paddr_begin, unsigned long nrPages, u8 order,
+              size_t areaID)
+            : PMemArea(paddr_begin, nrPages), _order(order), _areaID(areaID)
+          { }
 
-      unsigned long _startAddr;
+          StdAllocItem(void *paddr_begin, void *paddr_end, u8 order,
+              size_t areaID)
+            : PMemArea(paddr_begin, paddr_end), _order(order), _areaID(areaID)
+          { }
+
+          u8 order()
+          {
+            return _order;
+          }
+
+          size_t areaID()
+          {
+            return _areaID;
+          }
+
+          AllocItem *split();
+
+        private;
+          u8 _order;
+          size_t _areaID;
+      };
+
+      struct Area
+      {
+        size_t begin;
+        AllocItem *itemRefs;
+        size_t maxRefs;
+      };
+
+      /*
+       * Memory footprint of this allocator (only to find a buddy) is:
+       *  - ~0.10% on a 32bit machine
+       *  - ~0.20% on a 64bit machine
+       */
+      Area *_areas;
+      List<StdAllocItem *> _buckets[MAXBUCKET];
+
+      AllocItem *findBuddy(void *paddr_begin, u8 order);
+      AllocItem **getItemRef(AllocItem *item)
+
+      size_t _startAddr;
       size_t _nrPages;
 
       size_t _freePages;
       size_t _allocPages;
+      size_t _realNrPages;
 
       SpinlockInt _lock;
   };
@@ -234,17 +247,22 @@ namespace mem
   {
     public:
 #ifdef MIKRO_ZONE_DMA
-      bool initZoneDMA(unsigned long start, size_t nrPages,
-          size_t nrPageRealStart, Set<PMemArea> &toSet)
+      bool initZoneDMA(size_t start, size_t nrPages, size_t realNrPages,
+          Set<PMemArea> &allocatableAreas, void *preAlloc)
       {
-        return _zoneDMA.init(start, nrPages, nrPageRealStart, toSet);
+        return _zoneDMA.init(start, nrPages, realNrPages, allocatableAreas,
+            preAlloc);
       }
 #endif /* MIKRO_ZONE_DMA */
-      bool initZoneNormal(unsigned long start, size_t nrPages,
-          size_t nrPageRealStart, Set<PMemArea> &toSet)
+      bool initZoneNormal(size_t start, size_t nrPages, size_t realNrPages,
+          Set<PMemArea> &allocatableAreas, void *preAlloc)
       {
-        return _zoneNormal.init(start, nrPages, nrPageRealStart, toSet);
+        return _zoneNormal.init(start, nrPages, realNrPages, allocatableAreas,
+            preAlloc);
       }
+
+      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
+          bool freeable, bool zoneDMA);
 
       List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
       bool setFreePMAS(List<PMemArea *> *pmas);
