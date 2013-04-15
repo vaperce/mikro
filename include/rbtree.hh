@@ -8,6 +8,7 @@
 #define RBTREE_HH
 
 #include <allocator.hh>
+#include <container.hh>
 #include <errors.hh>
 #include <list.hh>
 #include <pair.hh>
@@ -31,6 +32,7 @@ class Less
 
 template<typename A>
 class RbTree
+  : public Container
 {
   protected:
     class Node
@@ -49,16 +51,6 @@ class RbTree
     };
 
   public:
-    bool empty() const
-    {
-      return !_size;
-    }
-
-    size_t size() const
-    {
-      return _size;
-    }
-
     class Iterator
     {
       public:
@@ -206,12 +198,10 @@ class RbTree
 
   protected:
     RbTree(u16 newFlags)
-      : _root(0), _newFlags(newFlags), _size(0)
+      : Container(newFlags), _root(0)
     { }
 
     Node *_root;
-    u16 _newFlags;
-    size_t _size;
 
     Iterator makeIterator(Node *n) const
     {

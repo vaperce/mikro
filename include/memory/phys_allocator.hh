@@ -96,9 +96,7 @@ namespace mem
   class StdAllocator
   {
     public:
-      StdAllocator()
-        : _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
-      { }
+      StdAllocator();
 
       bool init(unsigned long start, size_t nrPages, size_t nrPageRealStart,
           Set<PMemArea> &toSet);
