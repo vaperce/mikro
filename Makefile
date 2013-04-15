@@ -62,7 +62,7 @@ qemu-bootloader:
 qemu-debug:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
 	sleep 1
-	$(GDB) $(KERNEL_IMG)
+	$(GDB) $(KERNEL_IMG)_debug
 
 qemu-debug-monitor:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
@@ -73,7 +73,7 @@ bochs:
 bochs-debug:
 	$(ECHO) 6 | $(BOCHS)-gdb  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"' 'gdbstub: enabled=1, port=1234, text_base=0, data_base=0, bss_base=0'&
 	sleep 1
-	$(GDB) $(KERNEL_IMG)
+	$(GDB) $(KERNEL_IMG)_debug
 
 bochs-kernel:
 	$(ECHO) "Not implemented"

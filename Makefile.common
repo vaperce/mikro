@@ -8,6 +8,7 @@ $(TARGET): $(OBJS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(LD) $(LDFLAGS) -o $@ $^
 ifdef POST_PROCESS
+	cp $@ $@_debug
 	$(POST_PROCESS) $@
 endif
 
