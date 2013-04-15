@@ -1,6 +1,6 @@
 /*
- * File: mp.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: mp.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Manipulate the Multi processor struct defined by Intel
  *
@@ -55,7 +55,7 @@ namespace smp
     u32 cpu_features;
     u32 reserved[2];
   }__attribute__((packed));
-  
+
   enum MPEntryType
   {
     CPU = 0,
@@ -77,12 +77,15 @@ namespace smp
   {
     public:
       MPManager();
+      ~MPManager();
+
+      void release();
       bool init();
 
       inline u32 getCpuCount()
       {
         // Add one for the BSP
-        return _ap_count + 1; 
+        return _ap_count + 1;
       }
 
       inline u32 getBSPApicID()
@@ -93,8 +96,8 @@ namespace smp
       u8 getAPApicID(u32 ap_index)
       {
         if (ap_index >= AP_MAX)
-          return 0; 
-        return _ap_apic_ids[ap_index]; 
+          return 0;
+        return _ap_apic_ids[ap_index];
       }
 
       inline u32 getLocalApicAddr()
@@ -105,7 +108,7 @@ namespace smp
 
     private:
       bool _searchFloating();
-      bool _searchFloatingInZone(size_t addr, size_t len);
+      bool _searchFloatingInZone(void* addr, size_t len);
       bool _parseConfigTableHeader();
       bool _parseBaseTable();
       bool _parseCPU(char*);
@@ -121,6 +124,8 @@ namespace smp
 
       u32 _ap_count;
       u8 _bsp_apic_id;
+      void* _mpf_page_addr;
+      void* _mcth_page_addr;
 
       static u8 _ap_apic_ids[AP_MAX];
 

@@ -66,7 +66,7 @@ bool RSDPManager::init()
   if (_rsdp_ptr && _checksum_acpi1())
   {
     void* phys_rsdp = (void*)((char*)_rsdp_ptr - (char*)_rsdp_page_addr + 0xe0000);
-    void* phys_aligned_addr = mem::tools::alignOnPage((void*)((char*)_rsdp_ptr - (char*)_rsdp_page_addr + 0xe0000));
+    void* phys_aligned_addr = mem::tools::alignOnPage(phys_rsdp);
     u32 offset = (char*)phys_rsdp - (char*)phys_aligned_addr;
 
     mem::kernelAD.munmap(_rsdp_page_addr);
