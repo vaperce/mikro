@@ -24,6 +24,7 @@ namespace mem
   {
     public:
       void init();
+      void initAp();
 
       GDTManager gdtm;
   };

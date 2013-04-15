@@ -38,6 +38,7 @@ class GDTManager
 {
   public:
     void initDefaultGDT();
+    void initAp();
     void setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity);
     void applyGDT();
 
