@@ -298,10 +298,6 @@ class List
   private:
     ListItem *_head;
     ListItem *_tail;
-    u16 _newFlags;
-
-    size_t _size;
-
 
     List &operator =(const List<A> &list)
     {
