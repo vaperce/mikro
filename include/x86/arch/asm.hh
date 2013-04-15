@@ -63,7 +63,7 @@ namespace irq
 
   inline void lidt(void* addr)
   {
-    __asm__ __volatile__ ("lidtw %0" : : "m" (*(void**)addr));
+    __asm__ __volatile__ ("lidtl %0" : : "m" (*(void**)addr));
   }
 
 }
