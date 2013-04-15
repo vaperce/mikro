@@ -76,9 +76,7 @@ namespace mem
   class StdAllocator
   {
     public:
-      StdAllocator()
-        : _areas(0), _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
-      { }
+      StdAllocator();
 
       bool init(size_t start, size_t nrPages, size_t realNrPages,
           Set<PMemArea> &allocatableAreas, void *preAlloc);

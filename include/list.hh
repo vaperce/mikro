@@ -8,6 +8,7 @@
 #define LIST_HH
 
 #include <allocator.hh>
+#include <container.hh>
 #include <errors.hh>
 
 // FIXME: some STL functions are missing, I guess I'm lazy.
@@ -15,6 +16,7 @@
 
 template<typename A>
 class List
+  : public Container
 {
   private:
     class ListItem
@@ -31,11 +33,11 @@ class List
 
   public:
     List()
-      : _head(0), _tail(0), _newFlags(ZONE_NORMAL), _size(0)
+      : Container(ZONE_NORMAL), _head(0), _tail(0)
     { }
 
     List(u16 newFlags)
-      : _head(0), _tail(0), _newFlags(newFlags), _size(0)
+      : Container(newFlags), _head(0), _tail(0)
     { }
 
     ~List()
@@ -59,16 +61,6 @@ class List
       }
 
       return true;
-    }
-
-    bool empty() const
-    {
-      return !_size;
-    }
-
-    size_t size() const
-    {
-      return _size;
     }
 
     A &front()
