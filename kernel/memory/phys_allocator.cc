@@ -53,6 +53,13 @@ int PMemArea::computeOrder(size_t nrPage)
   return 0;
 }
 
+StdAllocator::StdAllocator()
+  : _startAddr(0), _nrPages(0), _freePages(0), _allocPages(0)
+{
+  for (u32 i = 0; i < MAXBUCKET; i++)
+    _buckets[i].setNewFlags(CRITICAL);
+}
+
 bool StdAllocator::init(unsigned long start, size_t nrPages,
     size_t nrPageRealStart, Set<PMemArea> &toSet)
 {
