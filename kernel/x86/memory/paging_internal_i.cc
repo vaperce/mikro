@@ -23,6 +23,8 @@ extern void * _bootpt;
 extern void * _extrapt;
 extern void * _bootstack;
 
+#define NO_CHANGE 0x100
+
 namespace mem
 {
 
@@ -57,11 +59,8 @@ void PagingBasics::pdt_change(Pde *pde, void *paddr_pt, u16 rights)
 
   // bit 7 for 4K pages
   pde->bit7 = 0;
-  if (paddr_pt)
-  {
-    pde->addr = ((unsigned int) paddr_pt) >> 12;
-    pde->p = 1;
-  }
+  pde->addr = ((unsigned int) paddr_pt) >> 12;
+  pde->p = 1;
 }
 
 void PagingBasics::pt_change(Pte *pte, void *paddr_page, u16 rights)
@@ -93,7 +92,7 @@ void PagingBasics::pt_change(Pte *pte, void *paddr_page, u16 rights)
   pte->pat = 0;
   pte->g = 0;
 
-  if (paddr_page)
+  if (!(rights & NO_CHANGE))
   {
     pte->addr = ((unsigned int) paddr_page) >> 12;
     pte->p = 1;
@@ -129,7 +128,7 @@ void PageTableKernel::change(void *vaddr, size_t nrPages, u16 rights)
 
   for (size_t i = 0; i < nrPages; i++)
   {
-    _basics.pt_change(pte, 0, rights | KERNEL);
+    _basics.pt_change(pte, 0, rights | KERNEL | NO_CHANGE);
 
     pte++;
   }
@@ -283,7 +282,7 @@ bool PageTableUser::change(void *pd_vaddr, void *vaddr, size_t nrPages,
 
     for (u32 j = 0; j < bound_pt; j++)
     {
-      _basics.pt_change(pte, 0, flags_safe);
+      _basics.pt_change(pte, 0, flags_safe | NO_CHANGE);
       pte++;
     }
 
@@ -524,11 +523,17 @@ bool PagingInternalImpl<x86>::init(multiboot_info_t *info)
     return false;
 
   /* STEP 8: remove low memory mapping */
-  /* TODO: add this features when needed
-   * _basics.pdt_delete((Pde *) (KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-   *     KERNEL_NR_PT * 0x1000));
-   * reloadCR3();
-   */
+  // TODO: keep the address to free it later
+  void *smpPt = kernelAD.mmap(0x0, 1, READ | WRITE);
+  tools::clearPage(smpPt);
+  Pte *pte = (Pte *) smpPt;
+  pte++;
+  _basics.pt_change(pte, (void *) KERNEL_SMP_PAGE, READ | WRITE | KERNEL);
+  Pde *pde = (Pde *) PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+      KERNEL_NR_PT * 0x1000);
+  _basics.pdt_change(pde, (void *) kernelAD.getPaddr(smpPt),
+      READ | WRITE | KERNEL);
+  asmf::mem::reloadCR3();
 
   // PAGING IS INITIATED ENJOY :)
   log::info("Paging") << "init";
