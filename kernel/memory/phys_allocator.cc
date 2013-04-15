@@ -147,7 +147,7 @@ PMemArea *StdAllocator::allocate(int order)
           splited = (*it).second;
           res = splited->halfSplit();
 
-          if (!splited)
+          if (!res)
           {
             _lock.unlock();
             return 0;
@@ -155,10 +155,10 @@ PMemArea *StdAllocator::allocate(int order)
 
           _buckets[curOrder].erase(it);
           Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
-            _buckets[curOrder].insert(
+            _buckets[order].insert(
                 make_pair((unsigned long) splited->begin(), splited));
 
-          if (ins_res.first == _buckets[curOrder].end())
+          if (ins_res.first == _buckets[order].end())
           {
             delete splited;
             break;
