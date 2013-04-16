@@ -22,6 +22,8 @@ namespace mem
     PhysAllocator physAllocator;
 
     PagingInternalImpl<ARCH_GENERIC> impl;
+
+    // shared_mutex
   };
 
   extern PagingInternal pi;

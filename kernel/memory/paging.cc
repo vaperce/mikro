@@ -12,6 +12,11 @@ namespace mem
 
 KernelAddressSpace kernelAD;
 
+/*
+ * USER ADDRESS SPACE
+ * ==================
+ */
+
 AddressSpace::~AddressSpace()
 {
 
@@ -26,70 +31,35 @@ bool AddressSpace::init()
   return true;
 }
 
-void *AddressSpace::mmap(void *vaddr, const size_t nr_pages, u16 flags)
+void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
 
   if (!pi.kReserve.check())
     return 0;
 
-  List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nr_pages, flags);
+  // mutex lock
+  List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nrPages, flags);
+  // TODO: free pmas on error
 
   if (!pmas)
     return 0;
 
-  PagingTools::setUp(pmas);
-
-  // mutex lock
-  if (vaddr)
-    if (_vmas.fitIn((unsigned long) vaddr, nr_pages, false))
-      realVaddr = vaddr;
-
-  if (!realVaddr)
-    realVaddr = _vmas.findRoom(nr_pages, false);
-
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
   {
     // mutex unlock
     return 0;
   }
 
-  Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    _vmas.insert(VMemArea(pmas, realVaddr, nr_pages));
+  assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
-  if (ins_res.first == _vmas.end())
-  {
-    // TODO: free PMAs
-    // mutex unlock
-    return 0;
-  }
-
-  if (flags & SHARED)
-    (*ins_res.first).setFlags(SHARED);
-
-  unsigned long curVaddr = (unsigned long) realVaddr;
-  size_t pmaNrPages;
-  size_t nrPages = nr_pages;
-  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
-      ++it)
-  {
-    pmaNrPages = (*it)->nrPages();
-    if (pmaNrPages > nrPages)
-      pmaNrPages = nrPages;
-
-    if (!pi.impl.pageTableUser.add(_vaddr_pdt, (*it)->begin(),
-          (void *) curVaddr, pmaNrPages, flags))
-      return 0;
-
-    curVaddr += pmaNrPages << 12;
-    nrPages -= pmaNrPages;
-  }
   // mutex unlock
 
   return realVaddr;
 }
 
-void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
+void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
     u16 flags)
 {
   void *realVaddr = 0;
@@ -97,63 +67,97 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nr_pages,
   if (!pi.kReserve.check())
     return 0;
 
-  /*
-  PMemArea *pma = _pi->getReserved(paddr, nr_pages);
-
-  if (!pma)
-    return 0;
-
-  List<PMemArea *> *pmas = new List<PMemArea *>;
-  if (!pmas)
-    return 0;
-
-  if (!pmas->push_front(pma))
-    return 0;
-  */
   // mutex lock
-  if (vaddr)
-    if (_vmas.fitIn((unsigned long) vaddr, nr_pages, true))
-      realVaddr = vaddr;
+  // TODO: add kernel physical allocator mechanism
 
-  if (!realVaddr)
-    realVaddr = _vmas.findRoom(nr_pages, true);
-
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, 0, VMemArea::ZONE_RESERVED);
   if (!realVaddr)
   {
     // mutex unlock
     return 0;
   }
 
-  Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    _vmas.insert(VMemArea(0, realVaddr, nr_pages));
+  assert(!pi.impl.pageTableUser.add(_vaddr_pdt, paddr, realVaddr, nrPages,
+        flags));
 
-  if (ins_res.first == _vmas.end())
-  {
-    // TODO: free PMAs
-    // mutex unlock
-    return 0;
-  }
-
-  (*ins_res.first).setFlags(VMemArea::ZONE_RESERVED);
-  if (!pi.impl.pageTableUser.add(_vaddr_pdt, paddr, (void *) realVaddr,
-        nr_pages, flags))
-    return 0;
   // mutex unlock
 
   return realVaddr;
 }
 
-void *AddressSpace::mmap(const AddressSpace &ad, void *vaddr)
+void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
+          const size_t nrPages, u16 flags)
 {
-  (void)vaddr;
-  (void)ad;
-  return 0;
+  void *realVaddr = 0;
+
+  if (!pi.kReserve.check())
+    return 0;
+
+  // pi.shared_mutex lock
+  // mutex lock
+  // ad.mutex lock
+
+  Set<VMemArea>::Iterator it = ad._vmas.find(VMemArea(0, vaddrInAD, 0x1000));
+
+  if (it == ad._vmas.end() || !(*it).getPMAS() || (*it).nrPages() != nrPages)
+  {
+    // ad.mutex unlock
+    // mutex unlock
+    // pi.shared_mutex unlock
+    return 0;
+  }
+  List<PMemArea *> *pmas = (*it).getPMAS();
+
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
+  if (!realVaddr)
+  {
+    // ad.mutex unlock
+    // mutex unlock
+    // pi.shared_mutex unlock
+    return 0;
+  }
+
+  assert(!mmapHandlePhysical(vaddr, nrPages, pmas, flags));
+
+  // ad.mutex unlock
+  // mutex unlock
+  // pi.shared_mutex unlock
+
+  return realVaddr;
 }
 
-bool AddressSpace::changeRights(void *vaddr, u16 rights)
+bool AddressSpace::changeRights(void *vaddr, u16 flags)
 {
-  (void)rights;
-  (void)vaddr;
+  if (!vaddr)
+    return false;
+
+  // mutex lock
+  Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 0x1000));
+
+  if (it == _vmas.end() || !(*it).getPMAS())
+    return false;
+
+  List<PMemArea *> *pmas = (*it).getPMAS();
+  size_t curVaddr = (size_t) vaddr;
+  size_t pmaNrPages;
+  size_t curNrPages = (*it).nrPages();
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  {
+    pmaNrPages = (*it)->nrPages();
+    if (pmaNrPages > curNrPages)
+      pmaNrPages = curNrPages;
+
+    if (!pi.impl.pageTableUser.change(_vaddr_pdt, (void *) curVaddr,
+          pmaNrPages, flags))
+      return false;
+
+    curVaddr += pmaNrPages << 12;
+    curNrPages -= pmaNrPages;
+  }
+
+  // mutex unlock
+
   return true;
 }
 
@@ -168,8 +172,9 @@ bool AddressSpace::munmap(void *vaddr)
   if (it == _vmas.end() || !(*it).getPMAS())
     return false;
 
-  if (!pi.impl.pageTableUser.free(_vaddr_pdt, vaddr, (*it).nrPages()))
-    return false;
+  List<PMemArea *> *pmas = (*it).getPMAS();
+
+  _vmas.erase(it);
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
@@ -177,149 +182,197 @@ bool AddressSpace::munmap(void *vaddr)
   }
   else
   {
-    if (!pi.physAllocator.setFreePMAS((*it).getPMAS()))
-      return false;
-    delete (*it).getPMAS();
+    assert(!pi.physAllocator.setFreePMAS(pmas));
+    delete pmas;
   }
 
-  _vmas.erase(it);
   // mutex unlock
+
   return true;
 }
 
-void *KernelAddressSpace::mmap(void *vaddr, const size_t nr_pages,
-    u16 flags)
+void *AddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
+    List<PMemArea *> *pmas, u16 flags)
 {
-  void *realVaddr = 0;
+  void *res = 0;
 
-  if (flags & CRITICAL && nr_pages == 1)
+  if (vaddr && _vmas.fitIn((unsigned long) vaddr, nrPages, false))
+      res = vaddr;
+
+  if (!res)
+    res = _vmas.findRoom(nrPages, false);
+
+  if (!res)
+    return 0;
+
+  Pair<Set<VMemArea>::Iterator, bool> ins_res =
+    _vmas.insert(VMemArea(pmas, res, nrPages));
+
+  if (ins_res.first == _vmas.end())
+    return 0;
+
+  (*ins_res.first).setFlags(flags);
+
+  if (pmas)
+    PagingTools::setUp(pmas);
+
+  return res;
+}
+
+bool AddressSpace::mmapHandlePhysical(void *vaddr, const size_t nrPages,
+    List<PMemArea *> *pmas, u16 flags)
+{
+  size_t curVaddr = (size_t) vaddr;
+  size_t pmaNrPages;
+  size_t curNrPages = nrPages;
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  {
+    pmaNrPages = (*it)->nrPages();
+    if (pmaNrPages > curNrPages)
+      pmaNrPages = curNrPages;
+
+    if (!pi.impl.pageTableUser.add(_vaddr_pdt, (*it)->begin(),
+          (void *) curVaddr, pmaNrPages, flags))
+      return false;
+
+    curVaddr += pmaNrPages << 12;
+    curNrPages -= pmaNrPages;
+  }
+
+  return true;
+}
+
+/*
+ * KERNEL ADDRESS SPACE
+ * ====================
+ */
+
+void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
+{
+  if (flags & CRITICAL && nrPages == 1)
     return pi.kReserve.get();
   else
   {
+    void *realVaddr = 0;
+
     if (!pi.kReserve.check())
       return 0;
 
-    List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nr_pages, flags);
+    pi.kASInternal.lock.lock();
+
+    List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nrPages, flags);
+    // TODO: free pmas on error
 
     if (!pmas)
       return 0;
 
-    PagingTools::setUp(pmas);
-
-    pi.kASInternal.lock.lock();
-    if (vaddr &&
-        pi.kASInternal.kernelVMAS.fitIn((unsigned long) vaddr, nr_pages, true))
-      realVaddr = vaddr;
-
+    realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
     if (!realVaddr)
-      realVaddr = pi.kASInternal.kernelVMAS.findRoom(nr_pages, true);
-
-    if (!realVaddr)
-    {
-      pi.kASInternal.lock.unlock();
       return 0;
-    }
 
-    Pair<Set<VMemArea>::Iterator, bool> ins_res =
-      pi.kASInternal.kernelVMAS.insert(VMemArea(pmas, realVaddr, nr_pages));
+    mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
 
-    if (ins_res.first == pi.kASInternal.kernelVMAS.end())
-    {
-      // TODO: free PMAs
-      pi.kASInternal.lock.unlock();
-      return 0;
-    }
-
-    unsigned long curVaddr = (unsigned long) realVaddr;
-    size_t pmaNrPages;
-    size_t nrPages = nr_pages;
-    for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
-        ++it)
-    {
-      pmaNrPages = (*it)->nrPages();
-      if (pmaNrPages > nrPages)
-        pmaNrPages = nrPages;
-
-      pi.impl.pageTableKernel.add((*it)->begin(), (void *) curVaddr,
-          pmaNrPages, flags);
-
-      curVaddr += pmaNrPages << 12;
-      nrPages -= pmaNrPages;
-    }
     pi.kASInternal.lock.unlock();
-  }
 
-  return realVaddr;
+    return realVaddr;
+  }
 }
 
 void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
-    const size_t nr_pages, u16 flags)
+    const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
 
   if (!pi.kReserve.check())
     return 0;
-  /*
-  PMemArea *pma = _pi->getReserved(paddr, nr_pages);
 
-  if (!pma)
-    return 0;
+  // TODO: add kernel physical allocator mechanism
 
-  List<PMemArea *> *pmas = new List<PMemArea *>;
-  if (!pmas)
-    return 0;
-
-  if (!pmas->push_front(pma))
-    return 0;
-  */
   pi.kASInternal.lock.lock();
-  if (vaddr)
-    if (pi.kASInternal.kernelVMAS.fitIn((unsigned long) vaddr, nr_pages, true))
-      realVaddr = vaddr;
 
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, 0, VMemArea::ZONE_RESERVED);
   if (!realVaddr)
-    realVaddr = pi.kASInternal.kernelVMAS.findRoom(nr_pages, true);
-
-  if (!realVaddr)
-  {
-    pi.kASInternal.lock.unlock();
     return 0;
-  }
 
-  Pair<Set<VMemArea>::Iterator, bool> ins_res =
-    pi.kASInternal.kernelVMAS.insert(VMemArea(0, realVaddr, nr_pages));
+  pi.impl.pageTableKernel.add(paddr, (void *) realVaddr, nrPages, flags);
 
-  if (ins_res.first == pi.kASInternal.kernelVMAS.end())
-  {
-    // TODO: free PMAs
-    pi.kASInternal.lock.unlock();
-    return 0;
-  }
-
-  (*ins_res.first).setFlags(VMemArea::ZONE_RESERVED);
-  pi.impl.pageTableKernel.add(paddr, (void *) realVaddr, nr_pages, flags);
   pi.kASInternal.lock.unlock();
 
   return realVaddr;
 }
 
-void *KernelAddressSpace::mmap(const AddressSpace &ad, void *vaddr)
+void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
+    void *vaddrInAD, const size_t nrPages, u16 flags)
 {
-  (void)ad;
-  (void)vaddr;
-  return 0;
+  void *realVaddr = 0;
+
+  if (!pi.kReserve.check())
+    return 0;
+
+  pi.kASInternal.lock.lock();
+  // ad.mutex lock
+  Set<VMemArea>::Iterator it = ad._vmas.find(VMemArea(0, vaddrInAD, 0x1000));
+
+  if (it == ad._vmas.end() || !(*it).getPMAS() || (*it).nrPages() != nrPages)
+  {
+    // ad.mutex unlock
+    pi.kASInternal.lock.lock();
+    return 0;
+  }
+  List<PMemArea *> *pmas = (*it).getPMAS();
+
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
+  if (!realVaddr)
+  {
+    // ad.mutex unlock
+    pi.kASInternal.lock.lock();
+    return 0;
+  }
+
+  mmapHandlePhysical(vaddr, nrPages, pmas, flags);
+  // ad.mutex unlock
+  pi.kASInternal.lock.lock();
+
+  return realVaddr;
 }
 
-bool KernelAddressSpace::changeRights(void *vaddr, u16 rights)
+bool KernelAddressSpace::changeRights(void *vaddr, u16 flags)
 {
-  (void)rights;
-  (void)vaddr;
+  if (!vaddr)
+    return false;
+
+  pi.kASInternal.lock.lock();
+  Set<VMemArea>::Iterator it = pi.kASInternal.kernelVMAS.find(
+      VMemArea(0, vaddr, 0x1000));
+
+  if (it == pi.kASInternal.kernelVMAS.end() || !(*it).getPMAS())
+    return false;
+
+  List<PMemArea *> *pmas = (*it).getPMAS();
+  size_t curVaddr = (size_t) vaddr;
+  size_t pmaNrPages;
+  size_t curNrPages = (*it).nrPages();
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+  {
+    pmaNrPages = (*it)->nrPages();
+    if (pmaNrPages > curNrPages)
+      pmaNrPages = curNrPages;
+
+    pi.impl.pageTableKernel.change((void *) curVaddr, pmaNrPages, flags);
+
+    curVaddr += pmaNrPages << 12;
+    curNrPages -= pmaNrPages;
+  }
+
+  pi.kASInternal.lock.unlock();
+
   return true;
 }
 
 bool KernelAddressSpace::munmap(void *vaddr)
 {
-  bool reserved;
   if (!vaddr)
     return true;
 
@@ -336,26 +389,72 @@ bool KernelAddressSpace::munmap(void *vaddr)
   pi.impl.pageTableKernel.free(vaddr, (*it).nrPages());
   pi.kASInternal.kernelVMAS.erase(it);
 
-  reserved = (*it).getFlag(VMemArea::ZONE_RESERVED);
   List<PMemArea *> *pmas = (*it).getPMAS();
 
-  pi.kASInternal.lock.unlock();
-
-  if (!pmas)
-    return false;
-
-  if (reserved)
+  if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
     // TODO
   }
   else
   {
-    if (!pi.physAllocator.setFreePMAS(pmas))
-      return false;
-    delete (*it).getPMAS();
+    assert(!pi.physAllocator.setFreePMAS(pmas));
+    delete pmas;
   }
 
+  pi.kASInternal.lock.unlock();
+
   return true;
+}
+
+void *KernelAddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
+    List<PMemArea *> *pmas, u16 flags)
+{
+  void *res = 0;
+
+  if (vaddr &&
+      pi.kASInternal.kernelVMAS.fitIn((unsigned long) vaddr, nrPages, true))
+    res = vaddr;
+
+  if (!res)
+    res = pi.kASInternal.kernelVMAS.findRoom(nrPages, true);
+
+  if (!res)
+    return 0;
+
+  Pair<Set<VMemArea>::Iterator, bool> ins_res =
+    pi.kASInternal.kernelVMAS.insert(VMemArea(pmas, res, nrPages));
+
+  if (ins_res.first == pi.kASInternal.kernelVMAS.end())
+    return 0;
+
+  (*ins_res.first).setFlags(flags);
+
+  if (pmas)
+    PagingTools::setUp(pmas);
+
+  return res;
+}
+
+void KernelAddressSpace::mmapHandlePhysical(void *vaddr, const size_t nrPages,
+    List<PMemArea *> *pmas, u16 flags)
+{
+  unsigned long curVaddr = (unsigned long) vaddr;
+  size_t pmaNrPages;
+  size_t curNrPages = nrPages;
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end();
+      ++it)
+  {
+    pmaNrPages = (*it)->nrPages();
+    if (pmaNrPages > curNrPages)
+      pmaNrPages = curNrPages;
+
+    pi.impl.pageTableKernel.add((*it)->begin(), (void *) curVaddr,
+        pmaNrPages, flags);
+
+    curVaddr += pmaNrPages << 12;
+    curNrPages -= pmaNrPages;
+  }
 }
 
 void tools::clearPage(void *page)

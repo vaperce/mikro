@@ -29,7 +29,7 @@ namespace mem
       void temporaryUnmap(void *vaddr);
 
       VMemAreas kernelVMAS;
-      SpinlockInt lock;
+      SpinlockInt lock; // FIXME: mutex???
   };
 }
 

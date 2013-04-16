@@ -23,6 +23,7 @@ extern void * _bootpt;
 extern void * _extrapt;
 extern void * _bootstack;
 
+#define KERNEL 0x80
 #define NO_CHANGE 0x100
 
 namespace mem
