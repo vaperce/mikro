@@ -21,7 +21,7 @@ namespace mem
   {
     public:
       PMemArea(void *paddr_begin, unsigned long nrPages)
-        : _paddr_begin(paddr_begin), _count(0), _order(order)
+        : _paddr_begin(paddr_begin), _count(0)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
@@ -88,7 +88,7 @@ namespace mem
 
       void *begin()
       {
-        return (void *) begin;
+        return (void *) _startAddr;
       }
 
       void *end()
@@ -116,15 +116,15 @@ namespace mem
 
     private:
       class AllocItem
-        : public PMemArea, public ListEmbeddedItem
+        : public PMemArea, public ListEmbeddedItem<AllocItem>
       {
         public:
-          StdAllocItem(void *paddr_begin, unsigned long nrPages, u8 order,
+          AllocItem(void *paddr_begin, unsigned long nrPages, u8 order,
               size_t areaID)
             : PMemArea(paddr_begin, nrPages), _order(order), _areaID(areaID)
           { }
 
-          StdAllocItem(void *paddr_begin, void *paddr_end, u8 order,
+          AllocItem(void *paddr_begin, void *paddr_end, u8 order,
               size_t areaID)
             : PMemArea(paddr_begin, paddr_end), _order(order), _areaID(areaID)
           { }
@@ -142,7 +142,7 @@ namespace mem
           AllocItem *split();
           void merge();
 
-        private;
+        private:
           u8 _order;
           size_t _areaID;
       };
@@ -150,7 +150,7 @@ namespace mem
       struct Area
       {
         size_t begin;
-        AllocItem *itemRefs;
+        AllocItem **itemRefs;
         size_t maxRefs;
       };
 
@@ -160,10 +160,10 @@ namespace mem
        *  - ~0.20% on a 64bit machine
        */
       Area *_areas;
-      ListEmbedded<StdAllocItem> _buckets[MAXBUCKET];
+      ListEmbedded<AllocItem> _buckets[MAXBUCKET];
 
-      AllocItem *findBuddy(void *paddr_begin, u8 order);
-      AllocItem **getItemRef(AllocItem *item)
+      AllocItem *findBuddy(AllocItem *item, bool &firstOne);
+      AllocItem **getItemRef(AllocItem *item);
 
       size_t _startAddr;
       size_t _nrPages;
@@ -264,10 +264,10 @@ namespace mem
           bool freeable, bool zoneDMA);
 
       List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
-      bool setFreePMAS(List<PMemArea *> *pmas);
+      void setFreePMAS(List<PMemArea *> *pmas);
 
       PMemArea *getFreePMA(int order, u16 flags);
-      bool setFreePMA(PMemArea *pma);
+      void setFreePMA(PMemArea *pma);
 
       PMemArea *getReserved(void *paddr, size_t nrPages)
       {
