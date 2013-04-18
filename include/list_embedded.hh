@@ -45,7 +45,7 @@ class ListEmbedded
       : Container(newFlags), _head(0), _tail(0)
     { }
 
-    List(const List<A> &list)
+    ListEmbedded(const ListEmbedded<A> &list)
     {
       clear();
       _head = list._head;
@@ -62,7 +62,7 @@ class ListEmbedded
       return _tail;
     }
 
-    void push_front(const A *item)
+    void push_front(A *item)
     {
       if (!_head)
       {
@@ -84,7 +84,7 @@ class ListEmbedded
       if (!_head)
         return 0;
 
-      A res = _head;
+      A *res = _head;
 
       if (_head == _tail)
       {
@@ -98,7 +98,7 @@ class ListEmbedded
       return res;
     }
 
-    void push_back(const A *item)
+    void push_back(A *item)
     {
       if (!_tail)
       {
@@ -120,7 +120,7 @@ class ListEmbedded
       if (!_tail)
         return 0;
 
-      A res = _tail;
+      A *res = _tail;
 
       if (_head == _tail)
       {
@@ -174,13 +174,13 @@ class ListEmbedded
 
 
       private:
-        List::ListItem *_cur_it;
+        A *_cur_it;
 
         Iterator(A *cur_it)
           : _cur_it(cur_it)
         { }
 
-      friend class List;
+      friend class ListEmbedded;
     };
 
     Iterator begin()
@@ -283,7 +283,7 @@ class ListEmbedded
     A *_head;
     A *_tail;
 
-    List &operator =(const List<A> &list)
+    ListEmbedded &operator =(const ListEmbedded<A> &list)
     {
       return list;
     }
