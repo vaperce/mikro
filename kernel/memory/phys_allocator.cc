@@ -37,6 +37,14 @@ AllocItem *StdAllocator::AllocItem::split()
         (newNrPages << 12)), newNrPages, _order, _areaID);
 }
 
+AllocItem *StdAllocator::AllocItem::merge()
+{
+  size_t newNrPages = nrPages() << 1;
+
+  _order++;
+  _paddr_end = (void *) ((size_t) _paddr_begin + (newNrPages << 12) - 1);
+}
+
 u8 StdAllocator::computeOrder(u32 nrPage)
 {
   if (nrPage > StdAllocator::bucketSize[MAXBUCKET - 1])
@@ -207,29 +215,48 @@ void StdAllocator::deallocate(PMemArea *pma)
   AllocItem *buddy;
   AllocItem **itemRef;
 
-  int curOrder = pma->order();
+  int curOrder = item->order();
+  bool buddyFirst;
 
   _lock.lock();
 
   while (curOrder < MAXBUCKET - 1)
   {
-    buddy = getBuddy(item);
+    buddy = getBuddy(item, buddyFirst);
 
     if (!buddy)
       break;
     else
     {
-      
+      if (buddyFirst)
+      {
+        buddy->merge();
+        itemRef = getItemRef(item);
+        *itemRef = 0;
+
+        _buckets[curOrder].erase(buddy);
+
+        delete item;
+
+        item = buddy;
+      }
+      else
+      {
+        item->merge();
+        itemRef = getItemRef(buddy);
+        *itemRef = 0;
+
+        _buckets[curOrder].erase(buddy);
+
+        delete buddy;
+      }
 
       curOrder++;
     }
   }
 
-  Pair<Map<unsigned long, PMemArea *>::Iterator, bool> ins_res =
-    _buckets[curOrder].insert(
-        make_pair((unsigned long) pma->begin(), pma));
 
-  res = (ins_res.first != _buckets[curOrder].end());
+  _buckets[curOrder].push_front(item);
 
   asmf::Atomic<ARCH_GENERIC>::sub(StdAllocator::bucketSize[order],
       &_allocPages);

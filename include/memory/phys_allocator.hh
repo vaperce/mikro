@@ -9,7 +9,7 @@
 
 #include "arch/asm.hh"
 #include "config.hh"
-#include "map.hh"
+#include "list_embedded.hh"
 #include "set.hh"
 #include "spinlock.hh"
 
@@ -116,7 +116,7 @@ namespace mem
 
     private:
       class AllocItem
-        : public PMemArea
+        : public PMemArea, public ListEmbeddedItem
       {
         public:
           StdAllocItem(void *paddr_begin, unsigned long nrPages, u8 order,
@@ -140,6 +140,7 @@ namespace mem
           }
 
           AllocItem *split();
+          void merge();
 
         private;
           u8 _order;
@@ -159,7 +160,7 @@ namespace mem
        *  - ~0.20% on a 64bit machine
        */
       Area *_areas;
-      List<StdAllocItem *> _buckets[MAXBUCKET];
+      ListEmbedded<StdAllocItem> _buckets[MAXBUCKET];
 
       AllocItem *findBuddy(void *paddr_begin, u8 order);
       AllocItem **getItemRef(AllocItem *item)
