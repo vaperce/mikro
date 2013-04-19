@@ -182,7 +182,7 @@ bool AddressSpace::munmap(void *vaddr)
   }
   else
   {
-    assert(!pi.physAllocator.setFreePMAS(pmas));
+    pi.physAllocator.setFreePMAS(pmas);
     delete pmas;
   }
 
@@ -397,7 +397,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   }
   else
   {
-    assert(!pi.physAllocator.setFreePMAS(pmas));
+    pi.physAllocator.setFreePMAS(pmas);
     delete pmas;
   }
 
