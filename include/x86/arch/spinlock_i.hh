@@ -58,7 +58,7 @@ class SpinlockImpl<x86>
       return (_lock.queue.head != _lock.queue.tail);
     }
 
-  private:
+  protected:
     union ticket_lock
     {
       u32 val;
@@ -83,21 +83,28 @@ class SpinlockIntImpl<x86>
 {
   public:
     SpinlockIntImpl<x86>()
-      : SpinlockImpl<x86>()
+      : SpinlockImpl<x86>(), intStatus(true)
     { }
 
     void lock()
     {
-      asmf::irq::cli();
+      u32 eflags = asmf::regs::get_eflags();
+      intStatus = (eflags & 0x200);
+
       SpinlockImpl<x86>::lock();
+      asmf::irq::cli();
     }
 
     void unlock()
     {
-      SpinlockImpl<x86>::unlock();
-      if (!isLocked())
+      // FIXME: check if it works well
+      if (intStatus && _lock.queue.head + 1 == _lock.queue.tail)
         asmf::irq::sti();
+      SpinlockImpl<x86>::unlock();
     }
+
+  private:
+    bool intStatus;
 };
 
 #endif /* !SPINLOCK_I_HH_ */

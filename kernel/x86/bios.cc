@@ -6,6 +6,8 @@
  *
  */
 
+#include <paging.hh>
+
 #include <arch/bios.hh>
 
 namespace bios
@@ -13,9 +15,14 @@ namespace bios
 
 size_t getEBDAPhysAddr()
 {
-  // FIXME: Get virtual addr here, when paging is activated
-  u16* ebda_base_addr = (u16*)BDA_EBDA_BASE_ADDR;
-  return ebda_base_addr[0] << 4;
+  void* aligned_addr = mem::tools::alignOnPage((void*)BDA_EBDA_BASE_ADDR);
+  u32 offset = (char*)BDA_EBDA_BASE_ADDR - (char*)aligned_addr;
+  void* virtual_addr = mem::kernelAD.mmap(0, aligned_addr, 1, mem::READ);
+  u16* ebda_base_addr = (u16*)((char*)virtual_addr + offset);
+  size_t res = ebda_base_addr[0] << 4;
+
+  mem::kernelAD.munmap(virtual_addr);
+  return res;
 }
 
 }

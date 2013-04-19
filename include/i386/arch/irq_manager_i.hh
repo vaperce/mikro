@@ -74,7 +74,7 @@ namespace irq
       PitManager pit_manager;
 
     private:
-      void _fillIdt(u32 idx, size_t function_addr);
+      void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
       RegsDump *_cur_regs;
 

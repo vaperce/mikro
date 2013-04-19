@@ -27,10 +27,11 @@ namespace task
 
     /* 1 */
     memset(&_tss, 0x0, sizeof (tss));
+    _tss.ss0 = SEG_SELECTOR(2, 0, 0);;
     memx->arch.gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
                         (u32)&_tss,
                         sizeof (tss),
-                        GDT_DPL_3 | 0x9,
+                        GDT_DPL_0 | 0x9,
                         GDT_GRANULARITY_BYTE);
     asmf::ltrw(tss_id << 3);
 

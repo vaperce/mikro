@@ -63,7 +63,7 @@ namespace irq
 
   inline void lidt(void* addr)
   {
-    __asm__ __volatile__ ("lidtw %0" : : "m" (*(void**)addr));
+    __asm__ __volatile__ ("lidtl %0" : : "m" (*(void**)addr));
   }
 
 }
@@ -81,7 +81,6 @@ namespace regs
   }
 
 GET_REG(cr0)
-GET_REG(cr1)
 GET_REG(cr2)
 GET_REG(cr3)
 GET_REG(cr4)
@@ -122,6 +121,20 @@ SET_REG(fs)
 SET_REG(gs)
 
 # undef SET_CRX
+
+  inline u32 get_eflags()
+  {
+    register u32 res;
+    __asm__ __volatile__ (
+      "pushf \n"
+      "popl %0 \n"
+    : "=r" (res)
+    :
+    :
+    );
+
+    return res;
+  }
 
   inline void set_cs(size_t val)
   {

@@ -11,6 +11,8 @@
 
 #include <multiboot.h>
 
-int init(multiboot_info_t* info);
+int initBsp(multiboot_info_t* info);
+
+int initAp();
 
 #endif /* !INIT_H_ */

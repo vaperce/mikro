@@ -19,10 +19,11 @@
 #include <logger.hh>
 #include <arch/acpi.hh>
 #include <gdbstub.hh>
+#include <syscall.hh>
 
 #include <init.hh>
 
-int init(multiboot_info_t* info)
+int initBsp(multiboot_info_t* info)
 {
 #ifdef CONSOLE_SERIAL
   serial::manager->init(serial::COM_1);
@@ -32,6 +33,7 @@ int init(multiboot_info_t* info)
   cpu::info.init();
   mem::manager.init();
   irq::manager.init();
+  syscallInit();
 
 #ifdef GDBSTUB
   debug::gdbStub.init();
@@ -55,6 +57,13 @@ int init(multiboot_info_t* info)
 
   cpu::features.init();
   task::manager->init();
+
+  return 1;
+}
+
+int initAp()
+{
+  mem::manager.initAp();
 
   return 1;
 }

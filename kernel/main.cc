@@ -27,7 +27,7 @@ extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 
   log::info("Mikro") << "Kernel is booting...";
 
-  init(info);
+  initBsp(info);
 
   test::manager->run();
 

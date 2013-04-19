@@ -28,11 +28,9 @@ namespace mem
     READ            = 0x1,
     WRITE           = 0x2,
     EXEC            = 0x4,
-    KERNEL          = 0x8,
-    SHARED          = 0x10,
-    CRITICAL        = 0x20,
-    ZONE_DMA        = 0x40,
-    ZONE_NORMAL     = 0x80,
+    CRITICAL        = 0x10,
+    ZONE_DMA        = 0x20,
+    ZONE_NORMAL     = 0x40,
   };
 
   /**
@@ -59,13 +57,13 @@ namespace mem
        * \brief anonymous mapping of pages
        *
        * \param vaddr wanted start virtual address
-       * \param nr_pages number of pages to map
+       * \param nrPages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(void *vaddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, const size_t nrPages, u16 flags);
 
       /**
        * \fn mmap
@@ -73,29 +71,33 @@ namespace mem
        *
        * \param vaddr wanted start virtual address
        * \param paddr physical address
-       * \param nr_pages number of pages to map
+       * \param nrPages number of pages to map
        * \param flags page flags (see Paging::PageFlags)
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, void *paddr, const size_t nrPages, u16 flags);
 
       /**
        * \fn mmap
        * \brief shared mapping of pages
        *
+       * \param vaddr wanted start virtual address
        * \param ad address space where the pages to be shared reside
-       * \param vaddr virtual address in ad of the pages to be shared
+       * \param vaddrInAD virtual address in ad of the pages to be shared
+       * \param nrPages number of pages to map
+       * \param flags page flags
        *
        * \return virtual address of mapped pages in this address space
        *
        */
-      void *mmap(const AddressSpace &ad, void *vaddr);
+      void *mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
+          const size_t nrPages, u16 flags);
 
       /**
        * \fn changeRights
-       * \brief change page rights (can't set SHARED)
+       * \brief change page rights
        *
        * \param vaddr virtual address of the pages
        * \param rights new rights
@@ -142,11 +144,16 @@ namespace mem
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
+      void *mmapHandleVirtual(void *vaddr, const size_t nrPages,
+          List<PMemArea *> *pmas, u16 flags);
+      bool mmapHandlePhysical(void *vaddr, const size_t nrPages,
+          List<PMemArea *> *pmas, u16 flags);
+
       // mutex
       VMemAreas _vmas;
 
       friend AddressSpace *newAD();
-;
+      friend class KernelAddressSpace;
   };
 
   /**
@@ -161,13 +168,13 @@ namespace mem
        * \brief anonymous mapping of pages
        *
        * \param vaddr wanted start virtual address
-       * \param nr_pages number of pages to map
+       * \param nrPages number of pages to map
        * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(void *vaddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, const size_t nrPages, u16 flags);
 
       /**
        * \fn mmap
@@ -175,29 +182,34 @@ namespace mem
        *
        * \param vaddr wanted start virtual address
        * \param paddr physical address
-       * \param nr_pages number of pages to map
+       * \param nrPages number of pages to map
        * \param flags page flags
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(void *vaddr, void *paddr, const size_t nr_pages, u16 flags);
+      void *mmap(void *vaddr, void *paddr, const size_t nrPages, u16 flags);
 
       /**
        * \fn mmap
        * \brief shared with user land mapping of pages
        *
+       * \param vaddr wanted start virtual address
        * \param ad address space where the pages to be shared reside
-       * \param vaddr virtual address in ad of the pages to be shared
+       * \param vaddrInAD virtual address in ad of the pages to be shared
+       * \param nrPages number of pages to map
+       * \param flags page flags
+       *
        *
        * \return virtual address of mapped pages in the kernel address space
        *
        */
-      void *mmap(const AddressSpace &ad, void *vaddr);
+      void *mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
+          const size_t nrPages, u16 flags);
 
       /**
        * \fn changeRights
-       * \brief change page rights (can't set SHARED)
+       * \brief change page rights
        *
        * \param vaddr virtual address of the pages
        * \param rights new rights
@@ -227,6 +239,11 @@ namespace mem
         return pi.impl.pageTableKernel.getPaddr(vaddr);
       }
 
+    private:
+      void *mmapHandleVirtual(void *vaddr, const size_t nrPages,
+          List<PMemArea *> *pmas, u16 flags);
+      void mmapHandlePhysical(void *vaddr, const size_t nrPages,
+          List<PMemArea *> *pmas, u16 flags);
   };
 
   /*

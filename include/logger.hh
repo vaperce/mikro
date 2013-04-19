@@ -11,18 +11,21 @@
 
 # include <cstring.hh>
 
+# include <utility.hh>
 # include <display_manager.hh>
+# include <spinlock.hh>
 
 namespace log
 {
   enum LogLevel
   {
-    Fatal = 0,
-    Error = 1,
-    Warning = 2,
-    Info = 3,
-    Verbose = 4,
-    Debug = 5,
+    Raw = 0,
+    Fatal = 1,
+    Error = 2,
+    Warning = 3,
+    Info = 4,
+    Verbose = 5,
+    Debug = 6
   };
 
   extern LogLevel global_log_level;
@@ -32,63 +35,98 @@ namespace log
   extern const char* log_current_module;
 # endif
 
-  /* Only used at compile time to enable/disable logs */
-  struct RealLogger
-  {
-  };
-
-  struct FakeLogger
-  {
-  };
-
-  template<typename U>
-  class Logger
+  class LoggerTicket
   {
     public:
-      Logger(enum LogLevel, const char* name);
-      Logger<U>& operator()(const char*);
-      enum LogLevel lvl;
+      LoggerTicket(enum LogLevel l)
+        : _lvl (l),
+          _has_lock (true)
+      {
+        _lock.lock();
+      }
+
+      ~LoggerTicket()
+      {
+        if (_has_lock)
+        {
+          if (_lvl != Raw)
+            dsp::kout << "\n";
+          _lock.unlock();
+        }
+      }
+
+      // Transfer ownership
+      LoggerTicket(LoggerTicket&& t)
+        : _lvl (t._lvl),
+          _has_lock (t._has_lock)
+      {
+        t._has_lock = false;
+      }
+
+      template<typename T>
+      LoggerTicket& operator<<(T t)
+      {
+    # ifdef DEBUG
+        if (log_focus_module && log_current_module)
+          if (strcmp(log_focus_module, log_current_module))
+            return *this;
+    # endif
+
+        if (global_log_level < _lvl)
+          return *this;
+
+        dsp::kout << t;
+        return *this;
+      }
+
 
     private:
-      const char* _name;
+      static Spinlock _lock;
+      enum LogLevel _lvl;
+      bool _has_lock;
   };
 
-  template<typename T>
-  inline Logger<RealLogger>& operator<<(Logger<RealLogger>& lg, T t);
-
-  template<typename T>
-  inline Logger<FakeLogger>& operator<<(Logger<FakeLogger>& lg, T);
-
-  template<>
-  class Logger<RealLogger>
+  class RawLogger
   {
     public:
-      Logger(enum LogLevel l, const char* name, unsigned char color)
+
+      LoggerTicket operator()()
+      {
+        return move(LoggerTicket(Raw));
+      }
+  };
+
+  class RealLogger
+  {
+    public:
+      RealLogger(enum LogLevel l, const char* name, unsigned char color)
         : lvl (l),
           _name (name),
           _attr (color)
       {
       }
 
-      Logger<RealLogger>& operator()(const char* module)
+      LoggerTicket operator()(const char* module)
       {
+        LoggerTicket ticket(lvl);
+
 # ifdef DEBUG
         log_current_module = module;
 
         if (log_focus_module && log_current_module)
           if (strcmp(log_focus_module, log_current_module))
-            return *this;
+            return move(ticket);
 # endif
 
-        *this << "\n["
+        ticket << "["
               << dsp::attr(_attr) << _name << dsp::attr(ATTR_DEFAULT)
               << "] ";
 
         if (module)
-          *this << dsp::attr(COLOR_BLACK | COLOR_LIGHT)
+          ticket << dsp::attr(COLOR_BLACK | COLOR_LIGHT)
             << module << dsp::attr(ATTR_DEFAULT) << ": ";
 
-        return *this;
+        return move(ticket);
       }
 
       enum LogLevel lvl;
@@ -98,50 +136,36 @@ namespace log
       unsigned char _attr;
   };
 
-  template<>
-  class Logger<FakeLogger>
+  class FakeLogger
   {
     public:
-      Logger(enum LogLevel, const char*) {};
-      inline Logger<FakeLogger>& operator()(const char*)
+      FakeLogger(enum LogLevel, const char*) {};
+
+      inline FakeLogger& operator()(const char*)
+      {
+        return *this;
+      }
+
+      template<typename T>
+      inline FakeLogger& operator<<(T)
       {
         return *this;
       }
   };
 
-  extern Logger<RealLogger> fatal;
-  extern Logger<RealLogger> err;
-  extern Logger<RealLogger> warn;
-  extern Logger<RealLogger> info;
-  extern Logger<RealLogger> verbose;
+  extern RawLogger raw;
+  extern RealLogger fatal;
+  extern RealLogger err;
+  extern RealLogger warn;
+  extern RealLogger info;
+  extern RealLogger verbose;
 
 # ifdef DEBUG
-  extern Logger<RealLogger> debug;
+  extern RealLogger debug;
 # else
-  extern Logger<FakeLogger> debug;
+  extern FakeLogger debug;
 # endif /* DEBUG */
 
-  template<typename T>
-  inline Logger<RealLogger>& operator<<(Logger<RealLogger>& lg, T t)
-  {
-# ifdef DEBUG
-    if (log_focus_module && log_current_module)
-      if (strcmp(log_focus_module, log_current_module))
-        return lg;
-# endif
-
-    if (global_log_level < lg.lvl)
-      return lg;
-
-    dsp::kout << t;
-    return lg;
-  }
-
-  template<typename T>
-  inline Logger<FakeLogger>& operator<<(Logger<FakeLogger>& lg, T)
-  {
-    return lg;
-  }
 }
 
 #endif /* !LOGGER_HH_ */

@@ -12,6 +12,7 @@
 #include <arch/trampoline.hh>
 #include <arch/acpi.hh>
 #include <arch/asm.hh>
+#include <init.hh>
 
 #include <arch/smp_manager_i.hh>
 
@@ -28,7 +29,11 @@ extern "C" asmcall void startAPKernel()
 {
   /* Entry point in kernel for APs */
   wakeCPUCount++;
-  log::info("AP") << "Up!";
+  log::debug("AP") << "Up!";
+
+  initAp();
+
+  log::debug("AP") << "Init done";
 
   while (1)
     continue;

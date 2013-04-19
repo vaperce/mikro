@@ -23,6 +23,11 @@ namespace mem
         arch.init();
       }
 
+      inline void initAp()
+      {
+        arch.initAp();
+      }
+
       MemoryManagerImpl<ARCH_GENERIC> arch;
   };
 

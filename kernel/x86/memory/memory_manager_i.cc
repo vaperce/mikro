@@ -19,4 +19,9 @@ void MemoryManagerImpl<x86>::init()
   gdtm.initDefaultGDT();
 }
 
+void MemoryManagerImpl<x86>::initAp()
+{
+  gdtm.initAp();
+}
+
 }

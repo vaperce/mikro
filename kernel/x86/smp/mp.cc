@@ -7,6 +7,7 @@
  */
 
 #include <logger.hh>
+#include <paging.hh>
 #include <arch/bios.hh>
 
 #include <arch/mp.hh>
@@ -30,8 +31,23 @@ MPManager::MPManager()
     _mcth (0),
     _lapic_addr (0),
     _ap_count (0),
-    _bsp_apic_id (0)
+    _bsp_apic_id (0),
+    _mpf_page_addr (0),
+    _mcth_page_addr (0)
 {
+}
+
+MPManager::~MPManager()
+{
+  release();
+}
+
+void MPManager::release()
+{
+  if (_mpf_page_addr)
+    mem::kernelAD.munmap(_mpf_page_addr);
+  if (_mcth_page_addr)
+    mem::kernelAD.munmap(_mcth_page_addr);
 }
 
 bool MPManager::init()
@@ -39,7 +55,7 @@ bool MPManager::init()
   return (_searchFloating() && _parseConfigTableHeader());
 }
 
-bool MPManager::_searchFloatingInZone(size_t addr, size_t len)
+bool MPManager::_searchFloatingInZone(void* addr, size_t len)
 {
   char* addr_ptr = (char*)addr;
 
@@ -73,17 +89,32 @@ bool MPManager::_searchFloating()
   size_t ebda_addr = bios::getEBDAPhysAddr();
 
   if (ebda_addr)
-    if (_searchFloatingInZone(ebda_addr, 0x400))
+  {
+    _mpf_page_addr = mem::kernelAD.mmap(0, (void*)ebda_addr, 1, mem::READ);
+    if (_searchFloatingInZone(_mpf_page_addr, 0x400))
         return true;
+  }
 
-  // FIXME: Get virtual addr here, when paging is activated
-  if (_searchFloatingInZone(0x400 * 639, 0x400))
+  mem::kernelAD.munmap(_mpf_page_addr);
+  _mpf_page_addr = mem::kernelAD.mmap(0, (void*)(0x400 * 639), 1, mem::READ);
+  if (_searchFloatingInZone(_mpf_page_addr, 0x400))
     return true;
 
-  // FIXME: Get virtual addr here, when paging is activated
-  if (_searchFloatingInZone(0xF0000, 0x10000))
-    return true;
+  mem::kernelAD.munmap(_mpf_page_addr);
+  _mpf_page_addr = mem::kernelAD.mmap(0, (void*)(0xf0000), 0x10000 / PAGE_SIZE, mem::READ);
+  if (_searchFloatingInZone(_mpf_page_addr, 0x10000))
+  {
+    void* phys_mpf = (void*)((char*)_mpf - (char*)_mpf_page_addr + 0xf0000);
+    void* phys_aligned_addr = mem::tools::alignOnPage(phys_mpf);
+    u32 offset = (char*)phys_mpf - (char*)phys_aligned_addr;
 
+    mem::kernelAD.munmap(_mpf_page_addr);
+    _mpf_page_addr = mem::kernelAD.mmap(0, phys_aligned_addr, 1, mem::READ);
+    _mpf = (struct MPFloating*)((char*)_mpf_page_addr + offset);
+    return true;
+  }
+
+  mem::kernelAD.munmap(_mpf_page_addr);
   return false;
 }
 
@@ -163,7 +194,23 @@ bool MPManager::_parseConfigTableHeader()
   {
     if (_mpf->phys_addr)
     {
-      _mcth = (struct MPConfigTableHeader*)_mpf->phys_addr;
+      void* aligned_addr = mem::tools::alignOnPage((void*)_mpf->phys_addr);
+      u32 offset = (char*)_mpf->phys_addr - (char*)aligned_addr;
+
+      _mcth_page_addr = mem::kernelAD.mmap(0, aligned_addr, 1, mem::READ);
+      _mcth = (struct MPConfigTableHeader*)((char*)_mcth_page_addr + offset);
+
+      // Check that one page is enough ?
+      if (_mcth->base_table_len > PAGE_SIZE)
+      {
+        u32 page_nb = mem::tools::length2nrPages(_mcth->base_table_len + offset);
+
+        mem::kernelAD.munmap(_mcth_page_addr);
+        _mcth_page_addr = mem::kernelAD.mmap(0, aligned_addr,
+                                                page_nb, mem::READ);
+        _mcth = (struct MPConfigTableHeader*)((char*)_mcth_page_addr + offset);
+      }
+
       if (_mcth->signature[0] == MP_TABLE_HEADER_SIGN[0] &&
           _mcth->signature[1] == MP_TABLE_HEADER_SIGN[1] &&
           _mcth->signature[2] == MP_TABLE_HEADER_SIGN[2] &&

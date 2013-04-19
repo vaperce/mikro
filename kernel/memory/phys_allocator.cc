@@ -28,6 +28,7 @@ unsigned int StdAllocator::bucketSize[] =
 
 StdAllocator::AllocItem *StdAllocator::AllocItem::split()
 {
+  assert(_order == -1);
   size_t newNrPages = nrPages() >> 1;
 
   _order--;
@@ -50,7 +51,7 @@ u8 StdAllocator::computeOrder(u32 nrPage)
   if (nrPage > StdAllocator::bucketSize[MAXBUCKET - 1])
     return MAXBUCKET;
 
-  for (i8 i = MAXBUCKET - 1; i > 0; i--)
+  for (int i = MAXBUCKET - 1; i > 0; i--)
   {
     if (nrPage > StdAllocator::bucketSize[i - 1] &&
         nrPage <= StdAllocator::bucketSize[i])

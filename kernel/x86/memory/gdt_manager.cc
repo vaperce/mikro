@@ -48,6 +48,11 @@ void GDTManager::applyGDT()
   asmf::regs::set_cs(SEG_SELECTOR(1, 0, 0)); // Kernel Code
 }
 
+void GDTManager::initAp()
+{
+  applyGDT();
+}
+
 void GDTManager::initDefaultGDT()
 {
   setGate(0, 0, 0, 0, 0);

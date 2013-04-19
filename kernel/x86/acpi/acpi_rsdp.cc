@@ -7,6 +7,7 @@
  */
 
 #include <cstring.hh>
+#include <paging.hh>
 #include <arch/bios.hh>
 
 #include <arch/acpi_rsdp.hh>
@@ -16,6 +17,23 @@ namespace acpi
 {
 
 RSDPManager rsdp;
+
+RSDPManager::RSDPManager()
+  : _rsdp_page_addr (0),
+    _rsdp_ptr (0)
+{
+}
+
+RSDPManager::~RSDPManager()
+{
+  release();
+}
+
+void RSDPManager::release()
+{
+  if (_rsdp_page_addr)
+    mem::kernelAD.munmap(_rsdp_page_addr);
+}
 
 bool RSDPManager::init()
 {
@@ -29,17 +47,35 @@ bool RSDPManager::init()
 
   if (ebda_addr)
   {
-    // FIXME: use virtual addr
-    _rsdp_ptr = _searchRSDPinZone(ebda_addr, 0x400);
+    _rsdp_page_addr = mem::kernelAD.mmap(0, (void*)ebda_addr, 1, mem::READ);
+    if (_rsdp_page_addr == 0)
+      return false;
+
+    _rsdp_ptr = _searchRSDPinZone(_rsdp_page_addr, 0x400);
     if (_rsdp_ptr && _checksum_acpi1())
       return true;
+
+    mem::kernelAD.munmap(_rsdp_page_addr);
   }
 
-  // FIXME: use virtual addr
-  _rsdp_ptr = _searchRSDPinZone(0xe0000, 0x20000);
-  if (_rsdp_ptr && _checksum_acpi1())
-    return true;
+  _rsdp_page_addr = mem::kernelAD.mmap(0, (void*)0xe0000, 0x20000 / PAGE_SIZE, mem::READ);
+  if (_rsdp_page_addr == 0)
+    return false;
 
+  _rsdp_ptr = _searchRSDPinZone(_rsdp_page_addr, 0x20000);
+  if (_rsdp_ptr && _checksum_acpi1())
+  {
+    void* phys_rsdp = (void*)((char*)_rsdp_ptr - (char*)_rsdp_page_addr + 0xe0000);
+    void* phys_aligned_addr = mem::tools::alignOnPage(phys_rsdp);
+    u32 offset = (char*)phys_rsdp - (char*)phys_aligned_addr;
+
+    mem::kernelAD.munmap(_rsdp_page_addr);
+    _rsdp_page_addr = mem::kernelAD.mmap(0, phys_aligned_addr, 1, mem::READ);
+    _rsdp_ptr = (struct Rsdp*)((char*)_rsdp_page_addr + offset);
+    return true;
+  }
+
+  mem::kernelAD.munmap(_rsdp_page_addr);
   return false;
 }
 
@@ -48,7 +84,7 @@ bool RSDPManager::_checksum_acpi1()
   return (acpi::checksum(_rsdp_ptr, 20) == 0);
 }
 
-struct Rsdp* RSDPManager::_searchRSDPinZone(size_t addr, size_t len)
+struct Rsdp* RSDPManager::_searchRSDPinZone(void* addr, size_t len)
 {
   char* addr_ptr = (char*)addr;
 

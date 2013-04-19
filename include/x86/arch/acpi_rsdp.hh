@@ -34,6 +34,10 @@ namespace acpi
   class RSDPManager
   {
     public:
+      RSDPManager();
+      ~RSDPManager();
+
+      void release();
       bool init();
 
       void* getRSDTAddr()
@@ -44,9 +48,10 @@ namespace acpi
       }
 
     private:
-      struct Rsdp* _searchRSDPinZone(size_t addr, size_t len);
+      struct Rsdp* _searchRSDPinZone(void* addr, size_t len);
       bool _checksum_acpi1();
 
+      void* _rsdp_page_addr;
       struct Rsdp* _rsdp_ptr;
   };
 
