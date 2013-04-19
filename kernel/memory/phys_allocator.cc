@@ -113,6 +113,8 @@ bool StdAllocator::init(size_t start, u32 nrPages, u32 realNrPages,
     _areas[curArea].maxRefs = mapNrPages;
     preAlloc = (void *) ((size_t) preAlloc + mapNrPages * sizeof(void *));
 
+    size_t refOff = 0;
+
     for (int order = MAXBUCKET - 1; order >= 0; --order)
     {
       while (mapNrPages >= StdAllocator::bucketSize[order])
@@ -124,11 +126,11 @@ bool StdAllocator::init(size_t start, u32 nrPages, u32 realNrPages,
           return false;
 
         _buckets[order].push_front(allocIt);
-
-        // TODO: add to refs
+        _areas[curArea].itemRefs[refOff] = allocIt;
 
         mapNrPages -= StdAllocator::bucketSize[order];
         mapStart += (StdAllocator::bucketSize[order] << 12);
+        refOff += StdAllocator::bucketSize[order];
       }
 
       if (!mapNrPages)
