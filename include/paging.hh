@@ -30,7 +30,7 @@ namespace mem
     EXEC            = 0x4,
     CRITICAL        = 0x10,
     ZONE_DMA        = 0x20,
-    ZONE_NORMAL     = 0x40,
+    ZONE_NORMAL     = 0x40 // TODO: remove this flag
   };
 
   /**

@@ -78,10 +78,10 @@ namespace mem
     public:
       StdAllocator();
 
-      bool init(size_t start, size_t nrPages, size_t realNrPages,
-          Set<PMemArea> &allocatableAreas, void *preAlloc);
+      bool init(size_t start, size_t nrPages, Set<PMemArea> &allocatableAreas,
+          void *preAlloc);
 
-      PMemArea *earlyAllocate(size_t paddr, int order, bool freeable);
+      PMemArea *earlyAllocate(size_t paddr, u8 order);
 
       PMemArea *allocate(int order);
       void deallocate(PMemArea *pma);
@@ -101,14 +101,19 @@ namespace mem
         return _nrPages;
       }
 
-      u32 nrFreePages()
+      size_t nrFreePages()
       {
         return _freePages;
       }
 
-      u32 nrAllocPages()
+      size_t nrAllocPages()
       {
         return _allocPages;
+      }
+
+      size_t realNrPages()
+      {
+        return _realNrPages;
       }
 
       static unsigned int bucketSize[];
@@ -119,14 +124,9 @@ namespace mem
         : public PMemArea, public ListEmbeddedItem<AllocItem>
       {
         public:
-          AllocItem(void *paddr_begin, unsigned long nrPages, u8 order,
-              size_t areaID)
-            : PMemArea(paddr_begin, nrPages), _order(order), _areaID(areaID)
-          { }
-
-          AllocItem(void *paddr_begin, void *paddr_end, u8 order,
-              size_t areaID)
-            : PMemArea(paddr_begin, paddr_end), _order(order), _areaID(areaID)
+          AllocItem(void *paddr_begin, u8 order, size_t areaID)
+            : PMemArea(paddr_begin, StdAllocator::bucketSize[order]),
+              _order(order), _areaID(areaID)
           { }
 
           u8 order()
@@ -160,6 +160,7 @@ namespace mem
        *  - ~0.20% on a 64bit machine
        */
       Area *_areas;
+      size_t _nrAreas;
       ListEmbedded<AllocItem> _buckets[MAXBUCKET];
 
       AllocItem *findBuddy(AllocItem *item, bool &firstOne);
@@ -171,6 +172,7 @@ namespace mem
       size_t _freePages;
       size_t _allocPages;
       size_t _realNrPages;
+
 
       SpinlockInt _lock;
   };
@@ -245,23 +247,11 @@ namespace mem
   class PhysAllocator
   {
     public:
-#ifdef MIKRO_ZONE_DMA
-      bool initZoneDMA(size_t start, size_t nrPages, size_t realNrPages,
-          Set<PMemArea> &allocatableAreas, void *preAlloc)
-      {
-        return _zoneDMA.init(start, nrPages, realNrPages, allocatableAreas,
-            preAlloc);
-      }
-#endif /* MIKRO_ZONE_DMA */
-      bool initZoneNormal(size_t start, size_t nrPages, size_t realNrPages,
-          Set<PMemArea> &allocatableAreas, void *preAlloc)
-      {
-        return _zoneNormal.init(start, nrPages, realNrPages, allocatableAreas,
-            preAlloc);
-      }
+      bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
+          size_t zoneNormalBegin, size_t maxAddr);
 
       List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
-          bool freeable, bool zoneDMA);
+          bool zoneDMA);
 
       List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
       void setFreePMAS(List<PMemArea *> *pmas);
