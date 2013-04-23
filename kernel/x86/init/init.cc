@@ -39,11 +39,7 @@ int initBsp(multiboot_info_t* info)
   debug::gdbStub.init();
 #endif
 
-  if (!mem::initPaging(info))
-  {
-    log::fatal("Paging") << "Initialization failed.";
-    panic();
-  }
+  mem::initPaging(info);
 
   if (acpi::manager.init())
   {

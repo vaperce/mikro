@@ -258,9 +258,9 @@ namespace mem
    * \param info multiboot header from bootloader
    *
    */
-  inline bool initPaging(multiboot_info_t *info)
+  inline void initPaging(multiboot_info_t *info)
   {
-    return pi.impl.init(info);
+    pi.impl.init(info);
   }
 
   /**

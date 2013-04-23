@@ -37,8 +37,8 @@ bool PagingInit::initStartAllocator()
   if (!_startAllocator || !_kernelReserve)
     return false;
 
-  kAllocator.startParameter(_startAllocator->paddr,
-      _startAllocator->paddr + (_startAllocator->nrPages << 12));
+  kAllocator.startParameter(_startAllocator->vaddr,
+      _startAllocator->vaddr + (_startAllocator->nrPages << 12));
   kAllocator.init();
 
   return true;
@@ -75,7 +75,7 @@ bool PagingInit::setReserved(multiboot_info_t *info, size_t maxPhysical)
       if (max > _maxAddr)
         _maxAddr = max;
 
-      _nrFreePages += (map_entry->len & ~0xFFF) >> 12;
+      _nrFreePages += ((map_entry->len & ~0xFFF) >> 12);
     }
 
     map_entry++;
@@ -140,13 +140,15 @@ bool PagingInit::initPhysAllocators()
   if (!reverseSet(_finalMapping, allocatableAreas, _maxAddr))
     return false;
 
-  if (pi.physAllocator.init(allocatableAreas, (void *) _preallocMapping.vaddr,
+  if (!pi.physAllocator.init(allocatableAreas, (void *) _preallocMapping.vaddr,
         _zoneNormalBegin, _maxAddr))
     return false;
 
   for (u32 i = 0; i < _nrMappings; i++)
-    if (!doAllocation(&_mappings[i]))
-      return false;
+    if (!(_mappings[i].flags & Mapping::KERNEL_RESERVE) &&
+        !(_mappings[i].flags & Mapping::KERNEL_RESERVE))
+      if (!doAllocation(&_mappings[i]))
+        return false;
 
   if (!doAllocation(&_preallocMapping))
     return false;
@@ -154,7 +156,7 @@ bool PagingInit::initPhysAllocators()
   return true;
 }
 
-bool mapModules(multiboot_info_t *info)
+bool PagingInit::mapModules(multiboot_info_t *info)
 {
   (void) info;
   return true;

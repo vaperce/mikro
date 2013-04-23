@@ -142,7 +142,7 @@ namespace mem
         : dmaEnd(KERNEL_ZONE_DMA_START + (KERNEL_ZONE_DMA_PAGES << 12))
       { }
 
-      bool init(multiboot_info_t *info);
+      void init(multiboot_info_t *info);
 
       PageTableKernel pageTableKernel;
       PageTableUser pageTableUser;
