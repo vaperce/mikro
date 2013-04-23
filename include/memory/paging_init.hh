@@ -100,6 +100,7 @@ namespace mem
       bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, size_t max);
       void nrFreePages();
       bool doAllocation(Mapping *mapping);
+      bool doAllocations(Mapping *mapping);
   };
 
 }

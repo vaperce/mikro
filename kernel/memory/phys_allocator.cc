@@ -51,14 +51,11 @@ u8 StdAllocator::computeOrder(u32 nrPage)
   if (nrPage > StdAllocator::bucketSize[MAXBUCKET - 1])
     return MAXBUCKET;
 
-  for (int i = MAXBUCKET - 1; i > 0; i--)
-  {
-    if (nrPage > StdAllocator::bucketSize[i - 1] &&
-        nrPage <= StdAllocator::bucketSize[i])
-      return i;
-  }
+  for (int i = MAXBUCKET - 2; i >= 0; i--)
+    if (nrPage > StdAllocator::bucketSize[i])
+      return i + 1;
 
-  return MAXBUCKET;
+  return 0;
 }
 
 StdAllocator::StdAllocator()

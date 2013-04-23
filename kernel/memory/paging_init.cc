@@ -153,6 +153,9 @@ bool PagingInit::initPhysAllocators()
   if (!doAllocation(&_preallocMapping))
     return false;
 
+  if (!doAllocations(_startAllocator) || !doAllocations(_kernelReserve))
+    return false;
+
   return true;
 }
 
@@ -263,5 +266,26 @@ bool PagingInit::doAllocation(Mapping *mapping)
 
   return true;
 }
+
+bool PagingInit::doAllocations(Mapping *mapping)
+{
+  Mapping map_temp;
+  map_temp.paddr = mapping->paddr;
+  map_temp.vaddr = mapping->vaddr;
+  map_temp.flags = mapping->flags;
+  map_temp.nrPages = 1;
+
+  for (u32 i = 0; i < mapping->nrPages; i++)
+  {
+    if (!doAllocation(&map_temp))
+      return false;
+
+    map_temp.paddr += 0x1000;
+    map_temp.vaddr += 0x1000;
+  }
+
+  return true;
+}
+
 
 }

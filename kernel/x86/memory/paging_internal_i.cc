@@ -37,7 +37,7 @@ Mapping maps[] = {
   {
     KERNEL_SMP_PAGE,
     1,
-    Mapping::FREEABLE | Mapping::ZONE_DMA,
+    Mapping::FREEABLE | Mapping::ZONE_DMA | Mapping::SYS_RESERVED,
     KERNEL_SMP_PAGE
   },
 
