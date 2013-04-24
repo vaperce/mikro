@@ -19,17 +19,20 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
-SUBDIRS	= bootloader/ kernel/
+SUBDIRS	= bootloader/ $(KERNEL_PATH) $(USERLAND_PATH)
 
 .PHONY: kernel bootloader vdisk
 
 include Makefile.subdirs
 
 kernel:
-	$(MAKE) -C ./kernel/ BUILD_PATH=$(BUILD_PATH)kernel/
+	$(MAKE) -C $(KERNEL_PATH) BUILD_PATH=$(BUILD_PATH)kernel/
 
 bootloader:
 	$(MAKE) -C ./bootloader/ BUILD_PATH=$(BUILD_PATH)bootloader/
+
+userland:
+	$(MAKE) -C $(USERLAND_PATH)
 
 boot: all vdisk $(EMUL)
 
@@ -44,8 +47,6 @@ boot-debug: all vdisk $(EMUL)-debug
 boot-debug-monitor: all vdisk $(EMUL)-debug-monitor
 
 ## Emulators managment
-
-
 
 qemu:
 	$(QEMU) $(QEMU_SMP_OPTION) -serial file:serial.out -monitor stdio -hda $(BUILD_PATH)$(VDISK)
@@ -104,6 +105,7 @@ clean::
 distclean::
 	$(RM) -R build-* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)
 	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
+
 
 
 Makefile.rules:

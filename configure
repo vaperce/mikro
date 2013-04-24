@@ -14,6 +14,7 @@ usage()
   echo " --help : print an help message"
   echo " --arch=ARCH : specify the targeted arch"
   echo " --release : add release flags to the build"
+  echo " --no-userland : do not fetch and build the userland"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -58,13 +59,24 @@ check_toolchain_tool()
   return 0
 }
 
-clone_userland()
+prepare_userland()
 {
   if [ ! -d $USERLAND_PATH ]
   then
-    echo lol
     git clone $USERLAND_URL $USERLAND_PATH
   fi
+
+  RELEASE_CONFIG=""
+  if [ $RELEASE -eq 1 ]
+  then
+    RELEASE_CONFIG="--release"
+  fi
+
+  cd $USERLAND_PATH && ./configure --toolchain-path=$TOOLCHAIN_PATH/ \
+                        --build-path=$MIKRO_ROOT_PATH/build-$TARGET_ARCH/ \
+                        --arch=$TARGET_ARCH \
+                        $RELEASE_CONFIG
+  cd ..
 }
 
 # Declare all default arguments
@@ -94,6 +106,7 @@ MAKE=make
 ARCH_MACRO=""
 ARCH_GENERIC=""
 GDB_STUB=0
+USERLAND=1
 
 MIKRO_ROOT_PATH=`pwd`
 
@@ -110,6 +123,10 @@ do
       ;;
     "--gdbstub")
       GDB_STUB=1
+      ;;
+    "--no-userland")
+      USERLAND=0
+      USERLAND_PATH=""
       ;;
     "--arch="*)
       TARGET_ARCH="${i##--arch=}"
@@ -132,7 +149,6 @@ do
   esac
 done
 
-clone_userland
 
 # Change flags according to build options
 if [ $RELEASE -eq 1 ] 
@@ -292,6 +308,7 @@ MKDIR	= mkdir
 MIKRO_ROOT_PATH = $MIKRO_ROOT_PATH/
 INCLUDE_PATH = $MIKRO_ROOT_PATH/include/
 BUILD_PATH = $MIKRO_ROOT_PATH/build-$TARGET_ARCH/
+USERLAND_PATH = $USERLAND_PATH
 KERNEL_PATH = kernel/
 TOOL_PATH = tools/
 
@@ -322,7 +339,14 @@ fi
 echo '' >> ./include/config.hh
 echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
 
+# Configure the bootloader
 cat <<EOF > mikrob.conf
 k mikro
 b
 EOF
+
+# Configure the userland
+if [ $USERLAND -eq 1 ]
+then
+  prepare_userland
+fi
