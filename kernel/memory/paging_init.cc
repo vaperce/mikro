@@ -229,7 +229,7 @@ void PagingInit::nrFreePages()
 {
   for (u32 i = 0; i < _nrMappings; i++)
   {
-    if (!(_mappings[i].flags & Mapping::FREEABLE) ||
+    if (!(_mappings[i].flags & Mapping::FREEABLE) &&
         (_mappings[i].flags & Mapping::SYS_RESERVED))
       _nrFreePages -= _mappings[i].nrPages;
   }

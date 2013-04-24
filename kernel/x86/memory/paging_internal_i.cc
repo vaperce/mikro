@@ -37,16 +37,16 @@ Mapping maps[] = {
   {
     KERNEL_SMP_PAGE,
     1,
-    Mapping::FREEABLE | Mapping::ZONE_DMA | Mapping::SYS_RESERVED,
-    KERNEL_SMP_PAGE
+    Mapping::ZONE_DMA | Mapping::FREEABLE | Mapping::SYS_RESERVED,
+    0x0
   },
 
   /* Stack */
   {
-    VIRT2PHYS((size_t) &_bootstack) - 0x2000,
+    VIRT2PHYS((size_t) &_bootstack) - 0x1000,
     1,
     Mapping::FREEABLE | Mapping::ZONE_DMA,
-    (size_t) &_bootstack - 0x2000
+    (size_t) &_bootstack - 0x1000
   },
 
   /* Video Memory */
