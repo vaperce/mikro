@@ -5,6 +5,7 @@
  */
 
 #include "errors.hh"
+#include "init_daemon.hh"
 #include "memory/allocator_internal.hh"
 #include "memory/paging_init.hh"
 
@@ -161,7 +162,38 @@ bool PagingInit::initPhysAllocators()
 
 bool PagingInit::mapModules(multiboot_info_t *info)
 {
-  (void) info;
+  multiboot_module_t *mbModule = (multiboot_module_t *) info->mods_addr;
+
+  Mapping map_temp;
+  map_temp.vaddr = 0;
+  map_temp.flags = Mapping::FREEABLE;
+
+  for (u32 i = 0; i < _nrMappings; i++)
+    if (!(_mappings[i].flags & Mapping::SYS_RESERVED))
+    {
+      size_t cur = _mappings[i].vaddr + (_mappings[i].nrPages << 12);
+
+      if (cur > map_temp.vaddr)
+        map_temp.vaddr = cur;
+    }
+
+  for (u32 i = 0; i < info->mods_count; i++)
+  {
+    map_temp.nrPages =
+      tools::length2nrPages(mbModule->mod_end - mbModule->mod_start + 1);
+    map_temp.paddr = mbModule->mod_start;
+
+    if (!task::initDaemons.push_front(task::InitDaemon((void *) map_temp.vaddr,
+            map_temp.nrPages)))
+      return false;
+
+    if (!doAllocation(&map_temp))
+      return false;
+
+    mbModule++;
+    map_temp.vaddr += (map_temp.nrPages << 12);
+  }
+
   return true;
 }
 

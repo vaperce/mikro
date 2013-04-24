@@ -1,34 +1,23 @@
-/*
- * File: loader.cc
- * Author: Julien Freche <julien.freche@lse.epita.fr>
- *
- * Description: Minimal binary loader for the kernel
- *
+/**
+ * \file int_daemon.cc
+ * \author Victor Aperce <viaxxx@lse.epita.fr>
+ * \brief Handle init daemons
  */
 
-#include <cstring.hh>
+#include "cstring.hh"
+#include "init_daemon.hh"
 
-#include <loader.hh>
-
-#ifdef MIKRO64
-# define ElfN_Ehdr Elf64_Ehdr
-# define ElfN_Phdr Elf64_Phdr
-# define ElfN_Addr Elf64_Addr
-#else
-# define ElfN_Ehdr Elf32_Ehdr
-# define ElfN_Phdr Elf32_Phdr
-# define ElfN_Addr Elf32_Addr
-#endif /*! MIKRO64 */
-
-namespace load
+namespace task
 {
 
-static bool checkElfValid(ElfN_Ehdr* t)
+List<InitDaemon> initDaemons;
+
+bool InitDaemon::checkElfValid(ElfN_Ehdr* t)
 {
   return (strncmp((char*)t->e_ident, ELFMAG, SELFMAG) == 0);
 }
 
-static u16 loadRights(ElfN_Phdr* ph)
+u16 InitDaemon::loadRights(ElfN_Phdr* ph)
 {
   u16 flags = 0;
 
@@ -42,7 +31,8 @@ static u16 loadRights(ElfN_Phdr* ph)
   return flags;
 }
 
-static int loadProgramHeader(void* elf, ElfN_Phdr* ph, mem::AddressSpace* as)
+int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
+    mem::AddressSpace* as)
 {
   log::debug("Loader") << "Load program header to vaddr: " << dsp::hex
                        << ph->p_vaddr << " with size: " << ph->p_memsz
@@ -69,9 +59,9 @@ static int loadProgramHeader(void* elf, ElfN_Phdr* ph, mem::AddressSpace* as)
   return 0;
 }
 
-void* loadElfFromMem(void* elf, mem::AddressSpace* as)
+void* InitDaemon::load(mem::AddressSpace* as)
 {
-  ElfN_Ehdr* header = reinterpret_cast<ElfN_Ehdr*>(elf);
+  ElfN_Ehdr* header = reinterpret_cast<ElfN_Ehdr*>(_vaddr);
 
   if (!checkElfValid(header))
   {
@@ -83,18 +73,19 @@ void* loadElfFromMem(void* elf, mem::AddressSpace* as)
 
   for (u16 i = 0; i < entries; i++)
   {
-    ElfN_Phdr* ph = (ElfN_Phdr*)((char*)elf + header->e_phoff
-                                            + i * header->e_phentsize);
+    ElfN_Phdr* ph = (ElfN_Phdr*)((char*) _vaddr + header->e_phoff
+        + i * header->e_phentsize);
 
     if (ph->p_type & PT_LOAD)
     {
-      if (loadProgramHeader(elf, ph, as) != 0)
+      if (loadProgramHeader(_vaddr, ph, as) != 0)
         return 0;
     }
   }
 
   log::debug("Loader") << "Sucessfull load, entry point is: " << dsp::hex
                        << header->e_entry << dsp::dec;
+  assert(header->e_entry < (size_t) _vaddr + (_nrPages<< 12));
   return (void*)(header->e_entry);
 }
 
