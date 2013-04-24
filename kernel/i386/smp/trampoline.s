@@ -1,6 +1,6 @@
 #include <arch/trampoline.hh>
 
-#define RELOC_ADDR(x) (x - trampoline_start + TR_START_AP_ADDR_PHYS)
+#define RELOC_ADDR(x) (x - trampoline_start + TR_START_AP_ADDR)
 
 .code16
 .global trampoline_start
