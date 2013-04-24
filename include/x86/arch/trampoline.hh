@@ -12,8 +12,7 @@
 # include <arch/paging_macro_i.hh>
 
 # define TR_START_AP_VECTOR KERNEL_SMP_VECT
-# define TR_START_AP_ADDR_PHYS KERNEL_SMP_PAGE
-# define TR_START_AP_ADDR_VIRT (KERNEL_SMP_PAGE + KERNEL_AS_BEGIN)
+# define TR_START_AP_ADDR KERNEL_SMP_PAGE
 # define TR_START_AP_SIZE 0x1000
 
 #endif /* !TRAMPOLINE_HH_ */

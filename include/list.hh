@@ -255,7 +255,7 @@ class List
     {
       if (it._cur_it)
       {
-        if (it._cur_it == _head && it._cur_it == _head)
+        if (it._cur_it == _head && it._cur_it == _tail)
         {
           _head = 0;
           _tail = 0;

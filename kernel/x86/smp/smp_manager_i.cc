@@ -69,7 +69,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs()
   wakeCPUCount = 1;
 
   // Prepare the trampoline
-  memcpy((void*)(TR_START_AP_ADDR_VIRT),
+  memcpy((void*)(TR_START_AP_ADDR),
          trampoline_start,
          trampoline_end - trampoline_start);
 
@@ -88,9 +88,9 @@ void SMPManagerImpl<x86>::_wakeAllAPs()
 void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
 {
   u32 currentCpuCount = wakeCPUCount;
-  u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineCR3 - trampoline_start));
-  u32* trampoline_stack = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineStack - trampoline_start));
-  u32* trampoline_jmp_addr = (u32*)(TR_START_AP_ADDR_VIRT + (trampolineJmpAddr - trampoline_start));
+  u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR + (trampolineCR3 - trampoline_start));
+  u32* trampoline_stack = (u32*)(TR_START_AP_ADDR + (trampolineStack - trampoline_start));
+  u32* trampoline_jmp_addr = (u32*)(TR_START_AP_ADDR + (trampolineJmpAddr - trampoline_start));
 
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 

@@ -10,6 +10,7 @@
 #include "config.hh"
 #include "cstring.hh"
 #include "logger.hh"
+#include "memory/paging_init.hh"
 #include "paging.hh"
 
 extern void * _stext;
@@ -31,6 +32,74 @@ namespace mem
 
 #ifndef MIKRO64
 /* i386 case */
+Mapping maps[] = {
+  /* SMP init page */
+  {
+    KERNEL_SMP_PAGE,
+    1,
+    Mapping::ZONE_DMA | Mapping::FREEABLE | Mapping::SYS_RESERVED,
+    0x0
+  },
+
+  /* Stack */
+  {
+    VIRT2PHYS((size_t) &_bootstack) - 0x1000,
+    1,
+    Mapping::FREEABLE | Mapping::ZONE_DMA,
+    (size_t) &_bootstack - 0x1000
+  },
+
+  /* Video Memory */
+  {
+    KERNEL_VIDEO_MEM,
+    (KERNEL_VIDEO_MEM_SIZE >> 12),
+    Mapping::NONE,
+    PHYS2VIRT(KERNEL_VIDEO_MEM)
+  },
+
+  /* Kernel Binary */
+  {
+    0x0,
+    0,
+    Mapping::NONE,
+    (size_t) &_stext
+  },
+
+  /* Page Tables */
+  {
+    0x0,
+    KERNEL_NR_PT,
+    Mapping::NONE,
+    PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE)
+  },
+
+  /* Page Table Directory */
+  {
+    KERNEL_NR_PT << 12,
+    1,
+    Mapping::FREEABLE,
+    PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT << 12))
+  },
+
+  /* Reserved kernel pages */
+  {
+    (KERNEL_NR_PT + 1) << 12,
+    MINRESERVED,
+    Mapping::FREEABLE | Mapping::KERNEL_RESERVE,
+    PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        ((KERNEL_NR_PT + 1) << 12))
+  },
+
+  /* Start allocator kernel pages */
+  {
+    (KERNEL_NR_PT + MINRESERVED + 1) << 12,
+    KERNEL_START_NR_PAGES,
+    Mapping::FREEABLE | Mapping::START_ALLOCATOR,
+    PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+        ((KERNEL_NR_PT + MINRESERVED + 1) << 12))
+  }
+};
+
 
 void PagingBasics::pdt_change(Pde *pde, void *paddr_pt, u16 rights)
 {
@@ -335,9 +404,9 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
     {
       if (bound_pt == 0x400)
       {
-        PMemArea pma((void *) pde->addr, 1, 0);
+        PMemArea pma((void *) pde->addr, 1);
 
-        if (!pi.physAllocator.setFreePMA(&pma))
+        pi.physAllocator.setFreePMA(&pma);
           return false;
 
         _basics.pdt_delete(pde);
@@ -398,132 +467,73 @@ void *PageTableUser::getPaddr(void *pd_vaddr, void *vaddr)
   return (void *) ((pte->addr << 12) | ((size_t) vaddr & 0xFFF));
 }
 
-bool PagingInternalImpl<x86>::init(multiboot_info_t *info)
+void PagingInternalImpl<x86>::init(multiboot_info_t *info)
 {
-  /* STEP 1: move kernel somewhere better */
+  /* Move kernel somewhere better */
   KernelMapping kmap;
   if (!moveKernel(info, kmap))
-    return false;
+  {
+    log::fatal("Paging") << "Error while moving kernel.";
+    panic();
+  }
 
-  /* STEP 2: init kernel allocator */
-  kAllocator.startParameter(
-      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        kmap.dataSize - KERNEL_START_NR_PAGES * 0x1000),
-      PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + kmap.dataSize - 1));
-  kAllocator.init();
+  /* Init mappings */
+  maps[3].paddr = kmap.paddr;
+  maps[3].nrPages = kmap.binSize >> 12;
+  for (int i = 4; i < 8; i++)
+    maps[i].paddr += kmap.paddr + kmap.binSize;
 
+  PagingInit pagingInit(maps, 8, KERNEL_ZONE_NORMAL_START);
 
-  /* STEP 3: init kernel physical areas */
-  Set<PMemArea> startMapping;
-  Set<PMemArea> physMask;
-  unsigned long maxAddr;
-  u32 nrPageRealDMA = 0;
-  u32 nrPageRealNormal = 0;
+  /* Other init */
+  if (!pagingInit.initStartAllocator())
+  {
+    log::fatal("Paging") << "Error while initializing kernel start allocator.";
+    panic();
+  }
 
-  // Get reserved memory and maxAddr
-  if (!_tools.reservedMemory(info, startMapping, maxAddr))
-    return false;
+  if (!pagingInit.setReserved(info, 0xFFFFFFFF))
+  {
+    log::fatal("Paging") << "Error while getting system reserved areas.";
+    panic();
+  }
 
-  // Check if enough memory
-  if (maxAddr < KERNEL_MIN_MEMORY)
-    return false;
+  if (!pagingInit.initialMapping())
+  {
+    log::fatal("Paging") << "Error while setting initial mapping.";
+    panic();
+  }
 
-  // Init reserved allocator
-  /*if (!_physAllocator._zoneReserved.init(startMapping))
-    return false;*/
+  /* Preallocation for physical allocator */
+  Mapping *preallocMap = pagingInit.prealloc4PhysAllocator();
+  preallocMap->paddr = (size_t) _tools.bestArea(info,
+      kmap.paddr + kmap.binSize + kmap.dataSize, preallocMap->nrPages << 12);
+  preallocMap->vaddr = PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+      ((KERNEL_NR_PT + MINRESERVED + KERNEL_START_NR_PAGES + 1) << 12));
 
-  // SMP init page
-  if (!_tools.addStartKernelMapping(
-        PMemArea((void *) KERNEL_SMP_PAGE, 1), true, startMapping))
-      return false;
-  nrPageRealDMA += 1;
+  pageTableKernel.add((void *) preallocMap->paddr, (void *) preallocMap->vaddr,
+      preallocMap->nrPages, READ | WRITE);
 
-  // Kernel Binary + Data
-  if (!_tools.addStartKernelMapping(
-        PMemArea((void *) kmap.paddr, kmap.binSize >> 12),
-        false, startMapping, (unsigned long) &_stext))
-      return false;
-  nrPageRealNormal += (kmap.binSize >> 12);
+  /* Final init */
+  if (!pagingInit.initPhysAllocators())
+  {
+    log::fatal("Paging") << "Error while initializing physical allocator.";
+    panic();
+  }
 
-  // Kernel page tables
-  if (!_tools.addStartKernelMapping(
-        PMemArea((void *) (kmap.paddr + kmap.binSize), KERNEL_NR_PT), false,
-        startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
-        KERNEL_VIDEO_MEM_SIZE)))
-      return false;
-  nrPageRealNormal += KERNEL_NR_PT;
+  if (!pagingInit.mapModules(info))
+  {
+    log::fatal("Paging") << "Error while mapping bootloader modules.";
+    panic();
+  }
 
-  // Kernel page directory
-  if (!_tools.addStartKernelMapping(
-        PMemArea((void *) (kmap.paddr + kmap.binSize + KERNEL_NR_PT * 0x1000),
-            1), false, startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM +
-              KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000)))
-      return false;
-  nrPageRealNormal += 1;
+  if (!pagingInit.finalize())
+  {
+    log::fatal("Paging") << "Error while finalizing paging initialization.";
+    panic();
+  }
 
-  // Stack
-  // FIXME: Can be freed?
-  if (!_tools.addStartKernelMapping(
-        PMemArea((void *) (VIRT2PHYS((u32) &_bootstack) - 0x2000), 2), false,
-        startMapping))
-      return false;
-  nrPageRealDMA += 1;
-
-  // Reserved kernel pages
-  if(!_tools.addStartKernelMappingOnePage(
-      PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
-          (MINRESERVED + KERNEL_START_NR_PAGES) * 0x1000), MINRESERVED),
-      startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        KERNEL_NR_PT * 0x1000 + 0x1000)))
-      return false;
-  nrPageRealNormal += MINRESERVED;
-
-  // Start allocator kernel pages
-  if (!_tools.addStartKernelMappingOnePage(
-      PMemArea((void *) (kmap.paddr + kmap.binSize + kmap.dataSize -
-          KERNEL_START_NR_PAGES * 0x1000), KERNEL_START_NR_PAGES),
-      startMapping, PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        (KERNEL_NR_PT + KERNEL_START_NR_PAGES) * 0x1000 + 0x1000)))
-      return false;
-  nrPageRealNormal += KERNEL_START_NR_PAGES;
-
-
-  /* STEP 4: Init physical mapping */
-  if (!_tools.reverseSet(startMapping, physMask, maxAddr))
-    return false;
-
-  if (!pi.physAllocator.initZoneDMA(KERNEL_ZONE_DMA_START,
-        KERNEL_ZONE_DMA_PAGES, nrPageRealDMA, physMask))
-    return false;
-
-  unsigned long start, nrPages;
-  start = KERNEL_ZONE_NORMAL_START;
-  nrPages = (maxAddr - start + 1) >> 12;
-
-  if (!pi.physAllocator.initZoneNormal(start, nrPages, nrPageRealNormal,
-        physMask))
-    return false;
-
-
-  /* STEP 5: Set Kernel reserve */
-  if (!pi.kReserve.init((void *) PHYS2VIRT(KERNEL_VIDEO_MEM +
-          KERNEL_VIDEO_MEM_SIZE + KERNEL_NR_PT * 0x1000 + 0x1000),
-      MINRESERVED))
-    return false;
-
-
-  /* STEP 6: Setting kernel allocator on normal mode */
-  u32 nrPageUsed = kAllocator.pagingOK();
-
-
-  /* STEP 7: Set additional Kernel reserve */
-  if (!pi.kReserve.init((void *) (PHYS2VIRT(KERNEL_VIDEO_MEM +
-          KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT + KERNEL_START_NR_PAGES) *
-          0x1000 + 0x1000) + nrPageUsed * 0x1000),
-        KERNEL_START_NR_PAGES - nrPageUsed))
-    return false;
-
-  /* STEP 8: remove low memory mapping */
+  /* Remove low memory mapping */
   // TODO: keep the address to free it later
   void *smpPt = kernelAD.mmap(0x0, 1, READ | WRITE);
   tools::clearPage(smpPt);
@@ -538,7 +548,6 @@ bool PagingInternalImpl<x86>::init(multiboot_info_t *info)
 
   // PAGING IS INITIATED ENJOY :)
   log::info("Paging") << "init";
-  return true;
 }
 
 bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,

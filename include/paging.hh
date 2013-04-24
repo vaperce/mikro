@@ -30,7 +30,7 @@ namespace mem
     EXEC            = 0x4,
     CRITICAL        = 0x10,
     ZONE_DMA        = 0x20,
-    ZONE_NORMAL     = 0x40,
+    ZONE_NORMAL     = 0x40 // TODO: remove this flag
   };
 
   /**
@@ -258,9 +258,9 @@ namespace mem
    * \param info multiboot header from bootloader
    *
    */
-  inline bool initPaging(multiboot_info_t *info)
+  inline void initPaging(multiboot_info_t *info)
   {
-    return pi.impl.init(info);
+    pi.impl.init(info);
   }
 
   /**

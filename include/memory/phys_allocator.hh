@@ -7,8 +7,9 @@
 #ifndef PHYS_ALLOCATOR_HH_
 #define PHYS_ALLOCATOR_HH_
 
+#include "arch/asm.hh"
 #include "config.hh"
-#include "map.hh"
+#include "list_embedded.hh"
 #include "set.hh"
 #include "spinlock.hh"
 
@@ -19,27 +20,16 @@ namespace mem
   class PMemArea // Physical Memory Area
   {
     public:
-      PMemArea(void *paddr_begin, unsigned long nrPages, int order = -1)
+      PMemArea(void *paddr_begin, unsigned long nrPages)
         : _paddr_begin(paddr_begin), _count(0)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
-        // TODO: optim here
-        if (order == -1)
-          _order = computeOrder(nrPages);
-        else
-          _order = order;
       }
 
-      PMemArea(void *paddr_begin, void *paddr_end, int order = -1)
+      PMemArea(void *paddr_begin, void *paddr_end)
         : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
-      {
-        // TODO: optim here
-        if (order == -1)
-          _order = computeOrder(nrPages());
-        else
-          _order = order;
-      }
+      { }
 
       bool operator <(const PMemArea &pma) const
       {
@@ -48,12 +38,12 @@ namespace mem
 
       void up()
       {
-        _count++; // TODO: must be atomic inc in SMP
+        asmf::Atomic<ARCH_GENERIC>::inc(&_count);
       }
 
       void down()
       {
-        _count--; // TODO: must be atomic dec in SMP
+        asmf::Atomic<ARCH_GENERIC>::dec(&_count);
       }
 
       bool isFree() const
@@ -76,21 +66,11 @@ namespace mem
         return ((size_t) _paddr_end - (size_t) _paddr_begin + 1) >> 12;
       }
 
-      int order() const
-      {
-        return _order;
-      }
-
-      PMemArea *halfSplit();
-
-      static int computeOrder(size_t nrPage);
-
-    private:
+    protected:
       void *_paddr_begin;
       void *_paddr_end;
 
       unsigned int _count;
-      int _order;
   };
 
   class StdAllocator
@@ -98,20 +78,22 @@ namespace mem
     public:
       StdAllocator();
 
-      bool init(unsigned long start, size_t nrPages, size_t nrPageRealStart,
-          Set<PMemArea> &toSet);
+      bool init(size_t start, size_t nrPages, Set<PMemArea> &allocatableAreas,
+          void *preAlloc);
+
+      PMemArea *earlyAllocate(size_t paddr, u8 order);
 
       PMemArea *allocate(int order);
-      bool deallocate(PMemArea *pma);
+      void deallocate(PMemArea *pma);
 
-      unsigned long begin()
+      void *begin()
       {
-        return _startAddr;
+        return (void *) _startAddr;
       }
 
-      unsigned long end()
+      void *end()
       {
-        return _startAddr + (_nrPages << 12) - 1;
+        return (void *) (_startAddr + (_nrPages << 12) - 1);
       }
 
       size_t nrPages()
@@ -129,15 +111,68 @@ namespace mem
         return _allocPages;
       }
 
+      size_t realNrPages()
+      {
+        return _realNrPages;
+      }
+
       static unsigned int bucketSize[];
+      static u8 computeOrder(size_t nrPage);
 
     private:
-      Map<unsigned long, PMemArea *> _buckets[MAXBUCKET];
+      class AllocItem
+        : public PMemArea, public ListEmbeddedItem<AllocItem>
+      {
+        public:
+          AllocItem(void *paddr_begin, u8 order, size_t areaID)
+            : PMemArea(paddr_begin, StdAllocator::bucketSize[order]),
+              _order(order), _areaID(areaID)
+          { }
 
-      unsigned long _startAddr;
+          u8 order()
+          {
+            return _order;
+          }
+
+          size_t areaID()
+          {
+            return _areaID;
+          }
+
+          AllocItem *split();
+          void merge();
+
+        private:
+          u8 _order;
+          size_t _areaID;
+      };
+
+      struct Area
+      {
+        size_t begin;
+        AllocItem **itemRefs;
+        size_t maxRefs;
+      };
+
+      /*
+       * Memory footprint of this allocator (only to find a buddy) is:
+       *  - ~0.10% on a 32bit machine
+       *  - ~0.20% on a 64bit machine
+       */
+      Area *_areas;
+      size_t _nrAreas;
+      ListEmbedded<AllocItem> _buckets[MAXBUCKET];
+
+      AllocItem *findBuddy(AllocItem *item, bool &firstOne);
+      AllocItem **getItemRef(AllocItem *item);
+
+      size_t _startAddr;
       size_t _nrPages;
+
       size_t _freePages;
       size_t _allocPages;
+      size_t _realNrPages;
+
 
       SpinlockInt _lock;
   };
@@ -212,24 +247,17 @@ namespace mem
   class PhysAllocator
   {
     public:
-#ifdef MIKRO_ZONE_DMA
-      bool initZoneDMA(unsigned long start, size_t nrPages,
-          size_t nrPageRealStart, Set<PMemArea> &toSet)
-      {
-        return _zoneDMA.init(start, nrPages, nrPageRealStart, toSet);
-      }
-#endif /* MIKRO_ZONE_DMA */
-      bool initZoneNormal(unsigned long start, size_t nrPages,
-          size_t nrPageRealStart, Set<PMemArea> &toSet)
-      {
-        return _zoneNormal.init(start, nrPages, nrPageRealStart, toSet);
-      }
+      bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
+          size_t zoneNormalBegin, size_t maxAddr);
+
+      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
+          bool zoneDMA);
 
       List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
-      bool setFreePMAS(List<PMemArea *> *pmas);
+      void setFreePMAS(List<PMemArea *> *pmas);
 
       PMemArea *getFreePMA(int order, u16 flags);
-      bool setFreePMA(PMemArea *pma);
+      void setFreePMA(PMemArea *pma);
 
       PMemArea *getReserved(void *paddr, size_t nrPages)
       {

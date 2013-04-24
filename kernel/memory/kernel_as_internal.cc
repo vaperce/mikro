@@ -73,8 +73,7 @@ bool KernelASInternal::kunmap(void *vaddr)
   kernelVMAS.erase(it);
   lock.unlock();
 
-  if (!pi.physAllocator.setFreePMA(pma))
-    return false;
+  pi.physAllocator.setFreePMA(pma);
 
   return true;
 }
