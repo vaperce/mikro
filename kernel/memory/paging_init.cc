@@ -189,6 +189,11 @@ bool PagingInit::mapModules(multiboot_info_t *info)
             map_temp.nrPages)))
       return false;
 
+    pi.impl.pageTableKernel.add((void *) map_temp.paddr,
+        (void *) map_temp.vaddr,
+        map_temp.nrPages,
+        READ);
+
 #ifdef MIKRO_ZONE_DMA
     if (map_temp.vaddr < _zoneNormalBegin)
       map_temp.flags = Mapping::FREEABLE | Mapping::ZONE_DMA;
