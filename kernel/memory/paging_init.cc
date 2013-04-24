@@ -166,7 +166,9 @@ bool PagingInit::mapModules(multiboot_info_t *info)
 
   Mapping map_temp;
   map_temp.vaddr = 0;
+#ifndef MIKRO_ZONE_DMA
   map_temp.flags = Mapping::FREEABLE;
+#endif /* !MIKRO_ZONE_DMA */
 
   for (u32 i = 0; i < _nrMappings; i++)
     if (!(_mappings[i].flags & Mapping::SYS_RESERVED))
@@ -186,6 +188,13 @@ bool PagingInit::mapModules(multiboot_info_t *info)
     if (!task::initDaemons.push_front(task::InitDaemon((void *) map_temp.vaddr,
             map_temp.nrPages)))
       return false;
+
+#ifdef MIKRO_ZONE_DMA
+    if (map_temp.vaddr < _zoneNormalBegin)
+      map_temp.flags = Mapping::FREEABLE | Mapping::ZONE_DMA;
+    else
+      map_temp.flags = Mapping::FREEABLE;
+#endif /* MIKRO_ZONE_DMA */
 
     if (!doAllocation(&map_temp))
       return false;
