@@ -1,3 +1,0 @@
-[submodule "userland"]
-	path = userland
-	url = ssh://git@git.lse.epita.fr/mikro-userland
