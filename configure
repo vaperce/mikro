@@ -60,8 +60,9 @@ check_toolchain_tool()
 
 clone_userland()
 {
-  if [ ! -f $USERLAND_PATH ]
+  if [ ! -d $USERLAND_PATH ]
   then
+    echo lol
     git clone $USERLAND_URL $USERLAND_PATH
   fi
 }
