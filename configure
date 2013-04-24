@@ -5,6 +5,8 @@ TARGET_ARCH=i386
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
+USERLAND_PATH=userland/
+USERLAND_URL=ssh://git@git.lse.epita.fr/mikro-userland
 
 usage()
 {
@@ -54,6 +56,14 @@ check_toolchain_tool()
   fi
 
   return 0
+}
+
+clone_userland()
+{
+  if [ ! -f $USERLAND_PATH ]
+  then
+    git clone $USERLAND_URL $USERLAND_PATH
+  fi
 }
 
 # Declare all default arguments
@@ -120,6 +130,8 @@ do
       ;;
   esac
 done
+
+clone_userland
 
 # Change flags according to build options
 if [ $RELEASE -eq 1 ] 
