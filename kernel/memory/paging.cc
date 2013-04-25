@@ -117,7 +117,7 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
     return 0;
   }
 
-  assert(!mmapHandlePhysical(vaddr, nrPages, pmas, flags));
+  assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
   // ad.mutex unlock
   // mutex unlock
@@ -330,7 +330,7 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
     return 0;
   }
 
-  mmapHandlePhysical(vaddr, nrPages, pmas, flags);
+  mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
   // ad.mutex unlock
   pi.kASInternal.lock.lock();
 
