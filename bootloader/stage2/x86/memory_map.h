@@ -28,5 +28,7 @@ struct e820entry
   u32 type; /* type of memory segment */
 } __attribute__((packed));
 
+void dump_memory_map(struct e820entry* mmap, u32 entry_number);
+
 #endif /* !MEMORY_MAP_H_ */
 

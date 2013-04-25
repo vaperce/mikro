@@ -169,6 +169,8 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   memcpy(saved_mem_map, mem_map, sizeof (struct e820entry) * entry_number);
   mem_map = saved_mem_map;
 
+  dump_memory_map(mem_map, entry_number);
+
   char* buff = malloc(sizeof (char) * 512);
   enum Drive drv = Master;
   struct BootSector* bsector = (struct BootSector*)buff;
