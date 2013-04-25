@@ -5,6 +5,7 @@ TARGET_ARCH=i386
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
+BOOTLOADER_CONFIG_FILE="mikrob.conf"
 USERLAND_PATH=userland/
 USERLAND_URL=ssh://git@git.lse.epita.fr/mikro-userland
 
@@ -263,6 +264,13 @@ case $TARGET_ARCH in
     ;;
 esac
 
+BOOT_DAEMONS=""
+# Configure boot daemons
+if [ $USERLAND -eq 1 ]
+then
+  BOOT_DAEMONS="loopd"
+fi
+
 cat <<EOF > Makefile.rules
 
 # Arch
@@ -312,6 +320,9 @@ USERLAND_PATH = $USERLAND_PATH
 KERNEL_PATH = kernel/
 TOOL_PATH = tools/
 
+# Boot daemons list
+BOOT_DAEMONS = $BOOT_DAEMONS
+
 # EOF
 EOF
 
@@ -340,10 +351,13 @@ echo '' >> ./include/config.hh
 echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
 
 # Configure the bootloader
-cat <<EOF > mikrob.conf
-k mikro
-b
-EOF
+rm -f $BOOTLOADER_CONFIG_FILE
+for d in $BOOT_DAEMONS
+do
+  echo "m $d" >> $BOOTLOADER_CONFIG_FILE
+done
+echo "k mikro" >> $BOOTLOADER_CONFIG_FILE
+echo "b" >> $BOOTLOADER_CONFIG_FILE
 
 # Configure the userland
 if [ $USERLAND -eq 1 ]

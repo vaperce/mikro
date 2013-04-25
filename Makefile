@@ -19,6 +19,9 @@ else
 	MAKEFLAGS = --silent --no-print-directory
 endif
 
+build_daemon_list=$(foreach d, $1, $(addprefix $(BUILD_PATH)$(USERLAND_PATH)$(d)/, $d))
+DAEMONS = $(call build_daemon_list, $(BOOT_DAEMONS))
+
 SUBDIRS	= bootloader/ $(KERNEL_PATH) $(USERLAND_PATH)
 
 .PHONY: kernel bootloader vdisk
@@ -97,7 +100,7 @@ vdisk: bootloader kernel
 	fi
 	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
 	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG)
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG) $(DAEMONS)
 
 clean::
 	$(RM) $(BUILD_PATH)$(FLOPPY)
