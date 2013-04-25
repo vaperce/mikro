@@ -15,7 +15,7 @@
 # define DEFAULT_ATTR 0x07
 # define BLUE_ATTR 0x17
 # define LINE_NUMBER 25
-# define COLUMN_NUMBER 800
+# define COLUMN_NUMBER 80
 
 /* Initialize the console manager */
 void log_init();

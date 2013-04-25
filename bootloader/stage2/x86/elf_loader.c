@@ -10,6 +10,7 @@
 #include "abort.h"
 #include "ext2.h"
 #include "utils.h"
+#include "allocator.h"
 
 #include "elf_loader.h"
 
@@ -29,6 +30,34 @@ static int elfValidateLoadAddr(size_t begin_addr,
   }
 
   return 0;
+}
+
+ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
+                      struct e820entry* mem_map, u32 entry_number)
+{
+  char* buff = malloc(k_ino->i_size);
+  ELF_EHDR* header = (ELF_EHDR*)buff;
+
+  ext2ReadFileContent(info, k_ino, buff);
+
+  uint16_t entries = header->e_phnum;
+
+  for (uint16_t i = 0; i < entries; i++)
+  {
+    ELF_PHDR* ph = (ELF_PHDR*)(buff + header->e_phoff
+                                    + i * header->e_phentsize);
+
+    if (ph->p_type == PT_LOAD)
+    {
+      if (!elfValidateLoadAddr(ph->p_paddr, ph->p_memsz, mem_map, entry_number))
+        abort("Kernel cannot be loaded in a reserved area");
+
+      memcpy((void*)ph->p_paddr, buff + ph->p_offset, ph->p_filesz);
+      memset((char*)ph->p_paddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
+    }
+  }
+
+  return header;
 }
 
 ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
@@ -81,8 +110,5 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
     return (ELF_EHDR*)(ph_to_load->p_paddr - ph_to_load->p_offset);
   }
 
-  // FIXME: if this case happen, we must load first the elf file
-  // and then copy code to the right place
-  abort("Unable to load Kernel directly");
-  return 0;
+  return elfLoadCopy(info, k_ino, mem_map, entry_number);
 }
