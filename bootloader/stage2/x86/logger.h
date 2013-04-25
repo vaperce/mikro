@@ -27,6 +27,6 @@ void log_display_string(char* s);
 void log_display_string_n(char* s, u32 len);
 
 /* Small print function */
-void log_display_number(int val, int base);
+void log_display_number(int val, unsigned int base);
 
 #endif /* !LOGGER_H_ */

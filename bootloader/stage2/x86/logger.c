@@ -118,11 +118,19 @@ void log_display_string_n(char* s, u32 len)
     log_display_char(s[i]);
 }
 
-void log_display_number(int val, int base)
+void log_display_number(int val, unsigned int base)
 {
-  int i = 30;
-  char buff[32];
-  char current = 0;
+  int i = 32;
+  char buff[33];
+
+  if (base == 0 || base < 2 || base > 16)
+    return;
+
+  if (val < 0 && base == 10)
+  {
+    val = -val;
+    log_display_char('-');
+  }
 
   if (val == 0)
   {
@@ -130,12 +138,10 @@ void log_display_number(int val, int base)
     return;
   }
 
+  buff[i--] = 0;
+
   for( ; val && i; --i, val /= base)
-  {
-    current = "0123456789abcdefghijklmnopqrstuvwxyz"[val % base];
-    buff[i] = current;
-  }
-  buff[31] = 0;
+    buff[i] = "0123456789abcdef"[val % base];
 
   log_display_string(buff + i + 1);
 }
