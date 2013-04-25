@@ -2,6 +2,7 @@
 # define TASK_MANAGER_HH_
 
 # include <types.hh>
+# include <paging.hh>
 
 namespace task
 {
@@ -20,6 +21,7 @@ namespace task
       virtual void updateCurrentTime(Task *task);
       virtual void switchTo(Task *task_from, Task *task_to) = 0;
       virtual Task* build(uint32_t entry, u8 dpl) = 0;
+      virtual Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl) = 0;
   };
 
   extern TaskManager * manager;

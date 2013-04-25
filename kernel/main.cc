@@ -15,6 +15,7 @@
 #include <test_manager.hh>
 #include <scheduler.hh>
 #include <init.hh>
+#include <init_daemon.hh>
 
 extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 {
@@ -29,7 +30,21 @@ extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 
   initBsp(info);
 
-  test::manager->run();
+  log::info("Mikro") << "Launch daemons...";
+
+// FIXME: Panic
+#if 0
+  for (auto &daemon : task::initDaemons)
+  {
+    mem::AddressSpace* as = mem::newAD();
+    void* entry = daemon.load(as);
+    task::Task* task = task::manager->build(as, (size_t)entry, 3);
+    scheduler::scheduler->addTask(task);
+  }
+
+#endif
+
+  //test::manager->run();
 
   while (1)
     ;

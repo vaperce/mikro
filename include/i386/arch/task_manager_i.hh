@@ -75,6 +75,7 @@ namespace task
       virtual void init();
       virtual void switchTo(Task *from, Task *to);
       virtual Task* build(uint32_t entry, u8 dpl);
+      virtual Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl);
 
     private:
       tss _tss;

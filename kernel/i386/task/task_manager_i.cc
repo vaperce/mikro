@@ -79,6 +79,11 @@ namespace task
     asmf::regs::set_cr3(task_to_i->cr3);
   }
 
+  Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
+  {
+    return build(mem::newAD(), entry, dpl);
+  }
+
   /*
    * 1 - Set selector
    * 2 - Get new as
@@ -87,7 +92,7 @@ namespace task
    * 5 - Get cr3
    */
 
-  Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
+  Task* TaskManagerI386::build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
   {
     TaskI386 *task = new TaskI386();
 
@@ -109,12 +114,12 @@ namespace task
     task->regs.es = task->regs.ds;
     task->regs.gs = task->regs.ds;
     task->regs.fs = task->regs.ds;
-  
+
     task->regs.eflags = (1 << 1) | (1 << 9);
 
     /* 2 */
 
-    task->as = mem::newAD();
+    task->as = as;
 
     /* 3 */
 
