@@ -9,8 +9,6 @@
 #ifndef SYSCALL_HH_
 # define SYSCALL_HH_
 
-# define SYSCALL_GATE 0x80
-
 # define SYS_TEST 0
 
 # define SYSCALL_NUMBER (SYS_TEST + 1)
@@ -19,10 +17,10 @@
 
 # include <types.hh>
 # include <compiler_tools.hh>
+# include <arch/syscall_arch.hh>
 
 int syscallRegister(size_t nb, void* syscall);
 void syscallInit();
-extern "C" void syscall_entry();
 
 asmcall int sys_test(int a, int b);
 
