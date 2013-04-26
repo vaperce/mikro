@@ -10,7 +10,7 @@
 # define SERIAL_8N1     0x03
 # define SERIAL_FIFO_8  0x07
 
-# include <arch/io.hh>
+# include <arch/asm.hh>
 # include <serial_manager.hh>
 # include <types.hh>
 

@@ -6,7 +6,7 @@
  *
  */
 
-#include <x86/arch/io.hh>
+#include "io.hh"
 
 #include "ata_pio_48.h"
 

@@ -17,9 +17,9 @@ namespace irq
 
     count = PIT_ORG_FREQ / 100;
 
-    OUTB(PIT_CMD_PORT, 0x34);
-    OUTB(PIT_CNT1_PORT, count & 0x00FF);
-    OUTB(PIT_CNT1_PORT, count >> 8);
+    asmf::io::outb(PIT_CMD_PORT, 0x34);
+    asmf::io::outb(PIT_CNT1_PORT, count & 0x00FF);
+    asmf::io::outb(PIT_CNT1_PORT, count >> 8);
 
     irq::manager.setHandler(PIT_IRQ, &pit_handle);
   }

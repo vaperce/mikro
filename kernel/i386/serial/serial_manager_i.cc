@@ -29,8 +29,8 @@ namespace serial
     u8 status = 0;
 
     while(!(status & 0x20 ))
-      INB(_port_driver_writer + 5, status);
-    OUTB(_port_driver_writer, c);
+      status = asmf::io::inb(_port_driver_writer + 5);
+    asmf::io::outb(_port_driver_writer, c);
   }
 
   void SerialManagerI386::setDriverWriterCom(int com)
@@ -42,13 +42,13 @@ namespace serial
   {
     uint16_t port = _get_real_com(com);
 
-    OUTB(port + 1, 0x00);
-    OUTB(port + 3, 0x80);
-    OUTB(port + 0, SERIAL_BR57600);
-    OUTB(port + 1, 0x00);
-    OUTB(port + 3, SERIAL_8N1);
-    OUTB(port + 2, SERIAL_FIFO_8);
-    OUTB(port + 4, 0x08);
+    asmf::io::outb(port + 1, 0x00);
+    asmf::io::outb(port + 3, 0x80);
+    asmf::io::outb(port + 0, SERIAL_BR57600);
+    asmf::io::outb(port + 1, 0x00);
+    asmf::io::outb(port + 3, SERIAL_8N1);
+    asmf::io::outb(port + 2, SERIAL_FIFO_8);
+    asmf::io::outb(port + 4, 0x08);
   }
 
   int SerialManagerI386::_get_real_com(int com)
@@ -74,11 +74,11 @@ namespace serial
     port = _get_real_com(port);
     while (size)
     {
-      INB(port + 5, status);
+      status = asmf::io::inb(port + 5);
 
       if (status & 1)
       {
-        INB(port, *data++);
+        *data++ = asmf::io::inb(port);
         size--;
       }
     }
@@ -91,11 +91,11 @@ namespace serial
     port = _get_real_com(port);
     while(size)
     {
-      INB(port + 5, status);
+      status = asmf::io::inb(port + 5);
 
       if (status & 0x20)
       {
-        OUTB(port, *data++);
+        asmf::io::outb(port, *data++);
         size--;
       }
     }

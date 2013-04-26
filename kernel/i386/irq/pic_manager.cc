@@ -6,7 +6,7 @@
  *
  */
 
-#include <arch/io.hh>
+#include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <arch/pic_manager.hh>
 
@@ -27,14 +27,14 @@ static void picIrqHandler(struct RegsDump *regsd)
       _irq_handler_table[regs->int_num - PIC_MASTER_INTR](regs);
 
     /* PIC Acknowledge */
-    OUTB(PIC_MASTER_PA, (char)0x20);
+    asmf::io::outb(PIC_MASTER_PA, (char)0x20);
   }
   else
   {
     if (_irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8])
       _irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8](regs);
 
-    OUTB(PIC_SLAVE_PA, (char)0x20);
+    asmf::io::outb(PIC_SLAVE_PA, (char)0x20);
   }
 }
 
@@ -54,21 +54,21 @@ void PicManager::init()
   picSetHandlers();
 
   /* ICW1 */
-  OUTB((char)PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
-  OUTB(PIC_SLAVE_PA, (char)0x11);
+  asmf::io::outb((char)PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
+  asmf::io::outb(PIC_SLAVE_PA, (char)0x11);
   /* ICW2 */
-  OUTB((char)PIC_MASTER_PB, (char)PIC_MASTER_INTR); /* 0x40 for the first intr */
-  OUTB(PIC_SLAVE_PB, (char)PIC_SLAVE_INTR);
+  asmf::io::outb((char)PIC_MASTER_PB, (char)PIC_MASTER_INTR); /* 0x40 for the first intr */
+  asmf::io::outb(PIC_SLAVE_PB, (char)PIC_SLAVE_INTR);
   /* ICW3 */
-  OUTB((char)PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
-  OUTB(PIC_SLAVE_PB, (char)0x02);
+  asmf::io::outb((char)PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
+  asmf::io::outb(PIC_SLAVE_PB, (char)0x02);
   /* ICW4 */
-  OUTB((char)PIC_MASTER_PB, (char)0x01); /* Basic configuration */
-  OUTB(PIC_SLAVE_PB, (char)0x01);
+  asmf::io::outb((char)PIC_MASTER_PB, (char)0x01); /* Basic configuration */
+  asmf::io::outb(PIC_SLAVE_PB, (char)0x01);
 
   /* Mask all IRQs */
-  OUTB((char)PIC_MASTER_PB, (char)0xff);
-  OUTB(PIC_SLAVE_PB, (char)0xff);
+  asmf::io::outb((char)PIC_MASTER_PB, (char)0xff);
+  asmf::io::outb(PIC_SLAVE_PB, (char)0xff);
 }
 
 void PicManager::unmaskIrq(char num)
@@ -77,13 +77,13 @@ void PicManager::unmaskIrq(char num)
 
   if (num < 8)
   {
-    INB(PIC_MASTER_PB, actual);
-    OUTB(PIC_MASTER_PB, (char)(actual & ~(1 << num)));
+    actual = asmf::io::inb(PIC_MASTER_PB);
+    asmf::io::outb(PIC_MASTER_PB, (char)(actual & ~(1 << num)));
   }
   else if (num < 16)
   {
-    INB(PIC_SLAVE_PB, actual);
-    OUTB(PIC_SLAVE_PB, (char)(actual & ~(1 << (num - 8))));
+    actual = asmf::io::inb(PIC_SLAVE_PB);
+    asmf::io::outb(PIC_SLAVE_PB, (char)(actual & ~(1 << (num - 8))));
   }
 }
 
@@ -93,13 +93,13 @@ void PicManager::maskIrq(char num)
 
   if (num < 8)
   {
-    INB(PIC_MASTER_PB, actual);
-    OUTB(PIC_MASTER_PB, (char)(actual | (1 << num)));
+    actual = asmf::io::inb(PIC_MASTER_PB);
+    asmf::io::outb(PIC_MASTER_PB, (char)(actual | (1 << num)));
   }
   else if (num < 16)
   {
-    INB(PIC_SLAVE_PB, actual);
-    OUTB(PIC_SLAVE_PB, (char)(actual | (1 << (num - 8))));
+    actual = asmf::io::inb(PIC_SLAVE_PB);
+    asmf::io::outb(PIC_SLAVE_PB, (char)(actual | (1 << (num - 8))));
   }
 }
 
@@ -115,9 +115,9 @@ void PicManager::setHandler(unsigned char num, irq_handler f)
 void PicManager::acknolegde(u32 irq)
 {
   if (irq < 6)
-    OUTB(PIC_MASTER_PA, (char)0x20);
+    asmf::io::outb(PIC_MASTER_PA, (char)0x20);
   else
-    OUTB(PIC_SLAVE_PA, (char)0x20);
+    asmf::io::outb(PIC_SLAVE_PA, (char)0x20);
 }
 
 }

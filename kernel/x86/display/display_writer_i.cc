@@ -7,7 +7,7 @@
  */
 
 #include <cstring.hh>
-#include <arch/io.hh>
+#include <arch/asm.hh>
 
 #include <arch/display_writer_i.hh>
 
@@ -37,10 +37,10 @@ void DisplayWriterX86::_moveCursor()
 {
   unsigned short position = (_cursor_l * COLUMN_NUMBER) + _cursor_c;
 
-  OUTB(0x3D4, 14);
-  OUTB(0x3D5, (position >> 8));
-  OUTB(0x3D4, 15);
-  OUTB(0x3D5, position);
+  asmf::io::outb(0x3D4, 14);
+  asmf::io::outb(0x3D5, (position >> 8));
+  asmf::io::outb(0x3D4, 15);
+  asmf::io::outb(0x3D5, position);
 }
 
 void DisplayWriterX86::_clearScreen()
