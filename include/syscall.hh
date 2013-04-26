@@ -16,12 +16,25 @@
 # ifndef ASM_FILE
 
 # include <types.hh>
+# include <config.hh>
 # include <compiler_tools.hh>
-# include <arch/syscall_arch.hh>
+# include <arch/syscall_i.hh>
 
-int syscallRegister(size_t nb, void* syscall);
-void syscallInit();
+namespace syscall
+{
+  class SyscallManager
+  {
+    public:
+      void init();
+      int add(size_t nb, void* syscall);
 
+      SyscallManagerImpl<ARCH_GENERIC> arch;
+  };
+
+  extern SyscallManager manager;
+}
+
+/* Begin common syscall list */
 asmcall int sys_test(int a, int b);
 
 # endif /* !ASM_FILE */

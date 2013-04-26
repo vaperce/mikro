@@ -13,7 +13,12 @@ extern "C"
   void* syscall_table[SYSCALL_NUMBER];
 }
 
-int syscallRegister(size_t nb, void* syscall)
+namespace syscall
+{
+
+SyscallManager manager;
+
+int SyscallManager::add(size_t nb, void* syscall)
 {
   if (nb >= SYSCALL_NUMBER)
     return -1;
@@ -22,9 +27,11 @@ int syscallRegister(size_t nb, void* syscall)
   return 1;
 }
 
-void syscallInit()
+void SyscallManager::init()
 {
-  syscallRegister(SYS_TEST, (void*)sys_test);
+  add(SYS_TEST, (void*)sys_test);
+}
+
 }
 
 asmcall int sys_test(int a, int b)

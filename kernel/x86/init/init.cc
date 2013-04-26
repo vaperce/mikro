@@ -33,7 +33,7 @@ int initBsp(multiboot_info_t* info)
   cpu::info.init();
   mem::manager.init();
   irq::manager.init();
-  syscallInit();
+  syscall::manager.init();
 
 #ifdef GDBSTUB
   debug::gdbStub.init();
