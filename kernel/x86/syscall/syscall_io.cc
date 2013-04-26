@@ -6,22 +6,38 @@
  *
  */
 
+#include <arch/asm.hh>
 #include <types.hh>
 
-int sys_in(u16 port, u32 value, u8 size)
+int sys_in(u16 port, u8 size)
 {
-  (void)port;
-  (void)value;
-  (void)size;
-
-  return 0;
+  if (size == sizeof (u8))
+    return asmf::io::inb(port);
+  else if (size == sizeof (u16))
+    return asmf::io::inw(port);
+  else if (size == sizeof (u32))
+    return asmf::io::inl(port);
+  else
+    return -1;
 }
 
 int sys_out(u16 port, u32 value, u8 size)
 {
-  (void)port;
-  (void)value;
-  (void)size;
+  if (size == sizeof (u8))
+  {
+    asmf::io::outb(port, (u8)value);
+    return 0;
+  }
+  if (size == sizeof (u16))
+  {
+    asmf::io::outw(port, (u16)value);
+    return 0;
+  }
+  if (size == sizeof (u32))
+  {
+    asmf::io::outl(port, (u32)value);
+    return 0;
+  }
 
-  return 0;
+  return -1;
 }

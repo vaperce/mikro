@@ -39,7 +39,7 @@ namespace syscall
 extern "C" void syscall_entry();
 
 /* Arch specific syscalls */
-int sys_in(u16 port, u32 value, u8 size);
+int sys_in(u16 port, u8 size);
 int sys_out(u16 port, u32 value, u8 size);
 
 #endif /* !ASM_FILE */
