@@ -9,9 +9,17 @@
 #ifndef SYSCALL_ARCH_HH_
 # define SYSCALL_ARCH_HH_
 
-# include <arch_template.hh>
-
 # define SYSCALL_GATE 0x80
+
+# define SYS_IN (SYSCALL_COMMON_LAST + 1)
+# define SYS_OUT (SYSCALL_COMMON_LAST + 2)
+
+# define SYSCALL_SPECIFIC_LAST (SYS_OUT + 1)
+
+# ifndef ASM_FILE
+
+# include <arch_template.hh>
+# include <types.hh>
 
 namespace syscall
 {
@@ -24,11 +32,16 @@ namespace syscall
   class SyscallManagerImpl<x86>
   {
     public:
-      void registerIRQ();
       void init();
   };
 }
 
 extern "C" void syscall_entry();
+
+/* Arch specific syscalls */
+int sys_in(u16 port, u32 value, u8 size);
+int sys_out(u16 port, u32 value, u8 size);
+
+#endif /* !ASM_FILE */
 
 #endif /* !SYSCALL_ARCH_HH_ */

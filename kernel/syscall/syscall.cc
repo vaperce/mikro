@@ -30,6 +30,8 @@ int SyscallManager::add(size_t nb, void* syscall)
 void SyscallManager::init()
 {
   add(SYS_TEST, (void*)sys_test);
+
+  arch.init();
 }
 
 }

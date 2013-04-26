@@ -11,14 +11,17 @@
 
 # define SYS_TEST 0
 
-# define SYSCALL_NUMBER (SYS_TEST + 1)
+# define SYSCALL_COMMON_LAST (SYS_TEST)
+
+# include <arch/syscall_i.hh>
+
+# define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 1)
 
 # ifndef ASM_FILE
 
 # include <types.hh>
 # include <config.hh>
 # include <compiler_tools.hh>
-# include <arch/syscall_i.hh>
 
 namespace syscall
 {
