@@ -85,6 +85,14 @@ void IRQManagerImpl<i386>::init()
   asmf::irq::sti();
 }
 
+void IRQManagerImpl<i386>::initAp()
+{
+  asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
+  pic_manager.init();
+  pit_manager.init();
+  asmf::irq::sti();
+}
+
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)

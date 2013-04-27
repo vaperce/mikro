@@ -24,6 +24,11 @@ namespace irq
         arch.init();
       }
 
+      inline void initAp()
+      {
+        arch.initAp();
+      }
+
       inline bool setHandler(u32 num, irq_handler h)
       {
         return arch.setHandler(num, h);

@@ -59,7 +59,9 @@ int initBsp(multiboot_info_t* info)
 
 int initAp()
 {
+  cpu::info.init();
   mem::manager.initAp();
+  irq::manager.initAp();
 
   return 1;
 }

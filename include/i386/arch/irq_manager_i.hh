@@ -64,6 +64,7 @@ namespace irq
   {
     public:
       void init();
+      void initAp();
       bool setHandler(u32 num, irq_handler h);
 
       /* Set get */
