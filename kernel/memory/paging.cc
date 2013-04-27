@@ -317,7 +317,7 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
   if (it == ad._vmas.end() || !(*it).getPMAS() || (*it).nrPages() != nrPages)
   {
     // ad.mutex unlock
-    pi.kASInternal.lock.lock();
+    pi.kASInternal.lock.unlock();
     return 0;
   }
   List<PMemArea *> *pmas = (*it).getPMAS();
@@ -326,13 +326,13 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
   if (!realVaddr)
   {
     // ad.mutex unlock
-    pi.kASInternal.lock.lock();
+    pi.kASInternal.lock.unlock();
     return 0;
   }
 
   mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
   // ad.mutex unlock
-  pi.kASInternal.lock.lock();
+  pi.kASInternal.lock.unlock();
 
   return realVaddr;
 }
