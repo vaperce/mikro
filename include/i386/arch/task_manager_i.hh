@@ -17,7 +17,6 @@ namespace task
   {
     /* Env */
     irq::RegsDumpI386   regs;
-    mem::AddressSpace    *as;
 
     /* Memory */
     uint32_t            cr3;

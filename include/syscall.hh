@@ -9,9 +9,11 @@
 #ifndef SYSCALL_HH_
 # define SYSCALL_HH_
 
-# define SYS_TEST 0
+# define SYS_MMAP 0
+# define SYS_MUNMAP 1
+# define SYS_MAP_CHANGE_RIGHTS 2
 
-# define SYSCALL_COMMON_LAST (SYS_TEST)
+# define SYSCALL_COMMON_LAST (SYS_MAP_CHANGE_RIGHTS)
 
 # include <arch/syscall_i.hh>
 
@@ -38,7 +40,9 @@ namespace syscall
 }
 
 /* Begin common syscall list */
-asmcall int sys_test(int a, int b);
+asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
+asmcall int sys_munmap(void* vaddr);
+asmcall int sys_map_change_rights(void* vaddr, u16 flags);
 
 # endif /* !ASM_FILE */
 

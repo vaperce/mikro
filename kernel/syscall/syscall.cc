@@ -29,7 +29,9 @@ int SyscallManager::add(size_t nb, void* syscall)
 
 void SyscallManager::init()
 {
-  add(SYS_TEST, (void*)sys_test);
+  add(SYS_MMAP, (void*)sys_mmap);
+  add(SYS_MUNMAP, (void*)sys_munmap);
+  add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
 
   arch.init();
 }
