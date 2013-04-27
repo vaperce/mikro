@@ -1,6 +1,7 @@
 #ifndef SCHEDULER_HH_
 # define SCHEDULER_HH_
 
+# include <scheduler_rr.hh>
 # include <task_manager.hh>
 
 namespace scheduler
@@ -9,11 +10,21 @@ namespace scheduler
   class Scheduler
   {
     public:
-      virtual void addTask(task::Task *task) = 0;
-      virtual void schedule() = 0;
+      void addTask(task::Task *task)
+      {
+        algo.addTask(task);
+      }
+
+      void schedule()
+      {
+        algo.schedule();
+      }
+
+    private:
+      SchedulerImpl<SCHEDULER> algo;
   };
 
-  extern Scheduler *scheduler;
+  extern Scheduler scheduler;
 }
 
 #endif /* SCHEDULER_HH_ */

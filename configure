@@ -2,6 +2,7 @@
 
 ARCH_LIST="x86 i386 x86_64 arm armv7"
 TARGET_ARCH=i386
+SCHEDULER=RoundRobin
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
@@ -14,6 +15,7 @@ usage()
   echo "Configure options:"
   echo " --help : print an help message"
   echo " --arch=ARCH : specify the targeted arch"
+  echo " --scheduler=SCHEDULER : specify the targeted arch"
   echo " --release : add release flags to the build"
   echo " --no-userland : do not fetch and build the userland"
   echo "Supported arch are: i386, x86_64, armv7"
@@ -140,6 +142,9 @@ do
         usage
         exit 1
       fi
+      ;;
+    "--scheduler="*)
+      SCHEDULER="$i"
       ;;
     *)
       echo "Unknown option -> $i"
@@ -278,6 +283,7 @@ ARCH = $TARGET_ARCH
 ARCH_GENERIC = $ARCH_GENERIC
 ARCH_LIST = $ARCH_LIST
 HOST = $HOST_SYSTEM
+SCHEDULER = $SCHEDULER
 
 # Compilers
 CXX = $CXX
@@ -338,6 +344,7 @@ cat <<EOF > ./include/config.hh
 # define $ARCH_MACRO
 # define ARCH $TARGET_ARCH
 # define ARCH_GENERIC $ARCH_GENERIC
+# define SCHEDULER $SCHEDULER
 EOF
 
 if [ "$ZONE_DMA" -eq 1 ]; then

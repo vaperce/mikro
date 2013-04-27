@@ -5,16 +5,19 @@
  * Round Robin Scheduler
  */
 
-# include <scheduler.hh>
+# include <task_manager.hh>
+# include <scheduler_common.hh>
 # include <types.hh>
 # include <list.hh>
 
 namespace scheduler
 {
-  class RoundRobinScheduler : public Scheduler
+
+  template<>
+  class SchedulerImpl<RoundRobin>
   {
     public:
-      RoundRobinScheduler();
+      SchedulerImpl<RoundRobin>();
       virtual void addTask(task::Task *task);
       virtual void schedule();
 

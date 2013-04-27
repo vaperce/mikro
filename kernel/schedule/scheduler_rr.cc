@@ -2,20 +2,17 @@
 
 namespace scheduler
 {
-  RoundRobinScheduler scheduler_rr;
-  Scheduler *scheduler = &scheduler_rr;
-
-  RoundRobinScheduler::RoundRobinScheduler()
+  SchedulerImpl<RoundRobin>::SchedulerImpl()
     : _cur_task(0)
   {
   }
 
-  void RoundRobinScheduler::addTask(task::Task *task)
+  void SchedulerImpl<RoundRobin>::addTask(task::Task *task)
   {
     _tasks.push_back(task);
   }
 
-  void RoundRobinScheduler::schedule()
+  void SchedulerImpl<RoundRobin>::schedule()
   {
     task::Task *task_to;
     task::Task *task_from;
