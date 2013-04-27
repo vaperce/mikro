@@ -2,9 +2,8 @@
 
 namespace task
 {
-  TaskManager::TaskManager()
-  {
-  }
+
+  TaskManager manager;
 
   void TaskManager::updateCurrentTime(Task *task)
   {

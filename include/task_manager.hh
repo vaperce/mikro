@@ -3,28 +3,41 @@
 
 # include <types.hh>
 # include <paging.hh>
+# include <arch/task_manager_i.hh>
 
 namespace task
 {
-  struct Task
-  {
-    /* Time management */
-    uint64_t          run_start;
-    uint32_t          run_time;
-  };
 
   class TaskManager
   {
     public:
-      TaskManager();
-      virtual void init() = 0;
-      virtual void updateCurrentTime(Task *task);
-      virtual void switchTo(Task *task_from, Task *task_to) = 0;
-      virtual Task* build(uint32_t entry, u8 dpl) = 0;
-      virtual Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl) = 0;
+      inline void init()
+      {
+        arch.init();  
+      }
+
+      void updateCurrentTime(Task *task);
+
+      void switchTo(Task *task_from, Task *task_to)
+      {
+        arch.switchTo(task_from, task_to);
+      }
+
+      Task* build(uint32_t entry, u8 dpl)
+      {
+        return arch.build(entry, dpl);
+      }
+
+      Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
+      {
+        return arch.build(as, entry, dpl);
+      }
+
+    private:
+      TaskManagerImpl<ARCH> arch;
   };
 
-  extern TaskManager * manager;
+  extern TaskManager manager;
 }
 
 #endif /* TASK_MANAGER_HH_ */

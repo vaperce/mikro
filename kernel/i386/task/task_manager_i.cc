@@ -2,12 +2,6 @@
 
 namespace task
 {
-  TaskManagerI386 manager_i386;
-  TaskManager *manager = &manager_i386;
-
-  TaskManagerI386::TaskManagerI386() : TaskManager()
-  {
-  }
 
   /*
    * 1 - Set tss
@@ -15,7 +9,7 @@ namespace task
    * 3 - Set user data
    */
 
-  void TaskManagerI386::init()
+  void TaskManagerImpl<i386>::init()
   {
     uint16_t tss_id = 3;
     uint16_t usercode_id = 4;
@@ -57,7 +51,7 @@ namespace task
    * 4 - Set CR3
    */
 
-  void TaskManagerI386::switchTo(Task *task_from, Task *task_to)
+  void TaskManagerImpl<i386>::switchTo(Task *task_from, Task *task_to)
   {
     TaskI386 *task_to_i = static_cast<TaskI386*>(task_to);
     TaskI386 *task_from_i = static_cast<TaskI386*>(task_from);
@@ -79,7 +73,7 @@ namespace task
     asmf::regs::set_cr3(task_to_i->cr3);
   }
 
-  Task* TaskManagerI386::build(uint32_t entry, u8 dpl)
+  Task* TaskManagerImpl<i386>::build(uint32_t entry, u8 dpl)
   {
     return build(mem::newAD(), entry, dpl);
   }
@@ -92,7 +86,7 @@ namespace task
    * 5 - Get cr3
    */
 
-  Task* TaskManagerI386::build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
+  Task* TaskManagerImpl<i386>::build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
   {
     TaskI386 *task = new TaskI386();
 

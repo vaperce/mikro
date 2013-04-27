@@ -20,7 +20,7 @@ namespace scheduler
     task::Task *task_to;
     task::Task *task_from;
 
-    task::manager->updateCurrentTime(_cur_task);
+    task::manager.updateCurrentTime(_cur_task);
 
     if (_tasks.empty())
       return;
@@ -38,7 +38,7 @@ namespace scheduler
     if (task_from != 0)
       _tasks.push_back(task_from);
 
-    task::manager->switchTo(task_from, task_to);
+    task::manager.switchTo(task_from, task_to);
     // Code not recheable!
   }
 }

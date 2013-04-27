@@ -52,7 +52,7 @@ int initBsp(multiboot_info_t* info)
   }
 
   cpu::features.init();
-  task::manager->init();
+  task::manager.init();
 
   return 1;
 }

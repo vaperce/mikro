@@ -1,7 +1,7 @@
 #ifndef TASK_MANAGER_I_HH_
 # define TASK_MANAGER_I_HH_
 
-# include <task_manager.hh>
+# include <task.hh>
 # include <irq_manager.hh>
 # include <arch/irq_manager_i.hh>
 # include <paging.hh>
@@ -68,14 +68,19 @@ namespace task
     u8          io_end;
   }			__attribute__ ((packed));
 
-  class TaskManagerI386 : public TaskManager
+  template<typename T>
+  class TaskManagerImpl
+  {
+  };
+
+  template<>
+  class TaskManagerImpl<i386>
   {
     public:
-      TaskManagerI386();
-      virtual void init();
-      virtual void switchTo(Task *from, Task *to);
-      virtual Task* build(uint32_t entry, u8 dpl);
-      virtual Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl);
+      void init();
+      void switchTo(Task *from, Task *to);
+      Task* build(uint32_t entry, u8 dpl);
+      Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl);
 
     private:
       tss _tss;
