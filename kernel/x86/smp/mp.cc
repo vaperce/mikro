@@ -24,8 +24,6 @@ struct MPManager::MPEntry MPManager::_parse_entry_table[] =
   { .size = MP_LO_INT_ENTRY_SIZE, .parse_function = &MPManager::_parseLOInt}
 };
 
-u8 MPManager::_ap_apic_ids[AP_MAX];
-
 MPManager::MPManager()
   : _mpf (0),
     _mcth (0),
@@ -33,7 +31,8 @@ MPManager::MPManager()
     _ap_count (0),
     _bsp_apic_id (0),
     _mpf_page_addr (0),
-    _mcth_page_addr (0)
+    _mcth_page_addr (0),
+    _ap_apic_ids (0)
 {
 }
 
@@ -48,10 +47,13 @@ void MPManager::release()
     mem::kernelAD.munmap(_mpf_page_addr);
   if (_mcth_page_addr)
     mem::kernelAD.munmap(_mcth_page_addr);
+
+  delete[] _ap_apic_ids;
 }
 
 bool MPManager::init()
 {
+  _ap_apic_ids = new u8[AP_MAX];
   return (_searchFloating() && _parseConfigTableHeader());
 }
 

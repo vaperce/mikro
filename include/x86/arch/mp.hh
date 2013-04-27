@@ -127,7 +127,7 @@ namespace smp
       void* _mpf_page_addr;
       void* _mcth_page_addr;
 
-      static u8 _ap_apic_ids[AP_MAX];
+      u8* _ap_apic_ids;
 
       struct MPEntry
       {

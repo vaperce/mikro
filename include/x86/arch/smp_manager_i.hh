@@ -27,11 +27,10 @@ namespace smp
       SMPManagerImpl();
       void init();
 
-      MPManager mp_manager;
       LAPICManager lapic_manager;
 
     private:
-      void _wakeAllAPs();
+      void _wakeAllAPs(u8 bsp_id);
       void _wakeAP(u32 local_apic_id);
   };
 }

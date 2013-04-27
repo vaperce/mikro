@@ -43,13 +43,14 @@ namespace smp
 {
 
 SMPManagerImpl<x86>::SMPManagerImpl()
-  : mp_manager(),
-    lapic_manager(0)
+  : lapic_manager(0)
 {
 }
 
 void SMPManagerImpl<x86>::init()
 {
+  MPManager mp_manager;
+
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
   else
@@ -60,10 +61,10 @@ void SMPManagerImpl<x86>::init()
   // FIXME: Time to perform some IOAPIC and LAPIC init
 
   if (acpi::manager.madt->getCPUCount())
-    _wakeAllAPs();
+    _wakeAllAPs(mp_manager.getBSPApicID());
 }
 
-void SMPManagerImpl<x86>::_wakeAllAPs()
+void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
 {
   u32 cpu_count = acpi::manager.madt->getCPUCount();
   wakeCPUCount = 1;
@@ -78,7 +79,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs()
     u8 apic_id = acpi::manager.madt->getAPICid(i);
 
     /* Do not wake the current processor */
-    if (apic_id == mp_manager.getBSPApicID())
+    if (apic_id == bsp_id)
       continue;
 
     _wakeAP(apic_id);
