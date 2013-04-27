@@ -15,15 +15,20 @@ namespace acpi
 
 MADTManager madt;
 
-u8 MADTManager::_apic_ids[MAX_CPU_NUMBER];
-
 MADTManager::MADTManager()
   : _cpu_count (0)
 {
 }
 
+MADTManager::~MADTManager()
+{
+  if (_apic_ids)
+    delete[] _apic_ids;
+}
+
 bool MADTManager::init(RSDTManager* rsdp)
 {
+  _apic_ids = new u8[MAX_CPU_NUMBER];
   return findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 

@@ -47,8 +47,8 @@ void MPManager::release()
     mem::kernelAD.munmap(_mpf_page_addr);
   if (_mcth_page_addr)
     mem::kernelAD.munmap(_mcth_page_addr);
-
-  delete[] _ap_apic_ids;
+  if (_ap_apic_ids)
+    delete[] _ap_apic_ids;
 }
 
 bool MPManager::init()

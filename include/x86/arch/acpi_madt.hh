@@ -48,6 +48,7 @@ namespace acpi
   {
     public:
       MADTManager();
+      ~MADTManager();
       bool init(RSDTManager* rsdt);
       void parseCPUs();
 
@@ -63,7 +64,7 @@ namespace acpi
 
     private:
       u32 _cpu_count;
-      static u8 _apic_ids[MAX_CPU_NUMBER];
+      u8* _apic_ids;
   };
 }
 
