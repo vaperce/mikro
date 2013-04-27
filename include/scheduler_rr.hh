@@ -18,8 +18,10 @@ namespace scheduler
   {
     public:
       SchedulerImpl<RoundRobin>();
-      virtual void addTask(task::Task *task);
-      virtual void schedule();
+      void addTask(task::Task *task);
+      void schedule();
+
+      inline task::Task* getCurrent() { return _cur_task; }
 
     private:
       List<task::Task*> _tasks;

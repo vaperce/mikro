@@ -15,9 +15,14 @@ namespace scheduler
         algo.addTask(task);
       }
 
-      void schedule()
+      inline void schedule()
       {
         algo.schedule();
+      }
+
+      inline task::Task* getCurrent()
+      {
+        return algo.getCurrent();
       }
 
     private:
