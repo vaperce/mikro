@@ -61,6 +61,8 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
 
 void* InitDaemon::load(mem::AddressSpace* as)
 {
+  // FIXME: do better assertions
+  assert(!_nrPages);
   ElfN_Ehdr* header = reinterpret_cast<ElfN_Ehdr*>(_vaddr);
 
   if (!checkElfValid(header))
@@ -85,7 +87,6 @@ void* InitDaemon::load(mem::AddressSpace* as)
 
   log::debug("Loader") << "Sucessfull load, entry point is: " << dsp::hex
                        << header->e_entry << dsp::dec;
-  assert(header->e_entry < (size_t) _vaddr + (_nrPages<< 12));
   return (void*)(header->e_entry);
 }
 
