@@ -37,8 +37,3 @@ void SyscallManager::init()
 }
 
 }
-
-asmcall int sys_test(int a, int b)
-{
-  return a + b;
-}
