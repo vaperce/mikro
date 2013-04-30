@@ -547,6 +547,8 @@ PMemArea *PhysAllocator::fakeAllocateOrder(size_t paddr, u8 order,
 #endif /* MIKRO_ZONE_DMA */
     res = _zoneNormal.fakeAllocate(paddr, order);
 
+  res->up();
+
  return res;
 }
 
