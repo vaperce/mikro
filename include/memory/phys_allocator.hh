@@ -13,7 +13,7 @@
 #include "set.hh"
 #include "spinlock.hh"
 
-#define MAXBUCKET 11
+#define PALLOC_MAXBUCKET 11
 
 namespace mem
 {

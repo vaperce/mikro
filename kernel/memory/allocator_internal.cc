@@ -8,135 +8,211 @@
 #include <errors.hh>
 #include <paging.hh>
 
-#define FREEBIT 0x8000
+#define FREE_BIT 0x40
+#define MULTIPLE_PAGE_BIT 0x80
 
 KernelAllocator kAllocator;
 
+u32 bucketSize[] =
+{
+  32 - 1
+  64 - 1,
+  128 - 1,
+  256 - 1,
+  512 - 1,
+  1024 - 1,
+  2048 - 1,
+  4096 - 1,
+};
+
 void KernelAllocator::init()
 {
-  if (!_list)
-  {
-    AllocStatus *as = (AllocStatus *) _pageHandler->getPage(0);
-    assert(!as);
-
-    as->size = FREEBIT | (0x1000 - sizeof(AllocStatus));
-    as->next = 0;
-    _list = as;
-  }
+  for (u32 i = 0; i < KALLOC_MAXBUCKET; i++)
+    _buckets[i] = 0;
 }
 
-void *KernelAllocator::PageHandlerStart::getPage(u16 flags)
+void *KernelAllocator::PageHandlerStart::getPages(size_t nrPages, u16 flags)
 {
   (void)flags;
 
-  if (_curPage > _paddrEnd)
+  if (_curPage > _paddrEnd || _curPage + ((nrPages - 1) << 12) > _paddrEnd)
     return 0;
 
-  unsigned long addr = _curPage;
-  _curPage += 0x1000;
-  _nr_used++;
+  size_t addr = _curPage;
+  _curPage += (nrPages << 12);
+  _nr_used += nrPages;
 
   return (void *) addr;
 }
 
-void *KernelAllocator::PageHandlerKernel::getPage(u16 flags)
+void *KernelAllocator::PageHandlerKernel::getPages(size_t nrPages, u16 flags)
 {
-  return mem::kernelAD.mmap(0, 1, flags | mem::READ | mem::WRITE |
-      mem::ZONE_NORMAL);
+  assert(flags & mem::ZONE_DMA);
+
+  return mem::kernelAD.mmap(0, nrPages, flags | mem::READ | mem::WRITE);
 }
 
-/*
- * This allocator is really fast developed, dummy and not optimized
- * Moreover it never unmaps any page!!!
- *
- * TODO: anything better
- *
- * Ideas:
- *  - slab allocation behind the allocation
- *  - buddy allocation
- *  - keep it and pray
- */
+// Alloc return address is always aligned on 32 bits
 void *KernelAllocator::allocate(size_t size, u16 flags)
 {
-  assert(!_list);
-  /*
-   * You can only allocate the size:
-   *  - 4080B in 32 bit kernel
-   *  - 4072B in 64 bit kernel
-   */
-  assert(size > 0x1000 - 2 * sizeof(AllocStatus));
+  const size_t maxAlloc =
+    ((mem::StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1]) << 12) - 1;
+  assert(size > maxAlloc);
 
-  AllocStatus *as = _list;
-  unsigned int chunkSize;
+  void *res;
 
-  AllocStatus *firstAs = 0;
-  unsigned int totSize;
-
-  while (true)
+  if (size > bucketSize[KALLOC_MAXBUCKET - 1])
   {
-    if (as->size & FREEBIT)
+    /* >= 1 page => directly allocate pages */
+    res = _pageHandler->getPages(mem::tools::length2nrPages(size + 1), flags);
+    if (res)
     {
-      chunkSize = as->size & ~FREEBIT;
+      u32 *flag;
+      flag = (u32 *) res;
+      *flag = MULTIPLE_PAGE_BIT;
 
-      if ((unsigned int) firstAs >> 12 != (unsigned int) as >> 12)
-      {
-        firstAs = as;
-        totSize = chunkSize;
-      }
-      else
-        totSize += chunkSize + sizeof(AllocStatus);
-
-      if (totSize == size ||
-          (totSize > size && totSize - size >= sizeof(AllocStatus)))
-      {
-        firstAs->next = as->next;
-        return setNew(firstAs, totSize, size);
-      }
+      res = (void *) ++flag;
     }
-    else
-      firstAs = 0;
+  }
+  else
+  {
+    /* < 1 page => try to find some room */
+    u8 order = 0;
 
-    if (!as->next)
-      break;
+    for (int i = KALLOC_MAXBUCKET - 2; i >= 0; i--)
+      if (size > bucketSize[i])
+      {
+        order = i + 1;
+        break;
+      }
 
-    as = as->next;
+    res = buketAlloc(order, flags);
   }
 
-  AllocStatus *new_as = (AllocStatus *) _pageHandler->getPage(flags);
-  if (!new_as)
-    return 0;
-
-  as->next = new_as;
-  new_as->next = 0;
-  return setNew(new_as, 0x1000 - sizeof(AllocStatus), size);
+  return res;
 }
 
 void KernelAllocator::deallocate(void *p)
 {
-  if (p)
-  {
-    AllocStatus *as = (AllocStatus *) p;
-    as--;
+  if (!p)
+    return;
 
-    as->size |= FREEBIT;
-  }
+  u32 *flag = p;
+  flag--;
+
+  if (*flag & FREE_BIT)
+    return;
+
+  if (*flag & MULTIPLE_PAGE_BIT)
+    /* >= 1 page => directly deallocate pages */
+    _pageHandler->leavePages((void *) flag);
+  else
+    /* < 1 page => set free */
+    bucketDealloc((void *) flag);
 }
 
-void *KernelAllocator::setNew(AllocStatus *as, unsigned int av_size,
-    unsigned int size)
+void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
 {
-  if (av_size != size)
-  {
-    AllocStatus *new_as = (AllocStatus *) ((char *) as +
-        sizeof(AllocStatus) + size);
-    new_as->next = as->next;
-    new_as->size = FREEBIT | (av_size - size - sizeof(AllocStatus));
+  void *res;
 
-    as->next = new_as;
+  if (_bucket[order])
+  {
+    res = _bucket[order];
+
+    u32 *flag = (u32 *) res;
+    *flag = order;
+    res = (void *) ++flag;
+
+    _bucket[order] = (void *) *((size_t *) res);
+  }
+  else
+  {
+    u8 curOrder = order + 1;
+
+    while (true)
+    {
+      assert(!(curOrder > order));
+
+      if (_bucket[curOrder])
+      {
+        if (curOrder == order + 1)
+        {
+          res = _bucket[curOrder];
+          u32 *flag = (u32 *) res;
+          *flag = order;
+          res = (void *) ++flag;
+
+          char *split = (char *) res + bucketSize[order] + 1;
+          flag = (u32 *) split;
+          *flag = order | FREE_BIT;
+
+          size_t *next = (size_t *) ++flag;
+          _bucket[order + 1] = *((size_t *) res);
+
+          *next = (size_t) _bucket[order];
+          _bucket[order] = (void *) split;
+
+          break;
+        }
+        else
+        {
+          curOrder--;
+
+          void *split1 = _bucket[curOrder];
+          u32 *flag = (u32 *) split1;
+          *flag = curOrder | FREE_BIT;
+
+          size_t *next1 = (size_t *) ++flag;
+
+          char *split2 = (char *) split1 + bucketSize[curOrder] + 1;
+          flag = (u32 *) split2;
+          *flag = curOrder | FREE_BIT;
+
+          size_t *next2 = (size_t *) ++flag;
+
+          _bucket[curOrder + 1] = *next1;
+
+          *next2 = (size_t) _bucket[curOrder];
+          *next1 = (size_t) split2;
+
+          _bucket[curOrder] = split1;
+        }
+      }
+      else if (curOrder == KALLOC_MAXBUCKET - 1)
+      {
+        u32 *newPage = _pageHandler->getPages(1, flags);
+        if (!newPage)
+          return 0;
+
+        size_t *next = (size_t *) ++newPage;
+        *next = 0;
+
+        _bucket[curOrder] = (void *) newPage;
+      }
+      else
+        curOrder++;
+    }
   }
 
-  as->size = size;
-  return (void *) (++as);
+  return res;
+}
+
+void KernelAllocator::bucketDealloc(void *p)
+{
+  u8 curOrder = *((u32 *) p);
+  void *cur = p;
+
+  while (true)
+  {
+    u32 *buddy = (void *) ((size_t) cur ^ bucketSize[curOrder]);
+    if (*buddy & FREE_BIT)
+    {
+      
+    }
+    else
+      break;
+
+  }
 }
 
 void *operator new(size_t size, u16 flags)

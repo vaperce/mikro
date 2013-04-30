@@ -7,7 +7,10 @@
 #ifndef ALLOCATOR_INTERNAL_HH
 #define ALLOCATOR_INTERNAL_HH
 
-#include <types.hh>
+#define KALLOC_MAXBUCKET 8
+
+#include "spinlock.hh"
+#include "types.hh"
 
 class KernelAllocator
 {
@@ -34,8 +37,8 @@ class KernelAllocator
   private:
     struct PageHandler
     {
-      virtual void *getPage(u16 flags) = 0;
-      //virtual void leavePage(void *) = 0;
+      virtual void *getPages(size_t nrPages, u16 flags) = 0;
+      virtual void leavePages(void *) = 0;
     };
 
     class PageHandlerStart
@@ -57,8 +60,8 @@ class KernelAllocator
           return _nr_used;
         }
 
-        virtual void *getPage(u16 flags);
-        //virtual void leavePage(void *p)
+        virtual void *getPages(size_t nrPages, u16 flags);
+        virtual void leavePages(void *p);
 
       private:
         unsigned long _paddrEnd;
@@ -70,33 +73,26 @@ class KernelAllocator
       : public PageHandler
     {
       public:
-        virtual void *getPage(u16 flags);
-        //virtual void leavePage(void *p);
+        virtual void *getPages(size_t nrPages, u16 flags);
+        virtual void leavePages(void *p);
     };
-
-    struct AllocStatus
-    {
-      AllocStatus *next;
-      unsigned int size;
-    };
-
-    AllocStatus *_list;
 
     PageHandlerStart _pHStart;
     PageHandlerKernel _pHKernel;
-
     PageHandler *_pageHandler;
 
     void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
+
+    void *_buckets[KALLOC_MAXBUCKET];
+    void *bucketAlloc(u8 order, u16 flags);
+    void bucketDealloc(void *p);
 
     friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);
     friend void *operator new[](size_t size);
     friend void operator delete(void *p);
     friend void operator delete[](void *p);
-
-    void *setNew(AllocStatus *as, unsigned int av_size, unsigned int size);
 };
 
 extern KernelAllocator kAllocator;
