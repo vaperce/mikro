@@ -34,24 +34,32 @@ u16 InitDaemon::loadRights(ElfN_Phdr* ph)
 int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
     mem::AddressSpace* as)
 {
+  if (!ph->p_memsz)
+    return 0;
+
   log::debug("Loader") << "Load program header to vaddr: " << dsp::hex
                        << ph->p_vaddr << " with size: " << ph->p_memsz
                        << dsp::dec;
 
   u16 rights = loadRights(ph);
-  void* addr = as->mmap((void*)ph->p_vaddr,
-                        mem::tools::length2nrPages(ph->p_memsz),
-                        rights);
+  void *vaddr_ph = mem::tools::alignOnPage((void*)ph->p_vaddr);
 
-  if ((ElfN_Addr)addr != ph->p_vaddr)
+  void *vaddr_res = as->mmap(vaddr_ph,
+                             mem::tools::length2nrPages(ph->p_memsz),
+                             rights);
+
+  if (vaddr_ph != vaddr_res)
   {
-    as->munmap(addr);
+    as->munmap(vaddr_ph);
     return -1;
   }
 
-  void* kaddr = mem::kernelAD.mmap(0, *as, addr,
+  void* kaddr = mem::kernelAD.mmap(0, *as, vaddr_ph,
                                    mem::tools::length2nrPages(ph->p_memsz),
                                    mem::READ | mem::WRITE);
+
+  kaddr = (char *) kaddr + ((size_t) ph->p_vaddr & 0xFFF);
+
   memcpy(kaddr, (char*)elf + ph->p_offset, ph->p_filesz);
   memset((char*)kaddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
   mem::kernelAD.munmap(kaddr);
