@@ -46,3 +46,8 @@ void* malloc_page_aligned(size_t sz)
   mem_limit = (void*)(~0xfff & (size_t)mem_limit);
   return mem_limit;
 }
+
+void* get_mem_limit()
+{
+  return mem_limit;
+}

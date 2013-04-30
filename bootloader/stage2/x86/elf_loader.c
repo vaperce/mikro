@@ -29,6 +29,9 @@ static int elfValidateLoadAddr(size_t begin_addr,
     }
   }
 
+  if (end_addr >= (size_t)get_mem_limit())
+    return 1;
+
   return 0;
 }
 
