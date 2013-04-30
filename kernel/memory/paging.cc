@@ -35,7 +35,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
+  if (!nrPages || !pi.kReserve.check())
     return 0;
 
   _lock.lock();
@@ -64,8 +64,10 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
+  if (!nrPages || !pi.kReserve.check())
     return 0;
+
+  paddr = tools::alignOnPage(paddr);
 
   _lock.lock();
   // TODO: add kernel physical allocator mechanism
@@ -90,7 +92,7 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
+  if (!nrPages || !pi.kReserve.check())
     return 0;
 
   pi.shareLock.lock();
@@ -133,6 +135,8 @@ bool AddressSpace::changeRights(void *vaddr, u16 flags)
   if (!vaddr)
     return false;
 
+  vaddr = tools::alignOnPage(vaddr);
+
   _lock.lock();
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 0x1000));
 
@@ -168,6 +172,8 @@ bool AddressSpace::munmap(void *vaddr)
   if (!vaddr)
     return true;
 
+  vaddr = tools::alignOnPage(vaddr);
+
   _lock.lock();
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 0x1000));
 
@@ -197,6 +203,8 @@ void *AddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
     List<PMemArea *> *pmas, u16 flags)
 {
   void *res = 0;
+
+  vaddr = tools::alignOnPage(vaddr);
 
   if (vaddr && _vmas.fitIn((unsigned long) vaddr, nrPages, false))
       res = vaddr;
@@ -258,7 +266,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   {
     void *realVaddr = 0;
 
-    if (!pi.kReserve.check())
+    if (!nrPages || !pi.kReserve.check())
       return 0;
 
     pi.kASInternal.lock.lock();
@@ -286,8 +294,10 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
+  if (!nrPages || !pi.kReserve.check())
     return 0;
+
+  paddr = tools::alignOnPage(paddr);
 
   // TODO: add kernel physical allocator mechanism
 
@@ -309,7 +319,7 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
+  if (!nrPages || !pi.kReserve.check())
     return 0;
 
   ad._lock.lock();
@@ -346,6 +356,8 @@ bool KernelAddressSpace::changeRights(void *vaddr, u16 flags)
   if (!vaddr)
     return false;
 
+  vaddr = tools::alignOnPage(vaddr);
+
   pi.kASInternal.lock.lock();
   Set<VMemArea>::Iterator it = pi.kASInternal.kernelVMAS.find(
       VMemArea(0, vaddr, 0x1000));
@@ -379,6 +391,8 @@ bool KernelAddressSpace::munmap(void *vaddr)
 {
   if (!vaddr)
     return true;
+
+  vaddr = tools::alignOnPage(vaddr);
 
   pi.kASInternal.lock.lock();
   Set<VMemArea>::Iterator it = pi.kASInternal.kernelVMAS.find(
@@ -414,6 +428,8 @@ void *KernelAddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
     List<PMemArea *> *pmas, u16 flags)
 {
   void *res = 0;
+
+  vaddr = tools::alignOnPage(vaddr);
 
   if (vaddr &&
       pi.kASInternal.kernelVMAS.fitIn((unsigned long) vaddr, nrPages, true))
