@@ -89,12 +89,12 @@ void *KernelReserve::get()
   ReservedPage *reserved;
   void *res;
 
+  asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
+
   _lock.lock();
   reserved = _reserve;
   _reserve = reserved->next;
   _lock.unlock();
-
-  asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
 
   res = reserved->vaddr;
   delete reserved;
