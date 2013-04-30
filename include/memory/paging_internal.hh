@@ -23,7 +23,7 @@ namespace mem
 
     PagingInternalImpl<ARCH_GENERIC> impl;
 
-    // shared_mutex
+    Spinlock shareLock;
   };
 
   extern PagingInternal pi;

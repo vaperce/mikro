@@ -149,7 +149,7 @@ namespace mem
       bool mmapHandlePhysical(void *vaddr, const size_t nrPages,
           List<PMemArea *> *pmas, u16 flags);
 
-      // mutex
+      Spinlock _lock;
       VMemAreas _vmas;
 
       friend AddressSpace *newAD();

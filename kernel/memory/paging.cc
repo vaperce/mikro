@@ -38,7 +38,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   if (!pi.kReserve.check())
     return 0;
 
-  // mutex lock
+  _lock.lock();
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
   // TODO: free pmas on error
 
@@ -48,13 +48,13 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
   {
-    // mutex unlock
+    _lock.unlock();
     return 0;
   }
 
   assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
-  // mutex unlock
+  _lock.unlock();
 
   return realVaddr;
 }
@@ -67,20 +67,20 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
   if (!pi.kReserve.check())
     return 0;
 
-  // mutex lock
+  _lock.lock();
   // TODO: add kernel physical allocator mechanism
 
   realVaddr = mmapHandleVirtual(vaddr, nrPages, 0, VMemArea::ZONE_RESERVED);
   if (!realVaddr)
   {
-    // mutex unlock
+    _lock.unlock();
     return 0;
   }
 
   assert(!pi.impl.pageTableUser.add(_vaddr_pdt, paddr, realVaddr, nrPages,
         flags));
 
-  // mutex unlock
+  _lock.unlock();
 
   return realVaddr;
 }
@@ -93,17 +93,18 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
   if (!pi.kReserve.check())
     return 0;
 
-  // pi.shared_mutex lock
-  // mutex lock
-  // ad.mutex lock
+  pi.shareLock.lock();
+  _lock.lock();
+  ad._lock.lock();
 
   Set<VMemArea>::Iterator it = ad._vmas.find(VMemArea(0, vaddrInAD, 0x1000));
 
   if (it == ad._vmas.end() || !(*it).getPMAS() || (*it).nrPages() != nrPages)
   {
-    // ad.mutex unlock
-    // mutex unlock
-    // pi.shared_mutex unlock
+    ad._lock.unlock();
+    _lock.unlock();
+    pi.shareLock.unlock();
+
     return 0;
   }
   List<PMemArea *> *pmas = (*it).getPMAS();
@@ -111,17 +112,18 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
   realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
   {
-    // ad.mutex unlock
-    // mutex unlock
-    // pi.shared_mutex unlock
+    ad._lock.unlock();
+    _lock.unlock();
+    pi.shareLock.unlock();
+
     return 0;
   }
 
   assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
-  // ad.mutex unlock
-  // mutex unlock
-  // pi.shared_mutex unlock
+  ad._lock.unlock();
+  _lock.unlock();
+  pi.shareLock.unlock();
 
   return realVaddr;
 }
@@ -131,7 +133,7 @@ bool AddressSpace::changeRights(void *vaddr, u16 flags)
   if (!vaddr)
     return false;
 
-  // mutex lock
+  _lock.lock();
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 0x1000));
 
   if (it == _vmas.end() || !(*it).getPMAS())
@@ -156,7 +158,7 @@ bool AddressSpace::changeRights(void *vaddr, u16 flags)
     curNrPages -= pmaNrPages;
   }
 
-  // mutex unlock
+  _lock.unlock();
 
   return true;
 }
@@ -166,7 +168,7 @@ bool AddressSpace::munmap(void *vaddr)
   if (!vaddr)
     return true;
 
-  // mutex lock
+  _lock.lock();
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 0x1000));
 
   if (it == _vmas.end() || !(*it).getPMAS())
@@ -186,7 +188,7 @@ bool AddressSpace::munmap(void *vaddr)
     delete pmas;
   }
 
-  // mutex unlock
+  _lock.unlock();
 
   return true;
 }
@@ -310,14 +312,15 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
   if (!pi.kReserve.check())
     return 0;
 
+  ad._lock.lock();
   pi.kASInternal.lock.lock();
-  // ad.mutex lock
   Set<VMemArea>::Iterator it = ad._vmas.find(VMemArea(0, vaddrInAD, 0x1000));
 
   if (it == ad._vmas.end() || !(*it).getPMAS() || (*it).nrPages() != nrPages)
   {
-    // ad.mutex unlock
     pi.kASInternal.lock.unlock();
+    ad._lock.unlock();
+
     return 0;
   }
   List<PMemArea *> *pmas = (*it).getPMAS();
@@ -325,14 +328,15 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
   realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
   {
-    // ad.mutex unlock
     pi.kASInternal.lock.unlock();
+    ad._lock.unlock();
+
     return 0;
   }
 
   mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
-  // ad.mutex unlock
   pi.kASInternal.lock.unlock();
+  ad._lock.unlock();
 
   return realVaddr;
 }
