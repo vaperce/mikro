@@ -309,6 +309,9 @@ namespace mem
      */
     inline u32 length2nrPages(size_t length)
     {
+      if (length < 0x1000)
+        return 1;
+
       return PagingTools::divUp(length, 0x1000);
     }
   }
