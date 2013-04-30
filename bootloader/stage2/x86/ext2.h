@@ -150,10 +150,6 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
 
 void ext2ReadFileContent(const struct Ext2Infos* infos,
                          const struct Ext2Inode* file,
-                         char* buff);
-
-int ext2ReadFileBlock(const struct Ext2Infos* infos,
-                      const struct Ext2Inode* file,
-                      char* buff, u32 blk_nb);
+                         char* buff, u32 size);
 
 #endif /* !EXT2_H_ */

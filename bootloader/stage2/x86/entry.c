@@ -58,7 +58,7 @@ static void* loadModuleOnExt2(struct Ext2Infos* infos,
   char* data = malloc_page_aligned(len);
   *end_addr = (u64)(data + len);
 
-  ext2ReadFileContent(infos, module_ino, data);
+  ext2ReadFileContent(infos, module_ino, data, module_ino->i_size);
 
   return data;
 }
@@ -102,7 +102,7 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
                                                     CONFIG_FILE_NAME);
 
   char* config_file = malloc(CONFIG_FILE_SIZE_MAX);
-  ext2ReadFileContent(&infos, config_ino, config_file);
+  ext2ReadFileContent(&infos, config_ino, config_file, config_ino->i_size);
 
   ELF_EHDR* elf_h = 0;
 

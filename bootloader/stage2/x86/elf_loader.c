@@ -38,7 +38,7 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
   char* buff = malloc(k_ino->i_size);
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
-  ext2ReadFileContent(info, k_ino, buff);
+  ext2ReadFileContent(info, k_ino, buff, k_ino->i_size);
 
   uint16_t entries = header->e_phnum;
 
@@ -65,11 +65,9 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
 {
   /* Load only the first block, it is probably enough for header and PH */
   char buff[1024 << info->spb->s_log_block_size];
-  int ret = ext2ReadFileBlock(info, k_ino, buff, 0);
+  ext2ReadFileContent(info, k_ino, buff, 1024 << info->spb->s_log_block_size);
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
-  if (ret != 0)
-    abort("Unable to read ELF Header");
 
   if (strncmp((const char*)header->e_ident, ELFMAG, SELFMAG))
     abort("Kernel Image is not a valid ELF");
@@ -101,7 +99,8 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
   if (count_load == 1 && ph_to_load)
   {
     ext2ReadFileContent(info, k_ino,
-                        (char*)(ph_to_load->p_paddr - ph_to_load->p_offset));
+                        (char*)(ph_to_load->p_paddr - ph_to_load->p_offset),
+                        k_ino->i_size);
     if (ph_to_load->p_memsz > ph_to_load->p_filesz)
       memset((char*)ph_to_load->p_paddr + ph_to_load->p_filesz, 0,
              ph_to_load->p_memsz - ph_to_load->p_filesz);

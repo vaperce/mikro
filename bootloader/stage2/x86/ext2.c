@@ -143,30 +143,30 @@ struct Ext2Inode* ext2GetFileFromDir(const struct Ext2Infos* info,
 
 void ext2ReadFileContent(const struct Ext2Infos* info,
                          const struct Ext2Inode* file,
-                         char* buff)
+                         char* buff, u32 size)
 {
   u32 blk_size = 1024 << info->spb->s_log_block_size;
   u32 blocks = file->i_blocks / (blk_size / 512);
+  char tmp_buff[blk_size];
 
   for (u32 i = 0; i < blocks; i++)
   {
     u32 blk_current = findBlockID(file, i, blk_size, *info->lba);
     if (blk_current == 0)
       break;
-    ext2ReadBlkFromDisk(blk_current, blk_size, buff, *info->lba);
+
+    if (size > blk_size)
+    {
+      ext2ReadBlkFromDisk(blk_current, blk_size, buff, *info->lba);
+      size -= blk_size;
+    }
+    else
+    {
+      ext2ReadBlkFromDisk(blk_current, blk_size, tmp_buff, *info->lba);
+      memcpy(buff, tmp_buff, size);
+      break;
+    }
+
     buff += blk_size;
   }
-}
-
-int ext2ReadFileBlock(const struct Ext2Infos* info,
-                      const struct Ext2Inode* file,
-                      char* buff, u32 blk_nb)
-{
-  u32 blk_size = 1024 << info->spb->s_log_block_size;
-  u32 blk_current = findBlockID(file, blk_nb, blk_size, *info->lba);
-  if (blk_current == 0)
-    return -1;
-
-  ext2ReadBlkFromDisk(blk_current, blk_size, buff, *info->lba);
-  return 0;
 }
