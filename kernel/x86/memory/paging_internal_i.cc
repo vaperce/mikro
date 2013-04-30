@@ -285,8 +285,7 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
 
       tools::clearPage(pt_vaddr);
 
-      _basics.pdt_change(pde, pt_paddr, READ | WRITE |
-          EXEC | KERNEL);
+      _basics.pdt_change(pde, pt_paddr, READ | WRITE | EXEC);
     }
 
     pte = (Pte *) pt_vaddr;
