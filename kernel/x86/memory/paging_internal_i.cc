@@ -574,8 +574,6 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
    * VIRTUAL MEMORY (from low to high addresses, new lines are holes)
    *  - Low memory
    *
-   *  - SMP Page
-   *
    *  - Section .text
    *  - Section .rodata
    *  - Section .data
@@ -667,77 +665,60 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
   }
 
   /* add kernel binary mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += VIRT2PHYS((u32) &_stext) >> 12;
-  u32 page_paddr = (u32) kmap.paddr;
-  for (u32 i = 0; i < (textSizeAligned >> 12); i++)
-  {
-    _basics.pt_change(pte, (void *) page_paddr, READ |
-        EXEC | KERNEL);
+  size_t page_paddr = kmap.paddr;
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      (size_t) &_stext,
+      (textSizeAligned >> 12),
+      READ | EXEC | KERNEL
+      );
 
-    page_paddr += 0x1000;
-    pte++;
-  }
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      (size_t) &_srodata,
+      (rodataSizeAligned >> 12),
+      READ | KERNEL
+      );
 
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += VIRT2PHYS((u32) &_srodata) >> 12;
-  for (u32 i = 0; i < (rodataSizeAligned >> 12); i++)
-  {
-    _basics.pt_change(pte, (void *) page_paddr, READ |
-        KERNEL);
-
-    page_paddr += 0x1000;
-    pte++;
-  }
-
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += VIRT2PHYS((u32) &_sdata) >> 12;
-  for (u32 i = 0; i < (dataSizeAligned >> 12); i++)
-  {
-    _basics.pt_change(pte, (void *) page_paddr, READ |
-        WRITE | KERNEL);
-
-    page_paddr += 0x1000;
-    pte++;
-  }
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      (size_t) &_sdata,
+      (dataSizeAligned >> 12),
+      READ | WRITE | KERNEL
+      );
 
   /* add needed page for kernel start mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += VIRT2PHYS(pageTableKernel.getPtsVaddr()) >> 12;
-  page_paddr = (u32) kmap.paddr + kmap.binSize;
-  for (u32 i = 0; i < (kmap.dataSize >> 12); i++)
-  {
-    _basics.pt_change(pte, (void *) page_paddr, READ |
-        WRITE | KERNEL);
-
-    page_paddr += 0x1000;
-    pte++;
-  }
+  page_paddr = kmap.paddr + kmap.binSize;
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      pageTableKernel.getPtsVaddr(),
+      (kmap.dataSize >> 12),
+      READ | WRITE | KERNEL
+      );
 
   /* add stack mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += VIRT2PHYS((u32) &_bootstack - 0x1000) >> 12;
-  _basics.pt_change(pte, (void *) (VIRT2PHYS((u32) &_bootstack) - 0x1000),
-      READ | WRITE | KERNEL);
-
-  /* add SMP page mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += KERNEL_SMP_PAGE >> 12;
-  _basics.pt_change(pte, (void *) KERNEL_SMP_PAGE, READ |
-      WRITE | EXEC | KERNEL);
+  page_paddr = VIRT2PHYS((u32) &_bootstack) - 0x1000;
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      (size_t) &_bootstack - 0x1000,
+      1,
+      READ | WRITE | KERNEL
+      );
 
   /* add video memory mapping */
-  pte = (Pte *) (KERNEL_COPY_VADDR + kmap.binSize);
-  pte += KERNEL_VIDEO_MEM >> 12;
   page_paddr = KERNEL_VIDEO_MEM;
-  for (u32 i = 0; i < (KERNEL_VIDEO_MEM_SIZE >> 12); i++)
-  {
-    _basics.pt_change(pte, (void *) page_paddr, READ | WRITE |
-        KERNEL);
-
-    pte++;
-    page_paddr += 0x1000;
-  }
+  addInitialMapping(
+      KERNEL_COPY_VADDR + kmap.binSize,
+      &page_paddr,
+      PHYS2VIRT(KERNEL_VIDEO_MEM),
+      KERNEL_VIDEO_MEM_SIZE >> 12,
+      READ | WRITE | KERNEL
+      );
 
   /* copy kernel sections */
   dest = KERNEL_COPY_VADDR;
@@ -755,6 +736,20 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
   asmf::regs::set_cr3(pdt_paddr);
 
   return true;
+}
+
+void PagingInternalImpl<x86>::addInitialMapping(size_t pt_paddr, size_t *paddr,
+    size_t vaddr, size_t nrPages, u16 flags)
+{
+  Pte *pte = (Pte *) pt_paddr;
+  pte += VIRT2PHYS(vaddr) >> 12;
+  for (u32 i = 0; i < nrPages; i++)
+  {
+    _basics.pt_change(pte, (void *) *paddr, flags);
+
+    pte++;
+    *paddr += 0x1000;
+  }
 }
 
 #endif /* !MIKRO64 */

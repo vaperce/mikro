@@ -151,6 +151,9 @@ namespace mem
 
     private:
       bool moveKernel(multiboot_info_t *info, KernelMapping &kmap);
+      void addInitialMapping(size_t pt_paddr, size_t *paddr, size_t vaddr,
+          size_t nrPages, u16 flags);
+
       PagingBasics _basics;
       PagingTools _tools;
   };
