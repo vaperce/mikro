@@ -404,10 +404,9 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
     {
       if (bound_pt == 0x400)
       {
-        PMemArea pma((void *) pde->addr, 1);
-
-        pi.physAllocator.setFreePMA(&pma);
-          return false;
+        PMemArea *pma = pi.physAllocator.fakeAllocateOrder(pde->addr, 0,
+            (pde->addr < pi.impl.dmaEnd));
+        pi.physAllocator.deallocateOrder(pma);
 
         _basics.pdt_delete(pde);
         continue;

@@ -143,7 +143,7 @@ bool StdAllocator::init(size_t start, u32 nrPages,
   return true;
 }
 
-PMemArea *StdAllocator::earlyAllocate(size_t paddr, u8 order)
+PMemArea *StdAllocator::fakeAllocate(size_t paddr, u8 order)
 {
   size_t areaID = 0;
 
@@ -426,12 +426,9 @@ bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
   return true;
 }
 
-List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
+List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
     bool zoneDMA)
 {
-#ifndef MIKRO_ZONE_DMA
-  (void) zoneDMA;
-#endif /* !MIKRO_ZONE_DMA */
   PMemArea *pma;
   List<PMemArea *> *res = new List<PMemArea*>(CRITICAL);
 
@@ -440,12 +437,7 @@ List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
 
   while (nrPages > StdAllocator::bucketSize[MAXBUCKET - 1])
   {
-#ifdef MIKRO_ZONE_DMA
-    if (zoneDMA)
-      pma = _zoneDMA.earlyAllocate(paddr, MAXBUCKET - 1);
-    else
-#endif /* MIKRO_ZONE_DMA */
-      pma = _zoneNormal.earlyAllocate(paddr, MAXBUCKET - 1);
+    pma = fakeAllocateOrder(paddr, MAXBUCKET - 1, zoneDMA);
 
     if (!pma)
     {
@@ -464,13 +456,8 @@ List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
 
   if (nrPages)
   {
-#ifdef MIKRO_ZONE_DMA
-    if (zoneDMA)
-      pma = _zoneDMA.earlyAllocate(paddr, StdAllocator::computeOrder(nrPages));
-    else
-#endif /* MIKRO_ZONE_DMA */
-      pma = _zoneNormal.earlyAllocate(paddr,
-          StdAllocator::computeOrder(nrPages));
+    pma = fakeAllocateOrder(paddr, StdAllocator::computeOrder(nrPages),
+        zoneDMA);
 
     if (!pma)
     {
@@ -488,7 +475,7 @@ List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
   return res;
 }
 
-List<PMemArea *> *PhysAllocator::getFreePMAS(size_t nrPages, u16 flags)
+List<PMemArea *> *PhysAllocator::allocate(size_t nrPages, u16 flags)
 {
 #ifdef MIKRO_ZONE_DMA
   if (!(flags & ZONE_NORMAL) && !(flags & ZONE_DMA))
@@ -503,7 +490,7 @@ List<PMemArea *> *PhysAllocator::getFreePMAS(size_t nrPages, u16 flags)
 
   while (nrPages > StdAllocator::bucketSize[MAXBUCKET - 1])
   {
-    pma = getFreePMA(MAXBUCKET - 1, flags);
+    pma = allocateOrder(MAXBUCKET - 1, flags);
     if (!pma)
     {
       delete res;
@@ -521,7 +508,7 @@ List<PMemArea *> *PhysAllocator::getFreePMAS(size_t nrPages, u16 flags)
 
   if (nrPages)
   {
-    pma = getFreePMA(StdAllocator::computeOrder(nrPages), flags);
+    pma = allocateOrder(StdAllocator::computeOrder(nrPages), flags);
     if (!pma)
     {
       delete res;
@@ -538,7 +525,32 @@ List<PMemArea *> *PhysAllocator::getFreePMAS(size_t nrPages, u16 flags)
   return res;
 }
 
-PMemArea *PhysAllocator::getFreePMA(int order, u16 flags)
+void PhysAllocator::deallocate(List<PMemArea *> *pmas)
+{
+  assert(!pmas);
+
+  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
+    deallocateOrder(*it);
+}
+
+PMemArea *PhysAllocator::fakeAllocateOrder(size_t paddr, u8 order,
+    bool zoneDMA)
+{
+  PMemArea *res = 0;
+
+#ifdef MIKRO_ZONE_DMA
+  if (zoneDMA)
+    res = _zoneDMA.fakeAllocate(paddr, order);
+  else
+#else /* MIKRO_ZONE_DMA */
+  (void) zoneDMA;
+#endif /* MIKRO_ZONE_DMA */
+    res = _zoneNormal.fakeAllocate(paddr, order);
+
+ return res;
+}
+
+PMemArea *PhysAllocator::allocateOrder(u8 order, u16 flags)
 {
   PMemArea *res = 0;
 
@@ -553,15 +565,7 @@ PMemArea *PhysAllocator::getFreePMA(int order, u16 flags)
   return res;
 }
 
-void PhysAllocator::setFreePMAS(List<PMemArea *> *pmas)
-{
-  assert(!pmas);
-
-  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
-    setFreePMA(*it);
-}
-
-void PhysAllocator::setFreePMA(PMemArea *pma)
+void PhysAllocator::deallocateOrder(PMemArea *pma)
 {
   pma->down();
   if (pma->isFree())

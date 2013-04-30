@@ -39,7 +39,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
     return 0;
 
   // mutex lock
-  List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nrPages, flags);
+  List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
   // TODO: free pmas on error
 
   if (!pmas)
@@ -182,7 +182,7 @@ bool AddressSpace::munmap(void *vaddr)
   }
   else
   {
-    pi.physAllocator.setFreePMAS(pmas);
+    pi.physAllocator.deallocate(pmas);
     delete pmas;
   }
 
@@ -261,7 +261,7 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 
     pi.kASInternal.lock.lock();
 
-    List<PMemArea *> *pmas = pi.physAllocator.getFreePMAS(nrPages, flags);
+    List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
     // TODO: free pmas on error
 
     if (!pmas)
@@ -397,7 +397,7 @@ bool KernelAddressSpace::munmap(void *vaddr)
   }
   else
   {
-    pi.physAllocator.setFreePMAS(pmas);
+    pi.physAllocator.deallocate(pmas);
     delete pmas;
   }
 

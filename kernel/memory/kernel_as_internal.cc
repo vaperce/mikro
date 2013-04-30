@@ -13,7 +13,7 @@ namespace mem
 
 bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
 {
-  PMemArea *pma = pi.physAllocator.getFreePMA(0, ZONE_NORMAL);
+  PMemArea *pma = pi.physAllocator.allocateOrder(0, ZONE_NORMAL);
 
   if (!pma)
     return false;
@@ -73,7 +73,7 @@ bool KernelASInternal::kunmap(void *vaddr)
   kernelVMAS.erase(it);
   lock.unlock();
 
-  pi.physAllocator.setFreePMA(pma);
+  pi.physAllocator.deallocateOrder(pma);
 
   return true;
 }

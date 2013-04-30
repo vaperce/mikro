@@ -81,7 +81,7 @@ namespace mem
       bool init(size_t start, size_t nrPages, Set<PMemArea> &allocatableAreas,
           void *preAlloc);
 
-      PMemArea *earlyAllocate(size_t paddr, u8 order);
+      PMemArea *fakeAllocate(size_t paddr, u8 order);
 
       PMemArea *allocate(int order);
       void deallocate(PMemArea *pma);
@@ -250,14 +250,15 @@ namespace mem
       bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
           size_t zoneNormalBegin, size_t maxAddr);
 
-      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
-          bool zoneDMA);
+      List<PMemArea *> *fakeAllocate(size_t paddr, size_t nrPages,
+          bool zoneDMA = false);
+      List<PMemArea *> *allocate(size_t nrPages, u16 flags);
+      void deallocate(List<PMemArea *> *pmas);
 
-      List<PMemArea *> *getFreePMAS(size_t nrPages, u16 flags);
-      void setFreePMAS(List<PMemArea *> *pmas);
-
-      PMemArea *getFreePMA(int order, u16 flags);
-      void setFreePMA(PMemArea *pma);
+      PMemArea *fakeAllocateOrder(size_t paddr, u8 order,
+          bool zoneDMA = false);
+      PMemArea *allocateOrder(u8 order, u16 flags);
+      void deallocateOrder(PMemArea *pma);
 
       PMemArea *getReserved(void *paddr, size_t nrPages)
       {

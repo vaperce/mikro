@@ -289,7 +289,7 @@ bool PagingInit::doAllocation(Mapping *mapping)
   {
     if (mapping->flags & Mapping::FREEABLE)
     {
-      pmas = pi.physAllocator.earlyAllocate(
+      pmas = pi.physAllocator.fakeAllocate(
           mapping->paddr,
           mapping->nrPages,
           mapping->flags & Mapping::ZONE_DMA
