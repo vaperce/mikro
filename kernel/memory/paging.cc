@@ -19,7 +19,7 @@ KernelAddressSpace kernelAD;
 
 AddressSpace::~AddressSpace()
 {
-
+  pi.impl.pageTableUser.clear(_vaddr_pdt);
 }
 
 bool AddressSpace::init()

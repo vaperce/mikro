@@ -466,6 +466,22 @@ void *PageTableUser::getPaddr(void *pd_vaddr, void *vaddr)
   return (void *) ((pte->addr << 12) | ((size_t) vaddr & 0xFFF));
 }
 
+void PageTableUser::clear(void *pd_vaddr)
+{
+  Pde *pde = (Pde *) pd_vaddr;
+  PMemArea *pma;
+
+  for (u32 i = 0; i < 0x400; i++)
+    if (pde->p)
+    {
+      pma = pi.physAllocator.fakeAllocateOrder(pde->addr, 0,
+          (pde->addr < pi.impl.dmaEnd));
+      pi.physAllocator.deallocateOrder(pma);
+    }
+
+  pi.kASInternal.kunmap(pd_vaddr);
+}
+
 void PagingInternalImpl<x86>::init(multiboot_info_t *info)
 {
   /* Move kernel somewhere better */
