@@ -4,7 +4,6 @@
  * \brief Paging entry point for x86
  */
 
-#include "allocator_internal.hh"
 #include "arch/asm.hh"
 #include "arch/paging_internal_i.hh"
 #include "config.hh"

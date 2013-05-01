@@ -161,7 +161,7 @@ namespace mem
        */
       Area *_areas;
       size_t _nrAreas;
-      ListEmbedded<AllocItem> _buckets[MAXBUCKET];
+      ListEmbedded<AllocItem> _buckets[PALLOC_MAXBUCKET];
 
       AllocItem *findBuddy(AllocItem *item, bool &firstOne);
       AllocItem **getItemRef(AllocItem *item);

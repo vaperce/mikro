@@ -48,10 +48,10 @@ void StdAllocator::AllocItem::merge()
 
 u8 StdAllocator::computeOrder(u32 nrPage)
 {
-  if (nrPage > StdAllocator::bucketSize[MAXBUCKET - 1])
-    return MAXBUCKET;
+  if (nrPage > StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1])
+    return PALLOC_MAXBUCKET;
 
-  for (int i = MAXBUCKET - 2; i >= 0; i--)
+  for (int i = PALLOC_MAXBUCKET - 2; i >= 0; i--)
     if (nrPage > StdAllocator::bucketSize[i])
       return i + 1;
 
@@ -114,7 +114,7 @@ bool StdAllocator::init(size_t start, u32 nrPages,
 
     size_t refOff = 0;
 
-    for (int order = MAXBUCKET - 1; order >= 0; --order)
+    for (int order = PALLOC_MAXBUCKET - 1; order >= 0; --order)
     {
       while (mapNrPages >= StdAllocator::bucketSize[order])
       {
@@ -177,7 +177,7 @@ PMemArea *StdAllocator::allocate(int order)
   {
     u8 curOrder = order + 1;
 
-    while (curOrder < MAXBUCKET)
+    while (curOrder < PALLOC_MAXBUCKET)
     {
       assert(!(curOrder > order));
 
@@ -239,7 +239,7 @@ void StdAllocator::deallocate(PMemArea *pma)
 
   _lock.lock();
 
-  while (curOrder < MAXBUCKET - 1)
+  while (curOrder < PALLOC_MAXBUCKET - 1)
   {
     buddy = findBuddy(item, buddyFirst);
 
@@ -435,9 +435,9 @@ List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
   if (!res)
     return 0;
 
-  while (nrPages > StdAllocator::bucketSize[MAXBUCKET - 1])
+  while (nrPages > StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1])
   {
-    pma = fakeAllocateOrder(paddr, MAXBUCKET - 1, zoneDMA);
+    pma = fakeAllocateOrder(paddr, PALLOC_MAXBUCKET - 1, zoneDMA);
 
     if (!pma)
     {
@@ -451,7 +451,7 @@ List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
       return 0;
     }
 
-    nrPages -= StdAllocator::bucketSize[MAXBUCKET - 1];
+    nrPages -= StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1];
   }
 
   if (nrPages)
@@ -488,9 +488,9 @@ List<PMemArea *> *PhysAllocator::allocate(size_t nrPages, u16 flags)
   if (!res)
     return 0;
 
-  while (nrPages > StdAllocator::bucketSize[MAXBUCKET - 1])
+  while (nrPages > StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1])
   {
-    pma = allocateOrder(MAXBUCKET - 1, flags);
+    pma = allocateOrder(PALLOC_MAXBUCKET - 1, flags);
     if (!pma)
     {
       delete res;
@@ -503,7 +503,7 @@ List<PMemArea *> *PhysAllocator::allocate(size_t nrPages, u16 flags)
       return 0;
     }
 
-    nrPages -= StdAllocator::bucketSize[MAXBUCKET - 1];
+    nrPages -= StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1];
   }
 
   if (nrPages)

@@ -9,14 +9,12 @@
 
 #define KALLOC_MAXBUCKET 8
 
-#include "spinlock.hh"
 #include "types.hh"
 
 class KernelAllocator
 {
   public:
     KernelAllocator()
-      : _list(0)
     {
       _pageHandler = &_pHStart;
     }
@@ -61,7 +59,10 @@ class KernelAllocator
         }
 
         virtual void *getPages(size_t nrPages, u16 flags);
-        virtual void leavePages(void *p);
+        virtual void leavePages(void *p)
+        {
+          (void) p;
+        }
 
       private:
         unsigned long _paddrEnd;
@@ -74,7 +75,17 @@ class KernelAllocator
     {
       public:
         virtual void *getPages(size_t nrPages, u16 flags);
-        virtual void leavePages(void *p);
+        virtual void leavePages(void *p)
+        {
+          (void) p;
+        }
+    };
+
+    struct MemData
+    {
+      u8 flags;
+      MemData *nextData;
+      MemData *prev;
     };
 
     PageHandlerStart _pHStart;
@@ -84,9 +95,9 @@ class KernelAllocator
     void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
 
-    void *_buckets[KALLOC_MAXBUCKET];
+    MemData *_buckets[KALLOC_MAXBUCKET];
     void *bucketAlloc(u8 order, u16 flags);
-    void bucketDealloc(void *p);
+    void bucketDealloc(MemData *cur);
 
     friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);

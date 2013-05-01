@@ -120,7 +120,7 @@ bool PagingTools::addStartKernelMapping(const PMemArea &pma,
     PMemArea *tmpPMA;
 
     // TODO: use other algorithm like in ZoneAllocator::allocate
-    for (int i = MAXBUCKET - 1; i >= 0; i--)
+    for (int i = PALLOC_MAXBUCKET - 1; i >= 0; i--)
     {
       while (mapNrPages >= StdAllocator::bucketSize[i])
       {
