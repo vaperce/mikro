@@ -120,7 +120,9 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
     _buckets[order]->flags &= ~FREE_BIT;
 
     _buckets[order] = _buckets[order]->nextData;
-    _buckets[order]->prev = 0;
+
+    if (_buckets[order])
+      _buckets[order]->prev = 0;
   }
   else if (order == KALLOC_MAXBUCKET - 1)
   {
@@ -161,9 +163,14 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
           split->nextData = _buckets[order];
           split->prev = 0;
 
+          if (_buckets[order])
+            _buckets[order]->prev = split;
+
           _buckets[order] = split;
           _buckets[order + 1] = _buckets[order + 1]->nextData;
-          _buckets[order + 1]->prev = 0;
+
+          if (_buckets[order + 1])
+            _buckets[order + 1]->prev = 0;
 
           break;
         }
@@ -171,6 +178,9 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
         {
           MemData *split1 = _buckets[curOrder];
           _buckets[curOrder] = _buckets[curOrder]->nextData;
+          if (_buckets[curOrder])
+            _buckets[curOrder]->prev = 0;
+
           MemData *split2 =
             (MemData *) ((char *) split1 + bucketSize[--curOrder] + 1);
 
@@ -179,6 +189,9 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
 
           split1->nextData = split2;
           split2->nextData = _buckets[curOrder];
+
+          if (_buckets[curOrder])
+            _buckets[curOrder]->prev = split2;
 
           split1->prev = 0;
           split2->prev = split1;
@@ -200,29 +213,35 @@ void KernelAllocator::bucketDealloc(MemData *cur)
   {
     if (cur->flags == KALLOC_MAXBUCKET - 1)
     {
-      _pageHandler->leavePages((void *) cur);
+      //_pageHandler->leavePages((void *) cur);
       return;
     }
 
     MemData *buddy = (MemData *) ((size_t) cur ^ bucketSize[cur->flags]);
     if (buddy->flags & FREE_BIT)
     {
-      MemData *swap;
-
       if ((size_t) buddy < (size_t) cur)
       {
-        swap = buddy->prev;
-        buddy->prev = cur->nextData;
-        cur->nextData = swap;
+        if (buddy->prev)
+          buddy->prev->nextData = cur->nextData;
+        else
+          _buckets[cur->flags] = cur->nextData;
+
+        if (cur->nextData)
+          cur->nextData->prev = buddy->prev;
 
         buddy->flags &= ~FREE_BIT;
         cur = buddy;
       }
       else
       {
-        swap = cur->prev;
-        cur->prev = buddy->nextData;
-        buddy->nextData = swap;
+        if (cur->prev)
+          cur->prev->nextData = buddy->nextData;
+        else
+          _buckets[cur->flags] = buddy->nextData;
+
+        if (buddy->nextData)
+          buddy->nextData->prev = cur->prev;
       }
 
       cur->flags++;
