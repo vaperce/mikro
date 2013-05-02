@@ -15,14 +15,6 @@ namespace mem
 {
   struct PagingTools
   {
-    bool reservedMemory(multiboot_info_t *info, Set<PMemArea> &reserved,
-        unsigned long &max);
-    bool reverseSet(Set<PMemArea> &in, Set<PMemArea> &out,
-        unsigned long max);
-    bool addStartKernelMapping(const PMemArea &pma, bool freeable,
-        Set<PMemArea> &startMapping, unsigned long vaddr = 0);
-    bool addStartKernelMappingOnePage(const PMemArea &pma,
-        Set<PMemArea> &startMapping, unsigned long vaddr);
     void *bestArea(multiboot_info_t *info, unsigned long after, size_t size);
 
     static unsigned long divUp(unsigned long dividend, unsigned long divisor)

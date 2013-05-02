@@ -13,7 +13,7 @@
 #include "set.hh"
 #include "spinlock.hh"
 
-#define MAXBUCKET 11
+#define PALLOC_MAXBUCKET 11
 
 namespace mem
 {
@@ -161,7 +161,7 @@ namespace mem
        */
       Area *_areas;
       size_t _nrAreas;
-      ListEmbedded<AllocItem> _buckets[MAXBUCKET];
+      ListEmbedded<AllocItem> _buckets[PALLOC_MAXBUCKET];
 
       AllocItem *findBuddy(AllocItem *item, bool &firstOne);
       AllocItem **getItemRef(AllocItem *item);

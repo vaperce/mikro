@@ -124,6 +124,7 @@ namespace mem
       void attachKernel(void *pd_vaddr);
       bool free(void *pd_vaddr, void *vaddr, size_t nrPages);
       void *getPaddr(void *pd_vaddr, void *vaddr);
+      void clear(void *pd_vaddr);
 
     private:
       PagingBasics _basics;

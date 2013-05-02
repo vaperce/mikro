@@ -82,7 +82,7 @@ namespace mem
       bool mapModules(multiboot_info_t *info);
 
       /* STEP 7 */
-      bool finalize();
+      void finalize();
 
     private:
       Set<PMemArea> _finalMapping;

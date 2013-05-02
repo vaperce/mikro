@@ -7,13 +7,15 @@
 #ifndef ALLOCATOR_INTERNAL_HH
 #define ALLOCATOR_INTERNAL_HH
 
-#include <types.hh>
+#define KALLOC_MAXBUCKET 7
+
+#include "spinlock.hh"
+#include "types.hh"
 
 class KernelAllocator
 {
   public:
     KernelAllocator()
-      : _list(0)
     {
       _pageHandler = &_pHStart;
     }
@@ -34,8 +36,13 @@ class KernelAllocator
   private:
     struct PageHandler
     {
-      virtual void *getPage(u16 flags) = 0;
-      //virtual void leavePage(void *) = 0;
+      PageHandler(bool mustCheck)
+        : mustCheck(mustCheck)
+      { }
+
+      virtual void *getPage() = 0;
+      virtual void leavePage(void *) = 0;
+      bool mustCheck;
     };
 
     class PageHandlerStart
@@ -43,7 +50,7 @@ class KernelAllocator
     {
       public:
         PageHandlerStart()
-          : _paddrEnd(0), _curPage(0), _nr_used(0)
+          : PageHandler(false), _paddrEnd(0), _curPage(0), _nr_used(0)
         { }
 
         void init(unsigned long paddrStart, unsigned long paddrEnd)
@@ -57,8 +64,11 @@ class KernelAllocator
           return _nr_used;
         }
 
-        virtual void *getPage(u16 flags);
-        //virtual void leavePage(void *p)
+        virtual void *getPage();
+        virtual void leavePage(void *p)
+        {
+          (void) p;
+        }
 
       private:
         unsigned long _paddrEnd;
@@ -70,33 +80,39 @@ class KernelAllocator
       : public PageHandler
     {
       public:
-        virtual void *getPage(u16 flags);
-        //virtual void leavePage(void *p);
+        PageHandlerKernel()
+          : PageHandler(false)
+        { }
+
+        virtual void *getPage();
+        virtual void leavePage(void *p);
     };
 
-    struct AllocStatus
+    struct MemData
     {
-      AllocStatus *next;
-      unsigned int size;
+      u8 flags;
+      MemData *nextData;
+      MemData *prev;
     };
-
-    AllocStatus *_list;
 
     PageHandlerStart _pHStart;
     PageHandlerKernel _pHKernel;
-
     PageHandler *_pageHandler;
+
+    Spinlock _lock;
 
     void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
+
+    MemData *_buckets[KALLOC_MAXBUCKET];
+    void *bucketAlloc(u8 order, u16 flags);
+    void bucketDealloc(MemData *cur);
 
     friend void *operator new(size_t size, u16 flags);
     friend void *operator new(size_t size);
     friend void *operator new[](size_t size);
     friend void operator delete(void *p);
     friend void operator delete[](void *p);
-
-    void *setNew(AllocStatus *as, unsigned int av_size, unsigned int size);
 };
 
 extern KernelAllocator kAllocator;
