@@ -179,8 +179,6 @@ PMemArea *StdAllocator::allocate(int order)
 
     while (curOrder < PALLOC_MAXBUCKET)
     {
-      assert(!(curOrder > order));
-
       if (!_buckets[curOrder].empty())
       {
         if (curOrder == order + 1)

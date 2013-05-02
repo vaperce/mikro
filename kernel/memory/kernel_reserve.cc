@@ -42,7 +42,8 @@ void KernelReserve::check()
     {
       if (!pi.kASInternal.kmap(&paddr, &vaddr))
       {
-        log::fatal("Paging") << "Kernel Reserve can't map pages";
+        // TODO: handle low memory case instead of panicking
+        log::fatal("Paging") << "Kernel run out of memory";
         panic();
       }
 
@@ -77,7 +78,8 @@ void *KernelReserve::get()
 {
   if (!_nrReserved)
   {
-    log::fatal("Paging") << "No more pages in Kernel Reserve";
+    // TODO: handle low memory case instead of panicking
+    log::fatal("Paging") << "Kernel run out of memory";
     panic();
   }
 

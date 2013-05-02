@@ -37,7 +37,6 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 
   _lock.lock();
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
-  // TODO: free pmas on error
 
   if (!pmas)
     return 0;
@@ -45,6 +44,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
   {
+    pi.physAllocator.deallocate(pmas);
     _lock.unlock();
     return 0;
   }
@@ -248,14 +248,19 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   pi.kASInternal.lock.lock();
 
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
-  // TODO: free pmas on error
-
   if (!pmas)
+  {
+    pi.kASInternal.lock.unlock();
     return 0;
+  }
 
   realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
   if (!realVaddr)
+  {
+    pi.physAllocator.deallocate(pmas);
+    pi.kASInternal.lock.unlock();
     return 0;
+  }
 
   mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
 
