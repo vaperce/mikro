@@ -5,10 +5,13 @@
  */
 
 #ifndef COMPILER_TOOLS_HH_
-#define COMPILER_TOOLS_HH_
+# define COMPILER_TOOLS_HH_
 
-#define likely(x) __builtin_expect((x), true)
-#define unlikely(x) __builtin_expect((x), false)
-#define asmcall __attribute__ ((regparm(0)))
+# define likely(x) __builtin_expect((x), true)
+# define unlikely(x) __builtin_expect((x), false)
+# define asmcall __attribute__ ((regparm(0)))
+
+# define FS_RELATIVE address_space(257)
+# define __percpu __attribute__((FS_RELATIVE, section(".cpuvar")))
 
 #endif /* !COMPILER_TOOLS_HH_ */
