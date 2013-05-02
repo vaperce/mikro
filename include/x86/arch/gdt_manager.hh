@@ -14,6 +14,18 @@
 # define SEG_SELECTOR(Index, Table, RPL)  \
   ((Index << 3) | (Table << 2) | RPL)
 
+# define KERNEL_CODE 1
+# define KERNEL_CODE_SEL SEG_SELECTOR(KERNEL_CODE, 0, 0)
+# define KERNEL_DATA 2
+# define KERNEL_DATA_SEL SEG_SELECTOR(KERNEL_DATA, 0, 0)
+# define USER_CODE 3
+# define USER_CODE_SEL SEG_SELECTOR(USER_CODE, 0, 3)
+# define USER_DATA 4
+# define USER_DATA_SEL SEG_SELECTOR(USER_DATA, 0, 3)
+# define TSS 5
+
+# define GDT_LAST_ENTRY TSS
+
 # define GDT_TYPE_CODE 0x8
 # define GDT_TYPE_DATA_WRITE 0x2
 # define GDT_DPL_0 0x0
@@ -31,8 +43,7 @@
                           GDT_DPL_0 | \
                           GDT_NOT_SYSTEM)
 
-/* FIXME: must be 255? */
-# define GDT_SIZE 10
+# define GDT_SIZE (GDT_LAST_ENTRY + 1)
 
 class GDTManager
 {

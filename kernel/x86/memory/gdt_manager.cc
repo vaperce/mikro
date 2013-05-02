@@ -39,13 +39,13 @@ void GDTManager::applyGDT()
 
   asmf::mem::lgdt(reinterpret_cast<void*>(&_gdt_ptr));
 
-  asmf::regs::set_ds(SEG_SELECTOR(2, 0, 0));
-  asmf::regs::set_ss(SEG_SELECTOR(2, 0, 0));
-  asmf::regs::set_es(SEG_SELECTOR(2, 0, 0));
-  asmf::regs::set_fs(SEG_SELECTOR(2, 0, 0));
-  asmf::regs::set_gs(SEG_SELECTOR(2, 0, 0));
+  asmf::regs::set_ds(KERNEL_DATA_SEL);
+  asmf::regs::set_ss(KERNEL_DATA_SEL);
+  asmf::regs::set_es(KERNEL_DATA_SEL);
+  asmf::regs::set_fs(KERNEL_DATA_SEL);
+  asmf::regs::set_gs(KERNEL_DATA_SEL);
 
-  asmf::regs::set_cs(SEG_SELECTOR(1, 0, 0)); // Kernel Code
+  asmf::regs::set_cs(KERNEL_CODE_SEL);
 }
 
 void GDTManager::initAp()
@@ -56,7 +56,7 @@ void GDTManager::initAp()
 void GDTManager::initDefaultGDT()
 {
   setGate(0, 0, 0, 0, 0);
-  setGate(1, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
-  setGate(2, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
+  setGate(KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
+  setGate(KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
   applyGDT();
 }

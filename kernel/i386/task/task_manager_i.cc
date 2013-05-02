@@ -11,9 +11,6 @@ namespace task
 
   void TaskManagerImpl<i386>::init()
   {
-    uint16_t tss_id = 3;
-    uint16_t usercode_id = 4;
-    uint16_t userdata_id = 5;
     mem::MemoryManager *memx;
 
     log::info("Task") << "init";
@@ -21,27 +18,21 @@ namespace task
 
     /* 1 */
     memset(&_tss, 0x0, sizeof (tss));
-    _tss.ss0 = SEG_SELECTOR(2, 0, 0);;
-    memx->arch.gdtm.setGate(tss_id,  // Too bad, gdt must return ID?
-                        (u32)&_tss,
-                        sizeof (tss),
-                        GDT_DPL_0 | 0x9,
-                        GDT_GRANULARITY_BYTE);
-    asmf::ltrw(tss_id << 3);
+    _tss.ss0 = KERNEL_DATA_SEL;
+    memx->arch.gdtm.setGate(TSS, (u32)&_tss, sizeof (tss),
+                            GDT_DPL_0 | 0x9,
+                            GDT_GRANULARITY_BYTE);
+    asmf::ltrw(TSS << 3);
 
     /* 2 */
-    memx->arch.gdtm.setGate(usercode_id,
-                        0x0,
-                        0xFFFFFFFF,
-                        GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
-                        GDT_GRANULARITY_PAGE);
+    memx->arch.gdtm.setGate(USER_CODE, 0x0, 0xFFFFFFFF,
+                            GDT_TYPE_CODE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                            GDT_GRANULARITY_PAGE);
 
     /* 3 */
-    memx->arch.gdtm.setGate(userdata_id,
-                        0x0,
-                        0xFFFFFFFF,
-                        GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
-                        GDT_GRANULARITY_PAGE);
+    memx->arch.gdtm.setGate(USER_DATA, 0x0, 0xFFFFFFFF,
+                            GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
+                            GDT_GRANULARITY_PAGE);
 
   }
 
@@ -90,18 +81,16 @@ namespace task
   {
     TaskI386 *task = new TaskI386();
 
-
     /* 1 */
-
     if (!dpl)
     {
-      task->regs.cs = SEG_SELECTOR(1, 0, 0);
-      task->regs.ds = SEG_SELECTOR(2, 0, 0);
+      task->regs.cs = KERNEL_CODE_SEL;
+      task->regs.ds = KERNEL_DATA_SEL;
     }
     else
     {
-      task->regs.cs = SEG_SELECTOR(4, 0, 3);
-      task->regs.ds = SEG_SELECTOR(5, 0, 3);
+      task->regs.cs = USER_CODE_SEL;
+      task->regs.ds = USER_DATA_SEL;
     }
 
     task->regs.ss = task->regs.ds;
