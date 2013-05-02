@@ -35,9 +35,6 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
-    return 0;
-
   _lock.lock();
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
   // TODO: free pmas on error
@@ -64,9 +61,6 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
 {
   void *realVaddr = 0;
 
-  if (!pi.kReserve.check())
-    return 0;
-
   _lock.lock();
   // TODO: add kernel physical allocator mechanism
 
@@ -89,9 +83,6 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
           const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
-
-  if (!pi.kReserve.check())
-    return 0;
 
   pi.shareLock.lock();
   _lock.lock();
@@ -252,42 +243,31 @@ bool AddressSpace::mmapHandlePhysical(void *vaddr, const size_t nrPages,
 
 void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 {
-  if (flags & CRITICAL && nrPages == 1)
-    return pi.kReserve.get();
-  else
-  {
-    void *realVaddr = 0;
+  void *realVaddr = 0;
 
-    if (!pi.kReserve.check())
-      return 0;
+  pi.kASInternal.lock.lock();
 
-    pi.kASInternal.lock.lock();
+  List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
+  // TODO: free pmas on error
 
-    List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
-    // TODO: free pmas on error
+  if (!pmas)
+    return 0;
 
-    if (!pmas)
-      return 0;
+  realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
+  if (!realVaddr)
+    return 0;
 
-    realVaddr = mmapHandleVirtual(vaddr, nrPages, pmas, 0);
-    if (!realVaddr)
-      return 0;
+  mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
 
-    mmapHandlePhysical(realVaddr, nrPages, pmas, flags);
+  pi.kASInternal.lock.unlock();
 
-    pi.kASInternal.lock.unlock();
-
-    return realVaddr;
-  }
+  return realVaddr;
 }
 
 void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
     const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
-
-  if (!pi.kReserve.check())
-    return 0;
 
   // TODO: add kernel physical allocator mechanism
 
@@ -308,9 +288,6 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
     void *vaddrInAD, const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
-
-  if (!pi.kReserve.check())
-    return 0;
 
   ad._lock.lock();
   pi.kASInternal.lock.lock();

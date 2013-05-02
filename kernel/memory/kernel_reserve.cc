@@ -12,45 +12,41 @@
 namespace mem
 {
 
-bool KernelReserve::init(void *begin_vaddr, size_t nrPages)
+void KernelReserve::init(void *begin_vaddr, size_t nrPages)
 {
   void *vaddr = begin_vaddr;
+  ReservedPage *page;
+
   for (u32 i = 0; i < nrPages; i++)
   {
-    ReservedPage *reserved = new(CRITICAL) ReservedPage(vaddr);
+    page = (ReservedPage *) vaddr;
+    page->next = _reserve;
+    _reserve = page;
 
-    if (!reserved)
-      return false;
-
-    reserved->next = _reserve;
-    _reserve = reserved;
     _nrReserved++;
-
     vaddr = (void *) ((size_t) vaddr + 0x1000);
   }
-
-  return true;
 }
 
-bool KernelReserve::check()
+void KernelReserve::check()
 {
-  // TODO: handle low mem issue
-  long reserveStatus = status();
-  void *vaddr;
-  void *paddr;
   ReservedPage *reserved;
+  size_t curNrReserved = _nrReserved;
 
-  if (reserveStatus > 0)
+  if (curNrReserved < KRESERVE_MIN)
   {
-    for (long i = 0; i < reserveStatus; i++)
+    void *vaddr;
+    void *paddr;
+
+    for (size_t i = 0; i < curNrReserved - KRESERVE_START; i++)
     {
       if (!pi.kASInternal.kmap(&paddr, &vaddr))
-        return false; // Low Mem issue
+      {
+        log::fatal("Paging") << "Kernel Reserve can't map pages";
+        panic();
+      }
 
-      reserved = new(CRITICAL) ReservedPage(vaddr);
-
-      if (!reserved)
-        return false; // Low Mem issue
+      reserved = (ReservedPage *) vaddr;
 
       _lock.lock();
       reserved->next = _reserve;
@@ -61,45 +57,52 @@ bool KernelReserve::check()
     }
   }
 
-  return true;
-}
+  if (curNrReserved > KRESERVE_MAX)
+  {
+    for (size_t i = 0; i < KRESERVE_START - curNrReserved; i++)
+    {
+      _lock.lock();
+      reserved = _reserve;
+      _reserve = reserved->next;
+      _lock.unlock();
 
-bool KernelReserve::onUnmapKernel(VMemArea &vma)
-{
-  // TODO
-  (void) vma;
+      asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
 
-  return true;
-}
-
-bool KernelReserve::onUnmapUser(VMemArea &vma)
-{
-  // TODO
-  (void)vma;
-
-  return true;
+      pi.kASInternal.kunmap((void *) reserved);
+    }
+  }
 }
 
 void *KernelReserve::get()
 {
-  // TODO: trigger low mem case
   if (!_nrReserved)
-    return 0;
+  {
+    log::fatal("Paging") << "No more pages in Kernel Reserve";
+    panic();
+  }
 
   ReservedPage *reserved;
-  void *res;
-
-  asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
 
   _lock.lock();
   reserved = _reserve;
   _reserve = reserved->next;
   _lock.unlock();
 
-  res = reserved->vaddr;
-  delete reserved;
+  asmf::Atomic<ARCH_GENERIC>::dec(&_nrReserved);
 
-  return res;
+  return (void *) reserved;
+}
+
+void KernelReserve::set(void *vaddr)
+{
+  ReservedPage *reserved = (ReservedPage *) vaddr;
+
+  _lock.lock();
+  reserved->next = _reserve;
+  _reserve = reserved;
+  _lock.unlock();
+
+  asmf::Atomic<ARCH_GENERIC>::inc(&_nrReserved);
 }
 
 }

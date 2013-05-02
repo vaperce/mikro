@@ -83,7 +83,7 @@ Mapping maps[] = {
   /* Reserved kernel pages */
   {
     (KERNEL_NR_PT + 1) << 12,
-    MINRESERVED,
+    KRESERVE_START,
     Mapping::FREEABLE | Mapping::KERNEL_RESERVE,
     PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
         ((KERNEL_NR_PT + 1) << 12))
@@ -91,11 +91,11 @@ Mapping maps[] = {
 
   /* Start allocator kernel pages */
   {
-    (KERNEL_NR_PT + MINRESERVED + 1) << 12,
+    (KERNEL_NR_PT + KRESERVE_START + 1) << 12,
     KERNEL_START_NR_PAGES,
     Mapping::FREEABLE | Mapping::START_ALLOCATOR,
     PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        ((KERNEL_NR_PT + MINRESERVED + 1) << 12))
+        ((KERNEL_NR_PT + KRESERVE_START + 1) << 12))
   }
 };
 
@@ -523,7 +523,7 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   preallocMap->paddr = (size_t) _tools.bestArea(info,
       kmap.paddr + kmap.binSize + kmap.dataSize, preallocMap->nrPages << 12);
   preallocMap->vaddr = PHYS2VIRT(KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-      ((KERNEL_NR_PT + MINRESERVED + KERNEL_START_NR_PAGES + 1) << 12));
+      ((KERNEL_NR_PT + KRESERVE_START + KERNEL_START_NR_PAGES + 1) << 12));
 
   pageTableKernel.add((void *) preallocMap->paddr, (void *) preallocMap->vaddr,
       preallocMap->nrPages, READ | WRITE);
@@ -541,11 +541,7 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
     panic();
   }
 
-  if (!pagingInit.finalize())
-  {
-    log::fatal("Paging") << "Error while finalizing paging initialization.";
-    panic();
-  }
+  pagingInit.finalize();
 
   /* Remove low memory mapping */
   // TODO: keep the address to free it later
@@ -617,7 +613,7 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
 
   kmap.dataSize = KERNEL_NR_PT * 0x1000; // Kernel Page Tables
   kmap.dataSize += 0x1000; // Kernel Page Directory
-  kmap.dataSize += MINRESERVED * 0x1000; // Minimal reserved pages
+  kmap.dataSize += KRESERVE_START * 0x1000; // Minimal reserved pages
   kmap.dataSize += KERNEL_START_NR_PAGES * 0x1000; // Start allocator pages
 
   u32 totSize = kmap.binSize + kmap.dataSize;
