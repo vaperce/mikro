@@ -68,6 +68,13 @@ SECTIONS
     _bootstack = .;
   }
 
+  .cpuvar ALIGN(0x1000) :
+  {
+    _scpuvar = .;
+    *(.cpuvar)
+    _ecpuvar = .;
+  }
+
   /DISCARD/ :
   {
     *(.comment)
