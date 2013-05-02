@@ -2,6 +2,11 @@ OUTPUT_FORMAT("elf32-i386")
 OUTPUT_ARCH("i386")
 ENTRY(k_entry)
 
+PHDRS
+{
+  default PT_LOAD;
+}
+
 SECTIONS
 {
   . = 0xC0010000 + SIZEOF_HEADERS;
@@ -14,7 +19,7 @@ SECTIONS
       *(.text.*)
       *(.gnu.linkonce.t*)
     _etext = .;
-  }
+  } :default
 
   .rodata ALIGN (0x1000) :
   {
@@ -31,14 +36,14 @@ SECTIONS
     *(.rodata*)
       *(.gnu.linkonce.r*)
     _erodata = .;
-  }
+  } :default
 
   .data ALIGN (0x1000):
   {
     _sdata = .;
     *(.data)
       *(.gnu.linkonce.d*)
-  }
+  } :default
 
   .bss :
   {
@@ -49,7 +54,7 @@ SECTIONS
       *(.gnu.linkonce.b*)
     .ebss = .;
     _ebss = .;
-  }
+  } :default
 
   .pagetables ALIGN(0x1000) (NOLOAD) :
   {
@@ -60,15 +65,16 @@ SECTIONS
     . = . + 0x1000;
     _extrapt = .;
     . = . + 0x1000;
-  }
+  } :default
+
 
   .kstack ALIGN(0x1000) (NOLOAD) :
   {
     . = . + 0x1000;
     _bootstack = .;
-  }
+  } :default
 
-  .cpuvar ALIGN(0x1000) :
+  .cpuvar 0 (NOLOAD):
   {
     _scpuvar = .;
     *(.cpuvar)
