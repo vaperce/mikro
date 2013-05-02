@@ -12,6 +12,7 @@
 #include <arch/trampoline.hh>
 #include <arch/acpi.hh>
 #include <arch/asm.hh>
+#include <arch/percpu.hh>
 #include <init.hh>
 
 #include <arch/smp_manager_i.hh>
@@ -59,6 +60,8 @@ void SMPManagerImpl<x86>::init()
   lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
+
+  //initCpuVar();
 
   if (acpi::manager.madt->getCPUCount())
     _wakeAllAPs(mp_manager.getBSPApicID());
