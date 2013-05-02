@@ -11,8 +11,6 @@
 #include "arch/asm.hh"
 #include "types.hh"
 
-#include "logger.hh"
-
 template<typename T>
 class SpinlockImpl
 {

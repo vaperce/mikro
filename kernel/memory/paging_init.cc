@@ -211,19 +211,14 @@ bool PagingInit::mapModules(multiboot_info_t *info)
   return true;
 }
 
-bool PagingInit::finalize()
+void PagingInit::finalize()
 {
-  if (!pi.kReserve.init((void *) _kernelReserve->vaddr,
-        _kernelReserve->nrPages))
-    return false;
+  pi.kReserve.init((void *) _kernelReserve->vaddr, _kernelReserve->nrPages);
 
   u32 nrPageUsed = kAllocator.pagingOK();
 
-  if (!pi.kReserve.init((void *) (_startAllocator->vaddr + (nrPageUsed << 12)),
-        _startAllocator->nrPages - nrPageUsed))
-    return false;
-
-  return true;
+  pi.kReserve.init((void *) (_startAllocator->vaddr + (nrPageUsed << 12)),
+        _startAllocator->nrPages - nrPageUsed);
 }
 
 bool PagingInit::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, size_t max)

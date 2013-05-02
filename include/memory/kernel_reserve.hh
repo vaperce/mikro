@@ -10,7 +10,14 @@
 #include "memory/virtual_memory.hh"
 #include "spinlock.hh"
 
-#define MINRESERVED 42
+/*
+ * Well 42 is a great answer but somehow I feel like this is not the good
+ * one to this particular question
+ * FIXME: find a better setting
+ */
+#define KRESERVE_START 42
+#define KRESERVE_MIN 40
+#define KRESERVE_MAX 44
 
 namespace mem
 {
@@ -21,25 +28,15 @@ namespace mem
         : _reserve(0), _nrReserved(0)
       { }
 
-      bool init(void *begin_vaddr, size_t nrPages);
-      bool check();
-      bool onUnmapKernel(VMemArea &vma);
-      bool onUnmapUser(VMemArea &vma);
-      long status()
-      {
-        return MINRESERVED - _nrReserved;
-      }
+      void init(void *begin_vaddr, size_t nrPages);
+      void check();
 
       void *get();
+      void set(void *vaddr);
 
     private:
       struct ReservedPage
       {
-        ReservedPage(void *vaddr)
-          : vaddr(vaddr), next(0)
-        { }
-
-        void *vaddr;
         ReservedPage *next;
       };
 
