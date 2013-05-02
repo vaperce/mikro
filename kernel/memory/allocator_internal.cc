@@ -21,8 +21,7 @@ u32 bucketSize[] =
   256 - 1,
   512 - 1,
   1024 - 1,
-  2048 - 1,
-  4096 - 1
+  2048 - 1
 };
 
 void KernelAllocator::init()
@@ -31,25 +30,26 @@ void KernelAllocator::init()
     _buckets[i] = 0;
 }
 
-void *KernelAllocator::PageHandlerStart::getPages(size_t nrPages, u16 flags)
+void *KernelAllocator::PageHandlerStart::getPage()
 {
-  (void)flags;
-
-  if (_curPage > _paddrEnd || _curPage + ((nrPages - 1) << 12) > _paddrEnd)
+  if (_curPage > _paddrEnd)
     return 0;
 
   size_t addr = _curPage;
-  _curPage += (nrPages << 12);
-  _nr_used += nrPages;
+  _curPage += 0x1000;
+  _nr_used++;
 
   return (void *) addr;
 }
 
-void *KernelAllocator::PageHandlerKernel::getPages(size_t nrPages, u16 flags)
+void *KernelAllocator::PageHandlerKernel::getPage()
 {
-  assert(flags & mem::ZONE_DMA);
+  return mem::pi.kReserve.get();
+}
 
-  return mem::kernelAD.mmap(0, nrPages, flags | mem::READ | mem::WRITE);
+void KernelAllocator::PageHandlerKernel::leavePage(void *vaddr)
+{
+  mem::pi.kReserve.set(vaddr);
 }
 
 // Alloc return address is always aligned on 32 bits
@@ -61,10 +61,11 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
 
   void *res;
 
-  if (size > bucketSize[KALLOC_MAXBUCKET - 1])
+  if (size > 4096 - 1)
   {
     /* >= 1 page => directly allocate pages */
-    res = _pageHandler->getPages(mem::tools::length2nrPages(size + 1), flags);
+    res = mem::kernelAD.mmap(0, mem::tools::length2nrPages(size + 1),
+        mem::READ | mem::WRITE);
     if (res)
     {
       MemData *newData = (MemData *) res;
@@ -78,7 +79,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
     /* < 1 page => try to find some room */
     u8 order = 0;
 
-    for (int i = KALLOC_MAXBUCKET - 2; i >= 0; i--)
+    for (int i = KALLOC_MAXBUCKET - 1; i >= 0; i--)
       if (size > bucketSize[i])
       {
         order = i + 1;
@@ -104,7 +105,7 @@ void KernelAllocator::deallocate(void *p)
 
   if (curData->flags & MULTIPLE_PAGE_BIT)
     /* >= 1 page => directly deallocate pages */
-    _pageHandler->leavePages((void *) curData);
+    mem::kernelAD.munmap((void *) curData);
   else
     /* < 1 page => set free */
     bucketDealloc(curData);
@@ -114,7 +115,18 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
 {
   void *res;
 
-  if (_buckets[order])
+  if (!(flags & CRITICAL) && _pageHandler->mustCheck)
+    mem::pi.kReserve.check();
+
+  _lock.lock();
+  if (order == KALLOC_MAXBUCKET)
+  {
+    MemData *newData = (MemData *) _pageHandler->getPage();
+
+    res = (void *) &newData->nextData;
+    newData->flags = KALLOC_MAXBUCKET;
+  }
+  else if (_buckets[order])
   {
     res = (void *) &_buckets[order]->nextData;
     _buckets[order]->flags &= ~FREE_BIT;
@@ -124,30 +136,29 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
     if (_buckets[order])
       _buckets[order]->prev = 0;
   }
-  else if (order == KALLOC_MAXBUCKET - 1)
-  {
-    MemData *newData = (MemData *) _pageHandler->getPages(1, flags);
-    if (!newData)
-      return 0;
-
-    res = (void *) &newData->nextData;
-    newData->flags = (KALLOC_MAXBUCKET - 1);
-  }
   else
   {
     u8 curOrder = order + 1;
 
     while (true)
     {
-      if (curOrder == KALLOC_MAXBUCKET - 1 && !_buckets[curOrder])
+      if (curOrder == KALLOC_MAXBUCKET)
       {
-        MemData *newData = (MemData *) _pageHandler->getPages(1, flags);
-        if (!newData)
-          return 0;
+        MemData *split1 = (MemData *) _pageHandler->getPage();
+        MemData *split2 =
+          (MemData *) ((char *) split1 + bucketSize[KALLOC_MAXBUCKET - 1] + 1);
 
-        newData->nextData = 0;
-        newData->prev = 0;
-        _buckets[(KALLOC_MAXBUCKET - 1)] = newData;
+        split1->flags = (KALLOC_MAXBUCKET - 1) & FREE_BIT;
+        split2->flags = (KALLOC_MAXBUCKET - 1) & FREE_BIT;
+
+        split1->nextData = split2;
+        split2->nextData = 0;
+
+        split1->prev = 0;
+        split2->prev = split1;
+
+        _buckets[KALLOC_MAXBUCKET - 1] = split1;
+        curOrder--;
       }
 
       if (_buckets[curOrder])
@@ -203,17 +214,20 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
         curOrder++;
     }
   }
+  _lock.unlock();
 
   return res;
 }
 
 void KernelAllocator::bucketDealloc(MemData *cur)
 {
+  _lock.lock();
   while (true)
   {
-    if (cur->flags == KALLOC_MAXBUCKET - 1)
+    if (cur->flags == KALLOC_MAXBUCKET)
     {
-      //_pageHandler->leavePages((void *) cur);
+      _pageHandler->leavePage((void *) cur);
+      _lock.unlock();
       return;
     }
 
@@ -255,6 +269,8 @@ void KernelAllocator::bucketDealloc(MemData *cur)
 
   _buckets[cur->flags] = cur;
   cur->flags |= FREE_BIT;
+
+  _lock.unlock();
 }
 
 void *operator new(size_t size, u16 flags)

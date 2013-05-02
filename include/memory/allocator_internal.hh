@@ -7,8 +7,9 @@
 #ifndef ALLOCATOR_INTERNAL_HH
 #define ALLOCATOR_INTERNAL_HH
 
-#define KALLOC_MAXBUCKET 8
+#define KALLOC_MAXBUCKET 7
 
+#include "spinlock.hh"
 #include "types.hh"
 
 class KernelAllocator
@@ -35,8 +36,13 @@ class KernelAllocator
   private:
     struct PageHandler
     {
-      virtual void *getPages(size_t nrPages, u16 flags) = 0;
-      virtual void leavePages(void *) = 0;
+      PageHandler(bool mustCheck)
+        : mustCheck(mustCheck)
+      { }
+
+      virtual void *getPage() = 0;
+      virtual void leavePage(void *) = 0;
+      bool mustCheck;
     };
 
     class PageHandlerStart
@@ -44,7 +50,7 @@ class KernelAllocator
     {
       public:
         PageHandlerStart()
-          : _paddrEnd(0), _curPage(0), _nr_used(0)
+          : PageHandler(false), _paddrEnd(0), _curPage(0), _nr_used(0)
         { }
 
         void init(unsigned long paddrStart, unsigned long paddrEnd)
@@ -58,8 +64,8 @@ class KernelAllocator
           return _nr_used;
         }
 
-        virtual void *getPages(size_t nrPages, u16 flags);
-        virtual void leavePages(void *p)
+        virtual void *getPage();
+        virtual void leavePage(void *p)
         {
           (void) p;
         }
@@ -74,11 +80,12 @@ class KernelAllocator
       : public PageHandler
     {
       public:
-        virtual void *getPages(size_t nrPages, u16 flags);
-        virtual void leavePages(void *p)
-        {
-          (void) p;
-        }
+        PageHandlerKernel()
+          : PageHandler(false)
+        { }
+
+        virtual void *getPage();
+        virtual void leavePage(void *p);
     };
 
     struct MemData
@@ -91,6 +98,8 @@ class KernelAllocator
     PageHandlerStart _pHStart;
     PageHandlerKernel _pHKernel;
     PageHandler *_pageHandler;
+
+    Spinlock _lock;
 
     void *allocate(size_t size, u16 flags);
     void deallocate(void *p);
