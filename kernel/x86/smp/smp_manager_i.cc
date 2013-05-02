@@ -61,7 +61,7 @@ void SMPManagerImpl<x86>::init()
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
 
-  //initCpuVar();
+  initCpuVar();
 
   if (acpi::manager.madt->getCPUCount())
     _wakeAllAPs(mp_manager.getBSPApicID());
