@@ -13,6 +13,7 @@
 #include <smp_manager.hh>
 #include <arch/percpu.hh>
 #include <cpu_info.hh>
+#include <cpu.hh>
 #include <cpu_features.hh>
 #include <task_manager.hh>
 #include <paging.hh>
@@ -55,16 +56,23 @@ int initBsp(multiboot_info_t* info)
 
   cpu::features.init();
   task::manager.init();
+  log::info("CPU") << dsp::hex << cpu::myself;
+  log::info("CPU") << dsp::hex << cpu::myself->id;
+
 
   return 1;
 }
 
-int initAp()
+int initAp(u32 id)
 {
   cpu::info.init();
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar();
+
+  cpu::myself = new cpu::CPU(id);
+  log::info("CPU") << dsp::hex << cpu::myself;
+  log::info("CPU") << dsp::hex << cpu::myself->id;
 
   return 1;
 }

@@ -13,6 +13,7 @@
 #include <arch/acpi.hh>
 #include <arch/asm.hh>
 #include <arch/percpu.hh>
+#include <cpu.hh>
 #include <init.hh>
 
 #include <arch/smp_manager_i.hh>
@@ -25,14 +26,17 @@ extern "C" char trampolineStack[];
 extern "C" char trampolineJmpAddr[];
 
 static volatile u32 wakeCPUCount;
+static u32 currentCpuId = 0;
 
 extern "C" asmcall void startAPKernel()
 {
   /* Entry point in kernel for APs */
+  u32 myId = currentCpuId++;
   wakeCPUCount++;
+
   log::debug("AP") << "Up!";
 
-  initAp();
+  initAp(myId);
 
   log::debug("AP") << "Init done";
 
@@ -62,6 +66,8 @@ void SMPManagerImpl<x86>::init()
   // FIXME: Time to perform some IOAPIC and LAPIC init
 
   initCpuVar();
+
+  cpu::myself = new cpu::CPU(currentCpuId++);
 
   if (acpi::manager.madt->getCPUCount())
     _wakeAllAPs(mp_manager.getBSPApicID());

@@ -13,6 +13,6 @@
 
 int initBsp(multiboot_info_t* info);
 
-int initAp();
+int initAp(u32 id);
 
 #endif /* !INIT_H_ */
