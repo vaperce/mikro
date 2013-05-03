@@ -1,4 +1,5 @@
 #define ASM_FILE
+#include <arch/gdt_manager.hh>
 #include <syscall.hh>
 
 .global syscall_table
@@ -7,8 +8,10 @@
 syscall_entry:
   push %ds
   push %eax
-  movw $0x10, %ax
+  movw $KERNEL_DATA_SEL, %ax
   movw %ax, %ds
+  movw $KERNEL_CPU_DATA_SEL, %ax
+  movw %ax, %fs
   pop %eax
 
   push %ebp

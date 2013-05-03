@@ -65,6 +65,7 @@ void GDTDynamicManager::init()
   GDTManager::setGate(gdt, 0, 0, 0, 0, 0);
   GDTManager::setGate(gdt, KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
   GDTManager::setGate(gdt, KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
+  GDTManager::setGate(gdt, KERNEL_CPU_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
   applyGDT(gdt);
 }
 
@@ -73,5 +74,6 @@ void GDTStaticManager::init()
   GDTManager::setGate(_gdt, 0, 0, 0, 0, 0);
   GDTManager::setGate(_gdt, KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
   GDTManager::setGate(_gdt, KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
+  GDTManager::setGate(_gdt, KERNEL_CPU_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
   applyGDT(_gdt);
 }

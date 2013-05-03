@@ -6,6 +6,9 @@
  *
  */
 
+#define ASM_FILE
+#include <arch/gdt_manager.hh>
+
 .macro dump_regs
   pushal
   push %gs
@@ -26,8 +29,10 @@ asm_common_stub:
   dump_regs
   
   push %eax
-  movw $0x10, %ax
+  movw $KERNEL_DATA_SEL, %ax
   movw %ax, %ds
+  movw $KERNEL_CPU_DATA_SEL, %ax
+  movw %ax, %fs
   pop %eax
   
   push %esp

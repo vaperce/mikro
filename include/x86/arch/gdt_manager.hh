@@ -9,8 +9,6 @@
 #ifndef GDT_MANAGER_HH_
 # define GDT_MANAGER_HH_
 
-# include <types.hh>
-
 # define SEG_SELECTOR(Index, Table, RPL)  \
   ((Index << 3) | (Table << 2) | RPL)
 
@@ -46,6 +44,10 @@
                           GDT_NOT_SYSTEM)
 
 # define GDT_SIZE (GDT_LAST_ENTRY + 1)
+
+# ifndef ASM_FILE
+
+# include <types.hh>
 
 struct GDTPtr
 {
@@ -95,5 +97,7 @@ class GDTStaticManager: public GDTManager
   private:
     struct GDTEntry _gdt[GDT_SIZE];
 };
+
+# endif /* ASM_FILE */
 
 #endif /* !GDT_MANAGER_HH_ */
