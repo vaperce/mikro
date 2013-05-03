@@ -27,7 +27,7 @@ INCLUDE_FLAGS +=  -I$(INCLUDE_PATH)$(ARCH)/
 CXXFLAGS +=  $(INCLUDE_FLAGS)
 CPPFLAGS += $(INCLUDE_FLAGS)
 
-LINK_SCRIPT = link/kernel-$(ARCH).lds
+LINK_SCRIPT = link/kernel-$(ARCH).ld
 LDFLAGS += -T $(LINK_SCRIPT)
 
 include ../Makefile.common

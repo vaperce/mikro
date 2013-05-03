@@ -10,7 +10,7 @@ OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
 CFLAGS += -I$(INCLUDE_PATH)
-LDFLAGS += -T stage2.lds --oformat binary 
+LDFLAGS += -T stage2.ld --oformat binary 
 
 include ../../../Makefile.common
 -include $(DEPS)
