@@ -86,17 +86,18 @@ namespace task
     {
       task->regs.cs = KERNEL_CODE_SEL;
       task->regs.ds = KERNEL_DATA_SEL;
+      task->regs.fs = KERNEL_CPU_DATA_SEL;
     }
     else
     {
       task->regs.cs = USER_CODE_SEL;
       task->regs.ds = USER_DATA_SEL;
+      task->regs.fs = task->regs.ds;
     }
 
     task->regs.ss = task->regs.ds;
     task->regs.es = task->regs.ds;
     task->regs.gs = task->regs.ds;
-    task->regs.fs = task->regs.ds;
 
     task->regs.eflags = (1 << 1) | (1 << 9);
 
