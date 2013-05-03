@@ -17,10 +17,11 @@ namespace smp
 {
   void initCpuVar()
   {
-    int cpuvar_size = (_ecpuvar - _scpuvar);
+    static int cpuvar_size = (_ecpuvar - _scpuvar);
     int page_nb = mem::tools::length2nrPages(cpuvar_size);
     void* addr = mem::kernelAD.mmap(0, page_nb, mem::READ | mem::WRITE);
 
+    log::info("test") << cpuvar_size;
     memset(addr, 0, cpuvar_size);
     mem::manager.arch.gdtm.setGate(KERNEL_CPU_DATA, (size_t)addr, page_nb,
                                    GDT_DATA_ACCESS, 0x1);
