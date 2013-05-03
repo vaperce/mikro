@@ -5,7 +5,7 @@
 KERNEL_NAME = mikro
 MIKROB_CONFIG = mikrob.conf
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
-STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH)/stage1.bin
+STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH_GENERIC)/stage1.bin
 STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
 FLOPPY = mikro-bootloader-$(ARCH)-floppy.img
 VDISK = mikro-$(ARCH)-hdd.img
