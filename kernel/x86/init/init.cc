@@ -11,6 +11,7 @@
 #include <memory_manager.hh>
 #include <irq_manager.hh>
 #include <smp_manager.hh>
+#include <arch/percpu.hh>
 #include <cpu_info.hh>
 #include <cpu_features.hh>
 #include <task_manager.hh>
@@ -63,6 +64,7 @@ int initAp()
   cpu::info.init();
   irq::manager.initAp();
   mem::manager.init();
+  smp::initCpuVar();
 
   return 1;
 }
