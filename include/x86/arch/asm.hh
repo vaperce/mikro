@@ -79,6 +79,12 @@ namespace mem
     __asm__ __volatile__ ("lgdt %0" : : "m" (*(void**)addr));
   }
 
+  inline void* sgdt(void* addr)
+  {
+    __asm__ __volatile__ ("sgdt %0" : "=m" (*(void**)addr));
+    return addr;
+  }
+
   inline void invlpg(void* area)
   {
     __asm__ __volatile__ (

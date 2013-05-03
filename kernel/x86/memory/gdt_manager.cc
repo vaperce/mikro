@@ -6,38 +6,48 @@
  *
  */
 
+#include <logger.hh>
 #include <arch/asm.hh>
 #include <arch/gdt_manager.hh>
 
-void GDTManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity)
+void GDTManager::setGate(struct GDTEntry* gdt, u32 index, u32 base,
+                         u32 limit, u8 access, u8 granularity)
 {
   if (index >= GDT_SIZE)
     return;
 
-  _gdt[index].base_addr_0_15 = (base & 0xFFFF);
-  _gdt[index].base_addr_16_23 = (base >> 16) & 0xFF;
-  _gdt[index].base_addr_24_31 = (base >> 24) & 0xFF;
-  _gdt[index].seg_limit_0_15 = (limit & 0xFFFF);
-  _gdt[index].seg_limit_16_19 = (limit >> 16);
-  _gdt[index].granularity = granularity;
-  _gdt[index].op_size = 1;
-  _gdt[index].access = access;
-  _gdt[index].present = 1;
-  _gdt[index].avl = 0;
-  _gdt[index].l = 0;
+  gdt[index].base_addr_0_15 = (base & 0xFFFF);
+  gdt[index].base_addr_16_23 = (base >> 16) & 0xFF;
+  gdt[index].base_addr_24_31 = (base >> 24) & 0xFF;
+  gdt[index].seg_limit_0_15 = (limit & 0xFFFF);
+  gdt[index].seg_limit_16_19 = (limit >> 16);
+  gdt[index].granularity = granularity;
+  gdt[index].op_size = 1;
+  gdt[index].access = access;
+  gdt[index].present = 1;
+  gdt[index].avl = 0;
+  gdt[index].l = 0;
 }
 
-void GDTManager::applyGDT()
+void GDTDynamicManager::setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity)
 {
-  _gdt_ptr.limit = (sizeof (struct GDTEntry) * GDT_SIZE) - 1;
+  struct GDTPtr gdtptr;
+  struct GDTEntry* gdt;
 
-#ifdef MIKRO64
-  _gdt_ptr.base_addr = (u64)&_gdt;
-#else
-  _gdt_ptr.base_addr = (u32)&_gdt;
-#endif
+  asmf::mem::sgdt(&gdtptr);
+  gdt = (struct GDTEntry*)(gdtptr.base_addr);
 
-  asmf::mem::lgdt(reinterpret_cast<void*>(&_gdt_ptr));
+  GDTManager::setGate(gdt, index, base, limit, access, granularity);
+}
+
+void GDTManager::applyGDT(struct GDTEntry* gdt)
+{
+  struct GDTPtr gdtptr;
+
+  gdtptr.base_addr = (size_t)gdt;
+  gdtptr.limit = (sizeof (struct GDTEntry) * GDT_SIZE) - 1;
+
+  asmf::mem::lgdt(reinterpret_cast<void*>(&gdtptr));
 
   asmf::regs::set_ds(KERNEL_DATA_SEL);
   asmf::regs::set_ss(KERNEL_DATA_SEL);
@@ -48,15 +58,20 @@ void GDTManager::applyGDT()
   asmf::regs::set_cs(KERNEL_CODE_SEL);
 }
 
-void GDTManager::initAp()
+void GDTDynamicManager::init()
 {
-  applyGDT();
+  struct GDTEntry* gdt = new struct GDTEntry[GDT_SIZE];
+
+  GDTManager::setGate(gdt, 0, 0, 0, 0, 0);
+  GDTManager::setGate(gdt, KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
+  GDTManager::setGate(gdt, KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
+  applyGDT(gdt);
 }
 
-void GDTManager::initDefaultGDT()
+void GDTStaticManager::init()
 {
-  setGate(0, 0, 0, 0, 0);
-  setGate(KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
-  setGate(KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
-  applyGDT();
+  GDTManager::setGate(_gdt, 0, 0, 0, 0, 0);
+  GDTManager::setGate(_gdt, KERNEL_CODE, 0, 0xFFFFFFFF, GDT_CODE_ACCESS, 0x1);
+  GDTManager::setGate(_gdt, KERNEL_DATA, 0, 0xFFFFFFFF, GDT_DATA_ACCESS, 0x1);
+  applyGDT(_gdt);
 }

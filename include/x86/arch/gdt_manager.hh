@@ -47,46 +47,53 @@
 
 # define GDT_SIZE (GDT_LAST_ENTRY + 1)
 
+struct GDTPtr
+{
+  u16 limit;
+  size_t base_addr;
+} __attribute__((packed));
+
+struct GDTEntry
+{
+  u16 seg_limit_0_15;
+  u16 base_addr_0_15;
+  u8 base_addr_16_23;
+  u8 access:7;
+  u8 present:1;
+  u8 seg_limit_16_19:4;
+  u8 avl:1;
+  u8 l:1;
+  u8 granularity:1;
+  u8 op_size:1;
+  u8 base_addr_24_31;
+} __attribute__((packed));
+
 class GDTManager
 {
   public:
-    void initDefaultGDT();
-    void initAp();
+    virtual void init() = 0;
+
+  protected:
+    void applyGDT(struct GDTEntry*);
+    void setGate(struct GDTEntry* gdt,
+                 u32 index, u32 base, u32 limit,
+                 u8 access, u8 granularity);
+};
+
+class GDTDynamicManager: public GDTManager
+{
+  public:
+    virtual void init();
     void setGate(u32 index, u32 base, u32 limit, u8 access, u8 granularity);
-    void applyGDT();
+};
+
+class GDTStaticManager: public GDTManager
+{
+  public:
+    virtual void init();
 
   private:
-    template <typename T>
-    struct GDTPtr
-    {
-      u16 limit;
-      T base_addr;
-    } __attribute__((packed));
-
-    struct GDTEntry
-    {
-      u16 seg_limit_0_15;
-      u16 base_addr_0_15;
-      u8 base_addr_16_23;
-      u8 access:7;
-      u8 present:1;
-      u8 seg_limit_16_19:4;
-      u8 avl:1;
-      u8 l:1;
-      u8 granularity:1;
-      u8 op_size:1;
-      u8 base_addr_24_31;
-    } __attribute__((packed));
-
-# ifdef MIKRO64
-    struct GDTPtr<u64> _gdt_ptr;
-# else
-    struct GDTPtr<u32> _gdt_ptr;
-# endif
-
     struct GDTEntry _gdt[GDT_SIZE];
-
 };
 
 #endif /* !GDT_MANAGER_HH_ */
-

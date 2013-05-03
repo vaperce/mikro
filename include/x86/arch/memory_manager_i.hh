@@ -24,9 +24,10 @@ namespace mem
   {
     public:
       void init();
-      void initAp();
+      void initEarly();
 
-      GDTManager gdtm;
+      GDTStaticManager gdtsm;
+      GDTDynamicManager gdtm;
   };
 }
 

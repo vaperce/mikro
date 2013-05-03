@@ -31,7 +31,7 @@ int initBsp(multiboot_info_t* info)
 #endif
 
   cpu::info.init();
-  mem::manager.init();
+  mem::manager.arch.initEarly();
   irq::manager.init();
   syscall::manager.init();
 
@@ -40,6 +40,7 @@ int initBsp(multiboot_info_t* info)
 #endif
 
   mem::initPaging(info);
+  mem::manager.init();
 
   if (acpi::manager.init())
   {
@@ -60,8 +61,8 @@ int initBsp(multiboot_info_t* info)
 int initAp()
 {
   cpu::info.init();
-  mem::manager.initAp();
   irq::manager.initAp();
+  mem::manager.init();
 
   return 1;
 }

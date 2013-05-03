@@ -13,15 +13,15 @@
 namespace mem
 {
 
-void MemoryManagerImpl<x86>::init()
+void MemoryManagerImpl<x86>::initEarly()
 {
-  log::info("Memory") << "init";
-  gdtm.initDefaultGDT();
+  gdtsm.init();
 }
 
-void MemoryManagerImpl<x86>::initAp()
+void MemoryManagerImpl<x86>::init()
 {
-  gdtm.initAp();
+  gdtm.init();
+  log::info("Memory") << "init";
 }
 
 }
