@@ -38,9 +38,10 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
   if (!nrPages)
     return 0;
 
+  pi.kReserve.check();
+
   _lock.lock();
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
-  // TODO: free pmas on error
 
   if (!pmas)
     return 0;
@@ -68,6 +69,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
   if (!nrPages)
     return 0;
 
+  pi.kReserve.check();
   paddr = tools::alignOnPage(paddr);
 
   _lock.lock();
@@ -95,6 +97,8 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
 
   if (!nrPages)
     return 0;
+
+  pi.kReserve.check();
 
   pi.shareLock.lock();
   _lock.lock();
@@ -263,10 +267,12 @@ void *KernelAddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
 {
   void *realVaddr = 0;
 
-    if (!nrPages)
-      return 0;
+  if (!nrPages)
+    return 0;
 
-	pi.kASInternal.lock.lock();
+  pi.kReserve.check();
+
+  pi.kASInternal.lock.lock();
 
   List<PMemArea *> *pmas = pi.physAllocator.allocate(nrPages, flags);
   if (!pmas)
@@ -298,6 +304,7 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
   if (!nrPages)
     return 0;
 
+  pi.kReserve.check();
   paddr = tools::alignOnPage(paddr);
 
   // TODO: add kernel physical allocator mechanism
@@ -322,6 +329,8 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
 
   if (!nrPages)
     return 0;
+
+  pi.kReserve.check();
 
   ad._lock.lock();
   pi.kASInternal.lock.lock();
