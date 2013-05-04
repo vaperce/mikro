@@ -38,7 +38,7 @@ void KernelReserve::check()
     void *vaddr;
     void *paddr;
 
-    for (size_t i = 0; i < curNrReserved - KRESERVE_START; i++)
+    for (size_t i = 0; i <  KRESERVE_START - curNrReserved; i++)
     {
       if (!pi.kASInternal.kmap(&paddr, &vaddr))
       {
@@ -60,7 +60,7 @@ void KernelReserve::check()
 
   if (curNrReserved > KRESERVE_MAX)
   {
-    for (size_t i = 0; i < KRESERVE_START - curNrReserved; i++)
+    for (size_t i = 0; i < curNrReserved - KRESERVE_START; i++)
     {
       _lock.lock();
       reserved = _reserve;
