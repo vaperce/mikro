@@ -241,7 +241,7 @@ void StdAllocator::deallocate(PMemArea *pma)
   {
     buddy = findBuddy(item, buddyFirst);
 
-    if (!buddy)
+    if (!buddy || buddy->order() != curOrder)
       break;
     else
     {
