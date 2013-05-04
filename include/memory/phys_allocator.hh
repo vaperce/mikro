@@ -177,73 +177,6 @@ namespace mem
       SpinlockInt _lock;
   };
 
-  // TODO: review not working Reserved Allocator
-  class ReservedAllocator
-  {
-    public:
-      ReservedAllocator()
-        : _pmas(0), _nrPmas(0)
-      { }
-      bool init(Set<PMemArea> &reserved);
-
-      PMemArea *allocate(void *paddr, size_t nrPages);
-      bool deallocate(PMemArea *pma);
-
-    private:
-      class PMemAreaBitField
-      {
-        public:
-          bool init(void *begin, size_t nrPages);
-
-          ~PMemAreaBitField()
-          {
-            delete [] _bitField;
-          }
-
-          void *begin()
-          {
-            return _begin;
-          }
-
-          void *end()
-          {
-            return (void *) ((unsigned long) _begin + ((_nrPages - 1) << 12) +
-                0xFFF);
-          }
-
-          size_t nrPages()
-          {
-            return _nrPages;
-          }
-
-          void set(unsigned long off)
-          {
-            _bitField[off >> 8] |= (off & 0xFF);
-          }
-
-          void unset(unsigned long off)
-          {
-            _bitField[off >> 8] &= ~(off & 0xFF);
-          }
-
-          bool test(unsigned long off)
-          {
-            return _bitField[off >> 8] & (off & 0xFF);
-          }
-
-        private:
-
-        void *_begin;
-        size_t _nrPages;
-
-        char *_bitField;
-      };
-
-      PMemAreaBitField *_pmas;
-      unsigned int _nrPmas;
-      // spinlock
-  };
-
   class PhysAllocator
   {
     public:
@@ -260,6 +193,7 @@ namespace mem
       PMemArea *allocateOrder(u8 order, u16 flags);
       void deallocateOrder(PMemArea *pma);
 
+#if 0
       PMemArea *getReserved(void *paddr, size_t nrPages)
       {
         return _zoneReserved.allocate(paddr, nrPages);
@@ -269,13 +203,13 @@ namespace mem
       {
         return _zoneReserved.deallocate(pma);
       }
+#endif
 
     private:
 #ifdef MIKRO_ZONE_DMA
       StdAllocator _zoneDMA;
 #endif /* MIKRO_ZONE_DMA */
       StdAllocator _zoneNormal;
-      ReservedAllocator _zoneReserved;
   };
 }
 

@@ -314,99 +314,6 @@ StdAllocator::AllocItem *StdAllocator::findBuddy(StdAllocator::AllocItem *item,
   return resItem;
 }
 
-bool ReservedAllocator::init(Set<PMemArea> &reserved)
-{
-  _pmas = new PMemAreaBitField[reserved.size()];
-  _nrPmas = reserved.size();
-
-  unsigned int i = 0;
-  for (Set<PMemArea>::Iterator it = reserved.begin(); it != reserved.end();
-      ++it, ++i)
-    if (!_pmas[i].init((*it).begin(), (*it).nrPages()))
-      return false;
-
-  return true;
-}
-
-PMemArea *ReservedAllocator::allocate(void *paddr, size_t nrPages)
-{
-  for (unsigned int i = 0; i < _nrPmas; ++i)
-  {
-    if (_pmas[i].begin() >= paddr &&
-        _pmas[i].end() >= (void *) ((unsigned long) paddr +
-          ((nrPages - 1) << 12) + 0xFFF))
-    {
-      // spin lock
-      unsigned long max = (unsigned long) paddr -
-          (unsigned long) _pmas[i].begin() + nrPages;
-
-      for (unsigned long off = (unsigned long) paddr -
-          (unsigned long) _pmas[i].begin(); off < max; ++off)
-        if (_pmas[i].test(off))
-          return 0;
-
-      for (unsigned long off = (unsigned long) paddr -
-          (unsigned long) _pmas[i].begin(); off < max; ++off)
-        _pmas[i].set(off);
-      // spin unlock
-
-      PMemArea *pma = new PMemArea(paddr, nrPages);
-      return pma;
-    }
-  }
-
-  return 0;
-}
-
-bool ReservedAllocator::deallocate(PMemArea *pma)
-{
-  for (unsigned int i = 0; i < _nrPmas; ++i)
-  {
-    if (_pmas[i].begin() >= pma->begin() && _pmas[i].end() <= pma->end())
-    {
-      // spin lock
-      unsigned long max = (unsigned long) pma->begin() -
-          (unsigned long) _pmas[i].begin() + pma->nrPages();
-
-      for (unsigned long off = (unsigned long) pma->begin() -
-          (unsigned long) _pmas[i].begin(); off < max; ++off)
-        if (!_pmas[i].test(off))
-          return false;
-
-      for (unsigned long off = (unsigned long) pma->begin() -
-          (unsigned long) _pmas[i].begin(); off < max; ++off)
-        _pmas[i].unset(off);
-      // spin unlock
-
-      return true;
-    }
-  }
-
-  return false;
-}
-
-bool ReservedAllocator::PMemAreaBitField::init(void *begin, size_t nrPages)
-{
-  _begin = begin;
-  _nrPages = nrPages;
-
-  unsigned long bfSize;
-  if (nrPages & 0xFF)
-    bfSize = (nrPages >> 8) + 1;
-  else
-    bfSize = (nrPages >> 8);
-
-  _bitField = new char[bfSize];
-
-  if (!_bitField)
-    return false;
-
-  for (unsigned long i = 0; i < bfSize; ++i)
-    _bitField[i] = 0x0;
-
-  return true;
-}
-
 bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
     size_t zoneNormalBegin, size_t maxAddr)
 {
@@ -423,7 +330,6 @@ bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
 
   return true;
 }
-
 List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
     bool zoneDMA)
 {
