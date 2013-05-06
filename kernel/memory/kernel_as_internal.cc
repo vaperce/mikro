@@ -52,30 +52,27 @@ bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
   return true;
 }
 
-bool KernelASInternal::kunmap(void *vaddr)
+void KernelASInternal::kunmap(void *vaddr)
 {
   if (!vaddr)
-    return true;
+    return;
 
   lock.lock();
   Set<VMemArea>::Iterator it = kernelVMAS.find(VMemArea(0, vaddr, 0x1000));
 
-  if (it == kernelVMAS.end() || !(*it).getPMAS() ||
-      (*it).getFlag(VMemArea::ZONE_RESERVED))
-  {
-    lock.unlock();
-    return false;
-  }
+  assert(it == kernelVMAS.end());
+  assert(!(*it).getPMAS());
+  assert((*it).getFlag(VMemArea::ZONE_RESERVED));
+  assert((*it).getPMAS()->size() != 1);
+  assert((*(*it).getPMAS()->begin())->nrPages() != 1);
+
+  pi.impl.pageTableKernel.free(vaddr, 1);
 
   PMemArea *pma = *(*it).getPMAS()->begin();
-  pi.impl.pageTableKernel.free(pma->begin(), pma->nrPages());
-
   kernelVMAS.erase(it);
-  lock.unlock();
 
   pi.physAllocator.deallocateOrder(pma);
-
-  return true;
+  lock.unlock();
 }
 
 void *KernelASInternal::temporaryMap(void *paddr)

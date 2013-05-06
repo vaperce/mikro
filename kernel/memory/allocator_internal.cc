@@ -232,7 +232,7 @@ void KernelAllocator::bucketDealloc(MemData *cur)
     }
 
     MemData *buddy = (MemData *) ((size_t) cur ^ bucketSize[cur->flags]);
-    if (buddy->flags & FREE_BIT)
+    if ((buddy->flags & FREE_BIT) && (buddy->flags & ~FREE_BIT) == cur->flags)
     {
       if ((size_t) buddy < (size_t) cur)
       {

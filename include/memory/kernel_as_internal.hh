@@ -23,7 +23,7 @@ namespace mem
   {
     public:
       bool kmap(void **paddr, void **vaddr, int flags = KMAP_STD);
-      bool kunmap(void *vaddr);
+      void kunmap(void *vaddr);
 
       void *temporaryMap(void *paddr);
       void temporaryUnmap(void *vaddr);
