@@ -45,11 +45,11 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
 
   log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << asmf::regs::get_cr2() << dsp::dec;
   log::err("IRQ") << "\tPresent: " << (error->present? "Yes" : "No");
-  log::err("IRQ") << "\tAccess causing by " << (error->wr ? "writing" : "reading");
-  log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");
+  log::err("IRQ") << "\tAccess mode: " << (error->wr ? "write" : "read");
+  log::err("IRQ") << "\tCaused by: " << (error->us ? "user" : "system");
 
   /* FIXME: page fault reparation */
-  log::fatal("IRQ") << "PageFault not implemented";
+  log::fatal("IRQ") << "Page fault recovery not implemented";
   panic();
 }
 
