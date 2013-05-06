@@ -1,4 +1,45 @@
 TODO
 ====
 
-- Everything :)
+Scheduler
+---------
+- Better algorithm
+- Process Map
+
+Syscall
+-------
+- IPC
+- Memory (map in another address space)
+- Process handling
+- Masking (hide some syscalls for non-driver processes)
+
+Userland
+--------
+- forward IRQ to userland
+- copy_from_user and copy_to_user
+
+Debug
+-----
+- fix GDB stub
+
+Memory:
+-------
+- Low memory handling
+- Physical allocator of pages in reserved areas
+- Page Fault forwarding to userland
+
+SMP
+---
+- Unmap init page
+- Unmap temporary stack for AP(s)
+- Fix ACPI on bochs
+- Fix deadlock with Spinlock and -O2
+
+Arch
+----
+- Compile for x86_64 and ARM
+
+Misc:
+-----
+- Check if cpuid instruction is available.
+- New container with O(n) complexity, based on RBTree
