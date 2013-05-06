@@ -9,6 +9,7 @@
 # include <scheduler_common.hh>
 # include <types.hh>
 # include <list.hh>
+# include <spinlock.hh>
 
 namespace scheduler
 {
@@ -25,6 +26,7 @@ namespace scheduler
 
     private:
       List<task::Task*> _tasks;
+      Spinlock          _sltasks;
       task::Task        *_cur_task;
   };
 }
