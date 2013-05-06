@@ -56,9 +56,6 @@ int initBsp(multiboot_info_t* info)
 
   cpu::features.init();
   task::manager.init();
-  log::info("CPU") << dsp::hex << cpu::myself;
-  log::info("CPU") << dsp::hex << cpu::myself->id;
-
 
   return 1;
 }
@@ -69,12 +66,9 @@ int initAp(u32 id)
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar();
+  cpu::myself = new cpu::CPU(id);
   cpu::features.init();
   task::manager.init();
-
-  cpu::myself = new cpu::CPU(id);
-  log::info("CPU") << dsp::hex << cpu::myself;
-  log::info("CPU") << dsp::hex << cpu::myself->id;
 
   return 1;
 }
