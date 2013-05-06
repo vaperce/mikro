@@ -7,7 +7,7 @@ namespace scheduler
   {
   }
 
-  __attribute__((noreturn)) void SchedulerImpl<RoundRobin>::idle()
+  __noreturn void SchedulerImpl<RoundRobin>::idle()
   {
     while (1)
       asmf::hlt();

@@ -10,6 +10,7 @@
 # include <types.hh>
 # include <list.hh>
 # include <spinlock.hh>
+# include <compiler_tools.hh>
 
 namespace scheduler
 {
@@ -21,7 +22,7 @@ namespace scheduler
       SchedulerImpl<RoundRobin>();
       void addTask(task::Task *task);
       void schedule();
-      __attribute__((noreturn)) void idle();
+      __noreturn void idle();
 
       inline task::Task* getCurrent()
       {
