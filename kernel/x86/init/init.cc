@@ -65,6 +65,7 @@ int initAp()
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar();
+  task::manager.init();
 
   return 1;
 }
