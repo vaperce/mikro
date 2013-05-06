@@ -40,9 +40,9 @@ namespace syscall
 }
 
 /* Begin common syscall list */
-asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
-asmcall int sys_munmap(void* vaddr);
-asmcall int sys_map_change_rights(void* vaddr, u16 flags);
+__asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
+__asmcall int sys_munmap(void* vaddr);
+__asmcall int sys_map_change_rights(void* vaddr, u16 flags);
 
 # endif /* !ASM_FILE */
 

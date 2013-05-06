@@ -27,7 +27,7 @@ extern "C" char trampolineJmpAddr[];
 
 static volatile u32 wakeCPUCount;
 
-extern "C" asmcall void startAPKernel()
+extern "C" __asmcall void startAPKernel()
 {
   /* Entry point in kernel for APs */
   wakeCPUCount++;

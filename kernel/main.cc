@@ -17,7 +17,7 @@
 #include <init.hh>
 #include <init_daemon.hh>
 
-extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
+extern "C" __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {

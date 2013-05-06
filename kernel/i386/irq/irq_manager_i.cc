@@ -152,7 +152,7 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 }
 
-extern "C" asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
+extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
   irq::manager.arch.setCurrentRegsDump(dump);
   if (_handler_table[dump->int_num])

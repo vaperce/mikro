@@ -11,7 +11,7 @@
 
 #include <arch/syscall_i.hh>
 
-asmcall int sys_in(u16 port, u8 size)
+__asmcall int sys_in(u16 port, u8 size)
 {
   if (size == sizeof (u8))
     return asmf::io::inb(port);
@@ -23,7 +23,7 @@ asmcall int sys_in(u16 port, u8 size)
     return -1;
 }
 
-asmcall int sys_out(u16 port, u32 value, u8 size)
+__asmcall int sys_out(u16 port, u32 value, u8 size)
 {
   if (size == sizeof (u8))
   {

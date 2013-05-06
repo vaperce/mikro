@@ -9,21 +9,21 @@
 #include <scheduler.hh>
 #include <syscall.hh>
 
-asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags)
+__asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags)
 {
   task::Task* task = scheduler::scheduler.getCurrent();
 
   return task->as->mmap(vaddr, nrPages, flags);
 }
 
-asmcall int sys_munmap(void* vaddr)
+__asmcall int sys_munmap(void* vaddr)
 {
   task::Task* task = scheduler::scheduler.getCurrent();
 
   return task->as->munmap(vaddr);
 }
 
-asmcall int sys_map_change_rights(void* vaddr, u16 flags)
+__asmcall int sys_map_change_rights(void* vaddr, u16 flags)
 {
   task::Task* task = scheduler::scheduler.getCurrent();
 
