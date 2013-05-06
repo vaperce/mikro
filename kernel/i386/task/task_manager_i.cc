@@ -1,5 +1,13 @@
 #include <arch/task_manager_i.hh>
 
+extern "C" void schedule();
+
+extern "C" void pit_handle(struct irq::RegsDump *regs)
+{
+  (void)regs;
+  schedule();
+}
+
 namespace task
 {
 
@@ -34,6 +42,7 @@ namespace task
                             GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
                             GDT_GRANULARITY_PAGE);
 
+    irq::manager.setHandler(PIT_IRQ, &pit_handle);
   }
 
   /* 1 - Save curent task
