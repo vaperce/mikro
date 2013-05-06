@@ -21,8 +21,12 @@ namespace scheduler
       SchedulerImpl<RoundRobin>();
       void addTask(task::Task *task);
       void schedule();
+      __attribute__((noreturn)) void idle();
 
-      inline task::Task* getCurrent() { return _cur_task; }
+      inline task::Task* getCurrent()
+      {
+        return _cur_task;
+      }
 
     private:
       List<task::Task*> _tasks;

@@ -14,6 +14,7 @@
 #include <arch/asm.hh>
 #include <arch/percpu.hh>
 #include <init.hh>
+#include <scheduler.hh>
 
 #include <arch/smp_manager_i.hh>
 
@@ -36,8 +37,7 @@ extern "C" asmcall void startAPKernel()
 
   log::debug("AP") << "Init done";
 
-  while (1)
-    continue;
+  scheduler::scheduler.idle();
 }
 
 namespace smp

@@ -20,6 +20,11 @@ namespace scheduler
         algo.schedule();
       }
 
+      inline void idle()
+      {
+        algo.idle();
+      }
+
       inline task::Task* getCurrent()
       {
         return algo.getCurrent();

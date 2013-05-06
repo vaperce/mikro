@@ -33,6 +33,7 @@ extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
   log::info("Mikro") << "Launch daemons...";
 
 // FIXME: Panic
+#if 0
   for (auto &daemon : task::initDaemons)
   {
     mem::AddressSpace* as = mem::newAD();
@@ -40,9 +41,7 @@ extern "C" asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
     task::Task* task = task::manager.build(as, (size_t)entry, 3);
     scheduler::scheduler.addTask(task);
   }
+#endif
 
-  //test::manager->run();
-
-  while (1)
-    ;
+  scheduler::scheduler.idle();
 }

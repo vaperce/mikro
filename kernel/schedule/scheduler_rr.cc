@@ -7,6 +7,12 @@ namespace scheduler
   {
   }
 
+  __attribute__((noreturn)) void SchedulerImpl<RoundRobin>::idle()
+  {
+    while (1)
+      asmf::hlt();
+  }
+
   void SchedulerImpl<RoundRobin>::addTask(task::Task *task)
   {
     _sltasks.lock();
