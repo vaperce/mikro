@@ -69,6 +69,8 @@ int initAp(u32 id)
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar();
+  cpu::features.init();
+  task::manager.init();
 
   cpu::myself = new cpu::CPU(id);
   log::info("CPU") << dsp::hex << cpu::myself;

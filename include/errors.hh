@@ -19,6 +19,6 @@
     } \
   } while(0)
 
-void panic() __attribute__((noreturn));
+__noreturn void panic();
 
 #endif /* !ERRORS_HH_ */

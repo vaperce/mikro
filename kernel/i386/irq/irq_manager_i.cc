@@ -45,11 +45,11 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
 
   log::err("IRQ") << "Page Fault at: 0x" << dsp::hex << asmf::regs::get_cr2() << dsp::dec;
   log::err("IRQ") << "\tPresent: " << (error->present? "Yes" : "No");
-  log::err("IRQ") << "\tAccess causing by " << (error->wr ? "writing" : "reading");
-  log::err("IRQ") << "\tCaused by " << (error->us ? "user" : "system");
+  log::err("IRQ") << "\tAccess mode: " << (error->wr ? "write" : "read");
+  log::err("IRQ") << "\tCaused by: " << (error->us ? "user" : "system");
 
   /* FIXME: page fault reparation */
-  log::fatal("IRQ") << "PageFault not implemented";
+  log::fatal("IRQ") << "Page fault recovery not implemented";
   panic();
 }
 
@@ -152,7 +152,7 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 }
 
-extern "C" asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
+extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
   irq::manager.arch.setCurrentRegsDump(dump);
   if (_handler_table[dump->int_num])

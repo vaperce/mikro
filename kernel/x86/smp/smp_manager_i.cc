@@ -15,6 +15,7 @@
 #include <arch/percpu.hh>
 #include <cpu.hh>
 #include <init.hh>
+#include <scheduler.hh>
 
 #include <arch/smp_manager_i.hh>
 
@@ -28,7 +29,7 @@ extern "C" char trampolineJmpAddr[];
 static volatile u32 wakeCPUCount;
 static u32 currentCpuId = 0;
 
-extern "C" asmcall void startAPKernel()
+extern "C" __asmcall void startAPKernel()
 {
   /* Entry point in kernel for APs */
   u32 myId = currentCpuId++;
@@ -40,8 +41,7 @@ extern "C" asmcall void startAPKernel()
 
   log::debug("AP") << "Init done";
 
-  while (1)
-    continue;
+  scheduler::scheduler.idle();
 }
 
 namespace smp

@@ -15,6 +15,11 @@
 namespace asmf
 {
 
+  inline void hlt()
+  {
+    __asm__ __volatile__ ("hlt" : : );
+  }
+
 namespace io
 {
   inline void outb(u16 port, u8 val)
