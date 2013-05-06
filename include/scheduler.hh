@@ -25,11 +25,6 @@ namespace scheduler
         algo.idle();
       }
 
-      inline task::Task* getCurrent()
-      {
-        return algo.getCurrent();
-      }
-
     private:
       SchedulerImpl<SCHEDULER> algo;
   };

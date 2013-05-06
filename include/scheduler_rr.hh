@@ -24,15 +24,9 @@ namespace scheduler
       void schedule();
       __noreturn void idle();
 
-      inline task::Task* getCurrent()
-      {
-        return _cur_task;
-      }
-
     private:
       List<task::Task*> _tasks;
       Spinlock          _sltasks;
-      task::Task        *_cur_task;
   };
 }
 

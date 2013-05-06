@@ -20,7 +20,7 @@ namespace cpu
     CPU(u32);
 
     u32 id;
-    task::Task* current;
+    task::Task* current_task;
   };
 
   extern CPU* __percpu myself;

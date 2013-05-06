@@ -1,9 +1,9 @@
+#include <cpu.hh>
 #include <scheduler_rr.hh>
 
 namespace scheduler
 {
   SchedulerImpl<RoundRobin>::SchedulerImpl()
-    : _cur_task(0)
   {
   }
 
@@ -22,14 +22,15 @@ namespace scheduler
 
   void SchedulerImpl<RoundRobin>::schedule()
   {
+    task::Task* cur_task = cpu::myself->current_task;
     task::Task* task_to;
-    task::Task* task_from = _cur_task;
+    task::Task* task_from = cur_task;
 
-    task::manager.updateCurrentTime(_cur_task);
+    task::manager.updateCurrentTime(cur_task);
 
     if (_tasks.empty())
       return;
-    if (_tasks.size() == 1 && _cur_task != 0)
+    if (_tasks.size() == 1 && cur_task != 0)
       return;
 
     /* Locked section */
@@ -41,7 +42,7 @@ namespace scheduler
     _sltasks.unlock();
     /* End Locked section */
 
-    _cur_task = task_to;
+    cpu::myself->current_task = task_to;
 
     task::manager.switchTo(task_from, task_to);
     // Code not recheable!

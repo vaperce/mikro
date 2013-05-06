@@ -15,7 +15,7 @@ CPU* __percpu myself;
 
 CPU::CPU(u32 i)
   : id (i),
-    current (0)
+    current_task (0)
 {
 }
 
