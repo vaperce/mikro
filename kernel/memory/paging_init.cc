@@ -162,19 +162,10 @@ bool PagingInit::mapModules(multiboot_info_t *info)
   multiboot_module_t *mbModule = (multiboot_module_t *) info->mods_addr;
 
   Mapping map_temp;
-  map_temp.vaddr = 0;
+  map_temp.vaddr = _preallocMapping.vaddr + (_preallocMapping.nrPages << 12);
 #ifndef MIKRO_ZONE_DMA
   map_temp.flags = Mapping::FREEABLE;
 #endif /* !MIKRO_ZONE_DMA */
-
-  for (u32 i = 0; i < _nrMappings; i++)
-    if (!(_mappings[i].flags & Mapping::SYS_RESERVED))
-    {
-      size_t cur = _mappings[i].vaddr + (_mappings[i].nrPages << 12);
-
-      if (cur > map_temp.vaddr)
-        map_temp.vaddr = cur;
-    }
 
   for (u32 i = 0; i < info->mods_count; i++)
   {
@@ -192,7 +183,7 @@ bool PagingInit::mapModules(multiboot_info_t *info)
         READ);
 
 #ifdef MIKRO_ZONE_DMA
-    if (map_temp.vaddr < _zoneNormalBegin)
+    if (map_temp.paddr < _zoneNormalBegin)
       map_temp.flags = Mapping::FREEABLE | Mapping::ZONE_DMA;
     else
       map_temp.flags = Mapping::FREEABLE;
@@ -267,7 +258,7 @@ void PagingInit::nrFreePages()
 {
   for (u32 i = 0; i < _nrMappings; i++)
   {
-    if (!(_mappings[i].flags & Mapping::FREEABLE) &&
+    if (!(_mappings[i].flags & Mapping::FREEABLE) ||
         (_mappings[i].flags & Mapping::SYS_RESERVED))
       _nrFreePages -= _mappings[i].nrPages;
   }

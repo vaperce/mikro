@@ -72,6 +72,9 @@ namespace mem
        * and set to 0.
        * Its size in pages is in the Mapping returned. The virtual and
        * physical addresses must be properly set before calling the next step.
+       *
+       * WARNING: modules are mapped after the virtual address used for
+       *          preallocation
        */
       Mapping *prealloc4PhysAllocator();
 

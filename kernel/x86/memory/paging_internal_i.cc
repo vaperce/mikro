@@ -33,6 +33,7 @@ namespace mem
 /* i386 case */
 Mapping maps[] = {
   /* SMP init page */
+  // TODO: issue with this page that is not mapped correctly
   {
     KERNEL_SMP_PAGE,
     1,
