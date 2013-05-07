@@ -72,7 +72,7 @@ bool PagingInit::setReserved(multiboot_info_t *info, size_t maxPhysical)
       if (ins_res.first == free.end())
         return false;
 
-      max = (unsigned long) startAddr + (map_entry->len & ~0xFFF) - 1;
+      max = (size_t) startAddr + (map_entry->len & ~0xFFF) - 1;
       if (max > _maxAddr)
         _maxAddr = max;
 
@@ -147,12 +147,9 @@ bool PagingInit::initPhysAllocators()
 
   for (u32 i = 0; i < _nrMappings; i++)
     if (!(_mappings[i].flags & Mapping::KERNEL_RESERVE) &&
-        !(_mappings[i].flags & Mapping::KERNEL_RESERVE))
+        !(_mappings[i].flags & Mapping::START_ALLOCATOR))
       if (!doAllocation(&_mappings[i]))
         return false;
-
-  if (!doAllocation(&_preallocMapping))
-    return false;
 
   if (!doAllocations(_startAllocator) || !doAllocations(_kernelReserve))
     return false;
@@ -228,25 +225,25 @@ bool PagingInit::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, size_t max)
 
   for (Set<PMemArea>::Iterator it = in.begin(); it != in.end(); ++it, ++itNext)
   {
-    if ((unsigned long) (*it).begin() > max)
+    if ((size_t) (*it).begin() > max)
         break;
 
     if (it == in.begin() && (*it).begin() != (void *) 0x0)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res = out.insert(PMemArea(0,
-              (void *) ((unsigned long) (*it).begin() - 1)));
+              (void *) ((size_t) (*it).begin() - 1)));
 
       if (ins_res.first == out.end())
         return false;
     }
 
-    if (itNext != in.end() && (unsigned long) (*itNext).begin() < max)
+    if (itNext != in.end() && (size_t) (*itNext).begin() < max)
     {
-      if ((unsigned long) (*it).end() + 1 != (unsigned long) (*itNext).begin())
+      if ((size_t) (*it).end() + 1 != (size_t) (*itNext).begin())
       {
         Pair<Set<PMemArea>::Iterator, bool> ins_res =
-          out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
-                (void *) ((unsigned long) (*itNext).begin() - 1)));
+          out.insert(PMemArea((void *) ((size_t) (*it).end() + 1),
+                (void *) ((size_t) (*itNext).begin() - 1)));
 
         if (ins_res.first == out.end())
           return false;
@@ -255,7 +252,7 @@ bool PagingInit::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, size_t max)
     else if ((*it).end() != (void *) max)
     {
       Pair<Set<PMemArea>::Iterator, bool> ins_res =
-        out.insert(PMemArea((void *) ((unsigned long) (*it).end() + 1),
+        out.insert(PMemArea((void *) ((size_t) (*it).end() + 1),
               (void *) max));
 
       if (ins_res.first == out.end())
@@ -284,14 +281,19 @@ bool PagingInit::doAllocation(Mapping *mapping)
   {
     if (mapping->flags & Mapping::FREEABLE)
     {
-      pmas = pi.physAllocator.fakeAllocate(
+      pmas = pi.physAllocator.earlyAllocate(
           mapping->paddr,
           mapping->nrPages,
           mapping->flags & Mapping::ZONE_DMA
           );
 
       if (!pmas)
+      {
+        log::fatal("Paging") << "Early mapping at P: 0x" << dsp::hex
+          << mapping->paddr << " V: 0x" << mapping->vaddr << " of "
+          << dsp::dec << mapping->nrPages << " page(s) failed";
         return false;
+      }
     }
     else
       pmas = 0;
