@@ -8,7 +8,7 @@ TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
 BOOTLOADER_CONFIG_FILE="mikrob.conf"
 USERLAND_PATH=userland/
-USERLAND_URL=ssh://git@git.lse.epita.fr/mikro-userland
+USERLAND_URL=https://bitbucket.org/julienfreche/mikro-userland.git
 
 usage()
 {
