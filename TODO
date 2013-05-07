@@ -17,6 +17,7 @@ Userland
 --------
 - forward IRQ to userland
 - copy_from_user and copy_to_user
+- save and restore SSE registers (and FP registers if needed)
 
 Debug
 -----
