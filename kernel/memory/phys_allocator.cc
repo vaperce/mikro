@@ -79,8 +79,8 @@ bool StdAllocator::init(size_t start, u32 nrPages,
   for (Set<PMemArea>::Iterator it = allocatableAreas.begin();
       it != allocatableAreas.end(); ++it)
   {
-    if ((unsigned long) (*it).end() < start ||
-        (unsigned long) (*it).begin() > endZone)
+    if ((size_t) (*it).end() < start ||
+        (size_t) (*it).begin() > endZone)
       continue;
 
     _nrAreas++;
@@ -92,19 +92,18 @@ bool StdAllocator::init(size_t start, u32 nrPages,
   for (Set<PMemArea>::Iterator it = allocatableAreas.begin();
       it != allocatableAreas.end(); ++it)
   {
-    if ((unsigned long) (*it).end() < start ||
-        (unsigned long) (*it).begin() > endZone)
+    if ((size_t) (*it).end() < start || (size_t) (*it).begin() > endZone)
       continue;
 
-    if ((unsigned long) (*it).begin() < start)
+    if ((size_t) (*it).begin() < start)
       mapStart = start;
     else
-      mapStart = (unsigned long) (*it).begin();
+      mapStart = (size_t) (*it).begin();
 
-    if ((unsigned long) (*it).end() > endZone)
+    if ((size_t) (*it).end() > endZone)
       mapNrPages = (endZone - mapStart + 1) >> 12;
     else
-      mapNrPages = ((unsigned long) (*it).end() - mapStart + 1) >> 12;
+      mapNrPages = ((size_t) (*it).end() - mapStart + 1) >> 12;
 
     _areas[curArea].begin = mapStart;
     _areas[curArea].itemRefs = (AllocItem **) preAlloc;
@@ -143,25 +142,62 @@ bool StdAllocator::init(size_t start, u32 nrPages,
   return true;
 }
 
-PMemArea *StdAllocator::fakeAllocate(size_t paddr, u8 order)
+PMemArea *StdAllocator::earlyAllocate(size_t paddr, u8 order)
 {
-  size_t areaID = 0;
+  size_t areaID = getAreaID(paddr, order);
+  size_t curPaddr = paddr;
+  size_t maxPaddr = _areas[areaID].begin + (_areas[areaID].maxRefs << 12);
 
-  for (size_t i = 0; i < _nrAreas; i++)
-    if (paddr >= _areas[i].begin &&
-        paddr + (bucketSize[order] << 12) <=
-        _areas[i].begin + (_areas[i].maxRefs << 12))
+  u8 curOrder = order;
+  AllocItem *item = 0;
+  AllocItem **itemRef;
+
+  while (curOrder < PALLOC_MAXBUCKET)
+  {
+    item = *getItemRef(curPaddr, areaID);
+    if (item)
     {
-      areaID = i;
+      curOrder = item->order();
       break;
     }
 
-  return new AllocItem((void *) paddr, order, areaID);
+    size_t buddyPaddr = curPaddr ^ (StdAllocator::bucketSize[curOrder] << 12);
+    if (unlikely(buddyPaddr > maxPaddr))
+      return 0;
+
+    if (buddyPaddr < curPaddr)
+      curPaddr = buddyPaddr;
+    else if (unlikely(*getItemRef(buddyPaddr, areaID) != 0))
+      return 0;
+
+    curOrder++;
+  }
+
+  if (unlikely(!item))
+    return 0;
+
+  while (curOrder != order)
+  {
+    AllocItem *splited = item->split();
+    itemRef = getItemRef(splited);
+    *itemRef = splited;
+    _buckets[curOrder--].erase(item);
+
+    _buckets[curOrder].push_front(item);
+    _buckets[curOrder].push_front(splited);
+
+    if (paddr >= (size_t) splited->begin())
+      item = splited;
+  }
+
+  _buckets[order].erase(item);
+  itemRef = getItemRef(item);
+  *itemRef = 0;
+  return item;
 }
 
 PMemArea *StdAllocator::allocate(int order)
 {
-  // TODO: do something better to be ok when no mem
   AllocItem *res = 0;
   AllocItem **itemRef;
 
@@ -177,6 +213,7 @@ PMemArea *StdAllocator::allocate(int order)
   {
     u8 curOrder = order + 1;
 
+    // FIXME: optimize
     while (curOrder < PALLOC_MAXBUCKET)
     {
       if (!_buckets[curOrder].empty())
@@ -245,14 +282,13 @@ void StdAllocator::deallocate(PMemArea *pma)
       break;
     else
     {
+      _buckets[curOrder].erase(buddy);
+      itemRef = getItemRef(buddy);
+      *itemRef = 0;
+
       if (buddyFirst)
       {
         buddy->merge();
-        itemRef = getItemRef(item);
-        *itemRef = 0;
-
-        _buckets[curOrder].erase(buddy);
-
         delete item;
 
         item = buddy;
@@ -260,11 +296,6 @@ void StdAllocator::deallocate(PMemArea *pma)
       else
       {
         item->merge();
-        itemRef = getItemRef(buddy);
-        *itemRef = 0;
-
-        _buckets[curOrder].erase(buddy);
-
         delete buddy;
       }
 
@@ -274,20 +305,22 @@ void StdAllocator::deallocate(PMemArea *pma)
 
 
   _buckets[curOrder].push_front(item);
+  itemRef = getItemRef(item);
+  *itemRef = item;
 
-  asmf::Atomic<ARCH_GENERIC>::sub(StdAllocator::bucketSize[item->order()],
+  asmf::Atomic<ARCH_GENERIC>::sub(StdAllocator::bucketSize[curOrder],
       &_allocPages);
-  asmf::Atomic<ARCH_GENERIC>::add(StdAllocator::bucketSize[item->order()],
+  asmf::Atomic<ARCH_GENERIC>::add(StdAllocator::bucketSize[curOrder],
       &_freePages);
 
   _lock.unlock();
 }
 
 StdAllocator::AllocItem**
-  StdAllocator::getItemRef(StdAllocator::AllocItem *item)
+  StdAllocator::getItemRef(size_t paddr, size_t areaID)
 {
-  Area *area = &_areas[item->areaID()];
-  size_t res = (size_t) item->begin() - area->begin;
+  Area *area = &_areas[areaID];
+  size_t res = paddr - area->begin;
   res = res >> 12;
 
   assert(res > area->maxRefs);
@@ -298,7 +331,8 @@ StdAllocator::AllocItem**
 StdAllocator::AllocItem *StdAllocator::findBuddy(StdAllocator::AllocItem *item,
     bool &firstOne)
 {
-  size_t res = ((size_t) item->begin()) ^ (1 << item->order());
+  size_t res = ((size_t) item->begin()) ^
+    (StdAllocator::bucketSize[item->order()] << 12);
   Area *area = &_areas[item->areaID()];
 
   res -= area->begin;
@@ -312,6 +346,23 @@ StdAllocator::AllocItem *StdAllocator::findBuddy(StdAllocator::AllocItem *item,
     ((size_t) resItem < (((size_t) item->begin() - area->begin) >> 12));
 
   return resItem;
+}
+
+size_t StdAllocator::getAreaID(size_t paddr, u8 order)
+{
+  size_t res = _nrAreas;
+
+  for (size_t i = 0; i < _nrAreas; i++)
+    if (paddr >= _areas[i].begin &&
+        paddr + (bucketSize[order] << 12) <=
+        _areas[i].begin + (_areas[i].maxRefs << 12))
+    {
+      res = i;
+      break;
+    }
+
+  assert(res == _nrAreas);
+  return res;
 }
 
 bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
@@ -330,7 +381,7 @@ bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
 
   return true;
 }
-List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
+List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
     bool zoneDMA)
 {
   PMemArea *pma;
@@ -341,7 +392,7 @@ List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
 
   while (nrPages > StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1])
   {
-    pma = fakeAllocateOrder(paddr, PALLOC_MAXBUCKET - 1, zoneDMA);
+    pma = earlyAllocateOrder(paddr, PALLOC_MAXBUCKET - 1, zoneDMA);
 
     if (!pma)
     {
@@ -360,7 +411,7 @@ List<PMemArea *> *PhysAllocator::fakeAllocate(size_t paddr, size_t nrPages,
 
   if (nrPages)
   {
-    pma = fakeAllocateOrder(paddr, StdAllocator::computeOrder(nrPages),
+    pma = earlyAllocateOrder(paddr, StdAllocator::computeOrder(nrPages),
         zoneDMA);
 
     if (!pma)
@@ -437,19 +488,19 @@ void PhysAllocator::deallocate(List<PMemArea *> *pmas)
     deallocateOrder(*it);
 }
 
-PMemArea *PhysAllocator::fakeAllocateOrder(size_t paddr, u8 order,
+PMemArea *PhysAllocator::earlyAllocateOrder(size_t paddr, u8 order,
     bool zoneDMA)
 {
   PMemArea *res = 0;
 
 #ifdef MIKRO_ZONE_DMA
   if (zoneDMA)
-    res = _zoneDMA.fakeAllocate(paddr, order);
+    res = _zoneDMA.earlyAllocate(paddr, order);
   else
 #else /* MIKRO_ZONE_DMA */
   (void) zoneDMA;
 #endif /* MIKRO_ZONE_DMA */
-    res = _zoneNormal.fakeAllocate(paddr, order);
+    res = _zoneNormal.earlyAllocate(paddr, order);
 
   res->up();
 
@@ -477,12 +528,22 @@ void PhysAllocator::deallocateOrder(PMemArea *pma)
   if (pma->isFree())
   {
 #ifdef MIKRO_ZONE_DMA
-    if ((unsigned long) pma->begin() < pi.impl.dmaEnd)
+    if ((size_t) pma->begin() < pi.impl.dmaEnd)
       _zoneDMA.deallocate(pma);
     else
 #endif /* MIKRO_ZONE_DMA */
       _zoneNormal.deallocate(pma);
   }
+}
+
+void PhysAllocator::deallocateOne(size_t paddr)
+{
+#ifdef MIKRO_ZONE_DMA
+  if ((size_t) paddr < pi.impl.dmaEnd)
+    _zoneDMA.deallocateOne(paddr);
+  else
+#endif /* MIKRO_ZONE_DMA */
+    _zoneNormal.deallocateOne(paddr);
 }
 
 }
