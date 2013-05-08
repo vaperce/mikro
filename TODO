@@ -43,4 +43,4 @@ Arch
 Misc:
 -----
 - Check if cpuid instruction is available.
-- New container with O(n) complexity, based on RBTree
+- Fix containers based on RB-Tree: O(n) => O(log(n))
