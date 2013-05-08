@@ -26,6 +26,21 @@ unsigned int StdAllocator::bucketSize[] =
   1024
 };
 
+unsigned int bucketAlign[] =
+{
+  0,
+  1 << 12,
+  3 << 12,
+  7 << 12,
+  15 << 12,
+  31 << 12,
+  63 << 12,
+  127 << 12,
+  255 << 12,
+  511 << 12,
+  1023 << 12
+};
+
 StdAllocator::AllocItem *StdAllocator::AllocItem::split()
 {
   assert(!_order);
@@ -113,25 +128,26 @@ bool StdAllocator::init(size_t start, u32 nrPages,
 
     size_t refOff = 0;
 
-    for (int order = PALLOC_MAXBUCKET - 1; order >= 0; --order)
+    int order;
+    while (mapNrPages)
     {
-      while (mapNrPages >= StdAllocator::bucketSize[order])
-      {
-        allocIt = new AllocItem((void *) mapStart, order, curArea);
+      /* Getting maximum order allocatable at this address */
+      for (order = PALLOC_MAXBUCKET - 1; order >= 0; --order)
+        if (!(mapStart & bucketAlign[order]) &&
+            StdAllocator::bucketSize[order] <= mapNrPages)
+          break;
 
-        if (!allocIt)
-          return false;
+      allocIt = new AllocItem((void *) mapStart, order, curArea);
 
-        _buckets[order].push_front(allocIt);
-        _areas[curArea].itemRefs[refOff] = allocIt;
+      if (!allocIt)
+        return false;
 
-        mapNrPages -= StdAllocator::bucketSize[order];
-        mapStart += (StdAllocator::bucketSize[order] << 12);
-        refOff += StdAllocator::bucketSize[order];
-      }
+      _buckets[order].push_front(allocIt);
+      _areas[curArea].itemRefs[refOff] = allocIt;
 
-      if (!mapNrPages)
-        break;
+      mapNrPages -= StdAllocator::bucketSize[order];
+      mapStart += (StdAllocator::bucketSize[order] << 12);
+      refOff += StdAllocator::bucketSize[order];
     }
 
     curArea++;
@@ -193,6 +209,10 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, u8 order)
   _buckets[order].erase(item);
   itemRef = getItemRef(item);
   *itemRef = 0;
+
+  _freePages -= StdAllocator::bucketSize[order];
+  _allocPages += StdAllocator::bucketSize[order];
+
   return item;
 }
 
