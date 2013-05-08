@@ -13,7 +13,7 @@ namespace task
     public:
       inline void init()
       {
-        arch.init();  
+        arch.init();
       }
 
       void updateCurrentTime(Task *task);

@@ -1,32 +1,58 @@
 #ifndef SCHEDULER_HH_
 # define SCHEDULER_HH_
 
+# include <map.hh>
 # include <scheduler_rr.hh>
+# include <spinlock.hh>
 # include <task_manager.hh>
 
 namespace scheduler
 {
-
   class Scheduler
   {
     public:
-      void addTask(task::Task *task)
+      Scheduler()
+        : _lastPID(0)
+      { }
+
+      bool add(task::Task *task);
+      void changeStatus(task::Task *task, u32 status);
+
+      task::Task *getTask(size_t pid)
       {
-        algo.addTask(task);
+        Map<size_t, task::Task *>::Iterator it = _tasks.find(pid);
+        if (it == _tasks.end())
+          return 0;
+
+        return (*it).second;
       }
 
       inline void schedule()
       {
-        algo.schedule();
+        _algo.schedule();
       }
 
       inline void idle()
       {
-        algo.idle();
+        _algo.idle();
       }
 
     private:
-      SchedulerImpl<SCHEDULER> algo;
+      SchedulerImpl<SCHEDULER> _algo;
+      Map<size_t, task::Task *> _tasks;
+      Spinlock _slTasks;
+      size_t _lastPID;
+
+      bool getNewPID(size_t &newPID)
+      {
+        /*
+         * TODO: fix the following issues
+         *  - PID starvation
+         *  - PID randomization
+         */
+        newPID = ++_lastPID;
+        return true;
+      }
   };
 
   extern Scheduler scheduler;
