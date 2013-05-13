@@ -12,6 +12,7 @@ namespace cpu
 {
 
 CPU* __percpu myself;
+u8 number = 1;
 
 CPU::CPU(u32 i)
   : id (i),
