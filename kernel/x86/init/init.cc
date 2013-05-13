@@ -67,6 +67,7 @@ int initAp(u32 id)
   mem::manager.init();
   smp::initCpuVar();
   cpu::myself = new cpu::CPU(id);
+  cpu::cpus[id] = cpu::myself;
   cpu::features.init();
   task::manager.init();
 

@@ -68,9 +68,11 @@ void SMPManagerImpl<x86>::init()
 
   initCpuVar();
 
-  cpu::myself = new cpu::CPU(currentCpuId++);
-
   cpu_count = acpi::manager.madt->getCPUCount();
+  cpu::myself = new cpu::CPU(currentCpuId++);
+  cpu::cpus = new cpu::CPU*[cpu_count];
+  cpu::cpus[currentCpuId - 1] = cpu::myself;
+
   if (cpu_count > 1)
   {
     cpu::number = cpu_count;
