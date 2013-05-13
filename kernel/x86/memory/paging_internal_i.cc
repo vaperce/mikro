@@ -33,6 +33,7 @@ namespace mem
 /* i386 case */
 Mapping maps[] = {
   /* SMP init page */
+  // TODO: issue with this page that is not mapped correctly
   {
     KERNEL_SMP_PAGE,
     1,
@@ -402,9 +403,7 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
     {
       if (bound_pt == 0x400)
       {
-        PMemArea *pma = pi.physAllocator.fakeAllocateOrder(pde->addr, 0,
-            (pde->addr < pi.impl.dmaEnd));
-        pi.physAllocator.deallocateOrder(pma);
+        pi.physAllocator.deallocateOne(pde->addr);
 
         _basics.pdt_delete(pde);
         continue;
@@ -467,15 +466,10 @@ void *PageTableUser::getPaddr(void *pd_vaddr, void *vaddr)
 void PageTableUser::clear(void *pd_vaddr)
 {
   Pde *pde = (Pde *) pd_vaddr;
-  PMemArea *pma;
 
   for (u32 i = 0; i < 0x400; i++)
     if (pde->p)
-    {
-      pma = pi.physAllocator.fakeAllocateOrder(pde->addr, 0,
-          (pde->addr < pi.impl.dmaEnd));
-      pi.physAllocator.deallocateOrder(pma);
-    }
+      pi.physAllocator.deallocateOne(pde->addr);
 
   pi.kASInternal.kunmap(pd_vaddr);
 }

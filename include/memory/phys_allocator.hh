@@ -81,10 +81,14 @@ namespace mem
       bool init(size_t start, size_t nrPages, Set<PMemArea> &allocatableAreas,
           void *preAlloc);
 
-      PMemArea *fakeAllocate(size_t paddr, u8 order);
-
       PMemArea *allocate(int order);
+      PMemArea *earlyAllocate(size_t paddr, u8 order);
+
       void deallocate(PMemArea *pma);
+      void deallocateOne(size_t paddr)
+      {
+        deallocate(new AllocItem((void *) paddr, 1, getAreaID(paddr, 0)));
+      }
 
       void *begin()
       {
@@ -164,7 +168,12 @@ namespace mem
       ListEmbedded<AllocItem> _buckets[PALLOC_MAXBUCKET];
 
       AllocItem *findBuddy(AllocItem *item, bool &firstOne);
-      AllocItem **getItemRef(AllocItem *item);
+      AllocItem **getItemRef(AllocItem *item)
+      {
+        return getItemRef((size_t) item->begin(), item->areaID());
+      }
+      AllocItem **getItemRef(size_t paddr, size_t areaID);
+      size_t getAreaID(size_t paddr, u8 order);
 
       size_t _startAddr;
       size_t _nrPages;
@@ -183,15 +192,16 @@ namespace mem
       bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
           size_t zoneNormalBegin, size_t maxAddr);
 
-      List<PMemArea *> *fakeAllocate(size_t paddr, size_t nrPages,
+      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
           bool zoneDMA = false);
       List<PMemArea *> *allocate(size_t nrPages, u16 flags);
       void deallocate(List<PMemArea *> *pmas);
 
-      PMemArea *fakeAllocateOrder(size_t paddr, u8 order,
+      PMemArea *earlyAllocateOrder(size_t paddr, u8 order,
           bool zoneDMA = false);
       PMemArea *allocateOrder(u8 order, u16 flags);
       void deallocateOrder(PMemArea *pma);
+      void deallocateOne(size_t paddr);
 
 #if 0
       PMemArea *getReserved(void *paddr, size_t nrPages)
