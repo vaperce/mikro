@@ -22,7 +22,10 @@ namespace task
     size_t pid;
     mem::AddressSpace* as;
     u32 status;
+
+    /* IPC */
     void *receive_vaddr;
+    size_t receive_size;
 
     /* Time management */
     uint64_t          run_start;
