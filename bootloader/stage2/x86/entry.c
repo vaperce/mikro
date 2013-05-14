@@ -119,12 +119,24 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
       case ('k'):
         {
           char* k_name = &(config_file[2]);
+          char* cmd_line = 0;
 
-          while (config_file[0] != '\n')
+          config_file += 2;
+          while (config_file[0] != '\n' && config_file[0] != ' ')
             config_file++;
+
+          // Retrieve the command line
+          if (config_file[0] == ' ')
+          {
+            config_file[0] = 0;
+            cmd_line = ++config_file;
+            while (config_file[0] != '\n')
+              config_file++;
+          }
           config_file[0] = 0;
           config_file++;
 
+          //addMultibootCommandLine();
           elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
           break;
         }
