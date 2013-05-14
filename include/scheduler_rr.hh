@@ -8,7 +8,7 @@
 # include <task_manager.hh>
 # include <scheduler_common.hh>
 # include <types.hh>
-# include <list.hh>
+# include <list_embedded.hh>
 # include <spinlock.hh>
 # include <compiler_tools.hh>
 
@@ -21,11 +21,12 @@ namespace scheduler
     public:
       SchedulerImpl<RoundRobin>();
       void addTask(task::Task *task);
+      void removeTask(task::Task *task);
       void schedule();
       __noreturn void idle();
 
     private:
-      List<task::Task*> _tasks;
+      ListEmbedded<task::Task> _tasks;
       Spinlock          _sltasks;
   };
 }

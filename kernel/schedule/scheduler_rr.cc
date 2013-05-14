@@ -20,6 +20,16 @@ namespace scheduler
     _sltasks.unlock();
   }
 
+  void SchedulerImpl<RoundRobin>::removeTask(task::Task *task)
+  {
+    if (cpu::myself->current_task == task)
+      return;
+
+    _sltasks.lock();
+    _tasks.erase(task);
+    _sltasks.unlock();
+  }
+
   void SchedulerImpl<RoundRobin>::schedule()
   {
     task::Task* cur_task = cpu::myself->current_task;

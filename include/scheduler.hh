@@ -16,7 +16,11 @@ namespace scheduler
       { }
 
       bool add(task::Task *task);
-      void changeStatus(task::Task *task, u32 status);
+      void remove(task::Task *task);
+      /*
+       * FIXME: This is the generic function, check ALLOW_RECEIVE before using
+       */
+      bool changeStatus(task::Task *task, u32 status);
 
       task::Task *getTask(size_t pid)
       {

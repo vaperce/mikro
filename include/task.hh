@@ -1,6 +1,7 @@
 #ifndef TASK_HH_
 # define TASK_HH_
 
+# include <list_embedded.hh>
 # include <paging.hh>
 # include <types.hh>
 
@@ -15,10 +16,13 @@ namespace task
   };
 
   struct Task
+    : ListEmbeddedItem<Task>
   {
     /* env */
+    size_t pid;
     mem::AddressSpace* as;
     u32 status;
+    void *receive_vaddr;
 
     /* Time management */
     uint64_t          run_start;

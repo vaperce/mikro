@@ -23,6 +23,7 @@ bool Scheduler::add(task::Task *task)
     return false;
   }
 
+  task->pid = pid;
   Pair<Map<size_t, task::Task *>::Iterator, bool> insert_res =
     _tasks.insert(make_pair(pid, task));
 
@@ -38,25 +39,37 @@ bool Scheduler::add(task::Task *task)
   return true;
 }
 
-void Scheduler::changeStatus(task::Task *task, u32 status)
+void Scheduler::remove(task::Task *task)
+{
+  // TODO
+  (void) task;
+}
+
+bool Scheduler::changeStatus(task::Task *task, u32 status)
 {
   switch (status)
   {
     case task::RUNNING:
-      // TODO
+      if ((task->status & task::RUNNING))
+        return false;
+
+      _algo.addTask(task);
+      task->status |= task::RUNNING;
       break;
 
     case task::ASLEEP:
-      // TODO
-      break;
+      if (!(task->status & task::RUNNING))
+        return false;
 
-    case task::ALLOW_RECEIVE:
-      task->status |= task::ALLOW_RECEIVE;
+      _algo.removeTask(task);
+      task->status &= ~task::RUNNING;
       break;
 
     default:
-      break;
+      return false;
   }
+
+  return true;
 }
 
 }
