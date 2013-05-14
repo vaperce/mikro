@@ -136,7 +136,7 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
           config_file[0] = 0;
           config_file++;
 
-          //addMultibootCommandLine();
+          addMultibootCommandLine(&info, cmd_line);
           elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
           break;
         }

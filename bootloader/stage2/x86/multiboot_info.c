@@ -62,6 +62,15 @@ static void create_mods_info(multiboot_info_t* info)
   info->mods_addr = (multiboot_uint32_t)mods;
 }
 
+void addMultibootCommandLine(multiboot_info_t* info, char* start)
+{
+  if (!start)
+    return;
+
+  info->flags |= MULTIBOOT_INFO_CMDLINE;
+  info->cmdline = (multiboot_uint32_t)start;
+}
+
 int addMultibootModule(multiboot_info_t* info, void* start, void* end,
                        const char* name)
 {
@@ -83,6 +92,7 @@ int fillMultibootInfo(struct multiboot_header* header,
                       u32 entry_number)
 {
   info->flags = 0;
+  info->cmdline = 0;
 
   if ((header->flags & MULTIBOOT_MEMORY_INFO) > 0)
   {
