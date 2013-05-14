@@ -310,7 +310,7 @@ MAKE = $MAKE
 
 # Emulators
 QEMU = qemu-system-$TARGET_ARCH
-QEMU_SMP_OPTION = -smp cores=2
+QEMU_OPTION = -smp cores=2
 BOCHS= bochs
 
 # Utils
