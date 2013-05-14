@@ -12,6 +12,9 @@
 # include <arch_template.hh>
 # include <types.hh>
 
+
+
+
 namespace asmf
 {
 
@@ -412,8 +415,8 @@ namespace atomic
   inline void inc16(u16 *a)
   {
     __asm__ __volatile__ ( \
-      "lock incw %0\n" \
-      : "+m" (*a) \
+      "lock incw (%0)\n" \
+      : "+r" (a) \
       );
   }
 

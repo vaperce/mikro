@@ -16,4 +16,9 @@
 # define FS_RELATIVE address_space(257)
 # define __percpu __attribute__((FS_RELATIVE, section(".cpuvar")))
 
+template <typename T> inline T alwaysFromMem(T var)
+{
+  return (*(volatile T *)&(var));
+}
+
 #endif /* !COMPILER_TOOLS_HH_ */

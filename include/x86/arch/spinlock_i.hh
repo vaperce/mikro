@@ -9,6 +9,7 @@
 
 #include "arch_template.hh"
 #include "arch/asm.hh"
+#include "compiler_tools.hh"
 #include "types.hh"
 
 template<typename T>
@@ -40,7 +41,7 @@ class SpinlockImpl<x86>
 
         asmf::atomic::asm_pause();
 
-        buff.queue.head = _lock.queue.head;
+        buff.queue.head = alwaysFromMem(_lock.queue.head);
       }
 
       asmf::atomic::asm_mbarrier();
