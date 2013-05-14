@@ -22,7 +22,7 @@ namespace scheduler
 
   void SchedulerImpl<RoundRobin>::removeTask(task::Task *task)
   {
-    if (cpu::myself->current_task == task)
+    if (cpu::myself->current_task != task)
       return;
 
     _sltasks.lock();
