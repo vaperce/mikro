@@ -12,6 +12,8 @@
 # define SYS_MMAP 0
 # define SYS_MUNMAP 1
 # define SYS_MAP_CHANGE_RIGHTS 2
+# define SYS_RECEIVE 3
+# define SYS_SEND 4
 
 # define SYSCALL_COMMON_LAST (SYS_MAP_CHANGE_RIGHTS)
 
@@ -43,6 +45,8 @@ namespace syscall
 __asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
 __asmcall int sys_munmap(void* vaddr);
 __asmcall int sys_map_change_rights(void* vaddr, u16 flags);
+__asmcall int sys_receive(void* vaddr, size_t size);
+__asmcall int sys_send(size_t pid, void* vaddr, size_t size);
 
 # endif /* !ASM_FILE */
 
