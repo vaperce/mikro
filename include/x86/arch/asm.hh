@@ -307,7 +307,7 @@ struct Atomic<x86>
    */
   static u8 cas8(u8 a, u8 b, u8 *c)
   {
-    register int accu = a;
+    register u8 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgb %2, %0\n" \
@@ -328,7 +328,7 @@ struct Atomic<x86>
    */
   static u16 cas16(u16 a, u16 b, u16 *c)
   {
-    register int accu = a;
+    register u16 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgw %2, %0\n" \
@@ -349,7 +349,7 @@ struct Atomic<x86>
    */
   static u32 cas32(u32 a, u32 b, u32 *c)
   {
-    register int accu = a;
+    register u32 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgl %2, %0\n" \
@@ -370,7 +370,7 @@ struct Atomic<x86>
    */
   static u64 cas64(u64 a, u64 b, u64 *c)
   {
-    register int accu = a;
+    register u64 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgq %2, %0\n" \
