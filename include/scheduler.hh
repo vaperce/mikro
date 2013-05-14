@@ -20,7 +20,7 @@ namespace scheduler
         algo.schedule();
       }
 
-      inline void idle()
+      inline __noreturn void idle()
       {
         algo.idle();
       }
