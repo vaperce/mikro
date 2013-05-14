@@ -81,12 +81,12 @@ namespace mem
 {
   inline void lgdt(void* addr)
   {
-    __asm__ __volatile__ ("lgdtl %0" : : "m" (*(void**)addr));
+    __asm__ __volatile__ ("lgdt %0" : : "m" (*(void**)addr));
   }
 
   inline void* sgdt(void* addr)
   {
-    __asm__ __volatile__ ("sgdtl %0" : "=m" (*(void**)addr));
+    __asm__ __volatile__ ("sgdt %0" : "=m" (*(void**)addr));
     return addr;
   }
 
@@ -127,7 +127,7 @@ namespace irq
 
   inline void lidt(void* addr)
   {
-    __asm__ __volatile__ ("lidtl %0" : : "m" (*(void**)addr));
+    __asm__ __volatile__ ("lidt %0" : : "m" (*(void**)addr));
   }
 
 }
