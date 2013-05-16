@@ -41,8 +41,8 @@ bool Scheduler::add(task::Task *task)
 
 void Scheduler::remove(task::Task *task)
 {
-  // TODO
-  (void) task;
+  _algo.removeTask(task);
+  task->status &= ~task::RUNNING;
 }
 
 bool Scheduler::changeStatus(task::Task *task, u32 status)
