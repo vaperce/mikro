@@ -26,5 +26,6 @@ u8 multibootAlignModule(struct multiboot_header* header);
 
 int addMultibootModule(multiboot_info_t* info, void* start, void* end,
                        const char* name);
+void addMultibootCommandLine(multiboot_info_t* info, char* start);
 
 #endif /* !MULTIBOOT_INFO_H_ */

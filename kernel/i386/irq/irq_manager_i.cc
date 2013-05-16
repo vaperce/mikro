@@ -23,13 +23,13 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void generalFault(struct irq::RegsDump*)
+extern "C" void __noreturn generalFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "General Protection Fault";
   panic();
 }
 
-extern "C" void doubleFault(struct irq::RegsDump*)
+extern "C" void __noreturn doubleFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "Double Fault";
   panic();

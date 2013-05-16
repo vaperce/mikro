@@ -41,7 +41,7 @@ namespace scheduler
         _algo.schedule();
       }
 
-      inline void idle()
+      inline __noreturn void idle()
       {
         _algo.idle();
       }

@@ -54,6 +54,7 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 
 void SMPManagerImpl<x86>::init()
 {
+  u32 cpu_count = 1;
   MPManager mp_manager;
 
   if (! mp_manager.init())
@@ -67,10 +68,16 @@ void SMPManagerImpl<x86>::init()
 
   initCpuVar();
 
+  cpu_count = acpi::manager.madt->getCPUCount();
   cpu::myself = new cpu::CPU(currentCpuId++);
+  cpu::cpus = new cpu::CPU*[cpu_count];
+  cpu::cpus[currentCpuId - 1] = cpu::myself;
 
-  if (acpi::manager.madt->getCPUCount())
+  if (cpu_count > 1)
+  {
+    cpu::number = cpu_count;
     _wakeAllAPs(mp_manager.getBSPApicID());
+  }
 }
 
 void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)

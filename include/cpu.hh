@@ -24,6 +24,8 @@ namespace cpu
   };
 
   extern CPU* __percpu myself;
+  extern u8 number;
+  extern CPU** cpus;
 }
 
 #endif /* !CPU_HH_ */

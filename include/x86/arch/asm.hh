@@ -12,6 +12,9 @@
 # include <arch_template.hh>
 # include <types.hh>
 
+
+
+
 namespace asmf
 {
 
@@ -127,7 +130,7 @@ namespace irq
 
   inline void lidt(void* addr)
   {
-    __asm__ __volatile__ ("lidtl %0" : : "m" (*(void**)addr));
+    __asm__ __volatile__ ("lidt %0" : : "m" (*(void**)addr));
   }
 
 }
@@ -307,7 +310,7 @@ struct Atomic<x86>
    */
   static u8 cas8(u8 a, u8 b, u8 *c)
   {
-    register int accu = a;
+    register u8 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgb %2, %0\n" \
@@ -328,7 +331,7 @@ struct Atomic<x86>
    */
   static u16 cas16(u16 a, u16 b, u16 *c)
   {
-    register int accu = a;
+    register u16 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgw %2, %0\n" \
@@ -349,7 +352,7 @@ struct Atomic<x86>
    */
   static u32 cas32(u32 a, u32 b, u32 *c)
   {
-    register int accu = a;
+    register u32 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgl %2, %0\n" \
@@ -370,7 +373,7 @@ struct Atomic<x86>
    */
   static u64 cas64(u64 a, u64 b, u64 *c)
   {
-    register int accu = a;
+    register u64 accu = a;
 
     __asm__ __volatile__ ( \
       "cmpxchgq %2, %0\n" \
@@ -412,8 +415,8 @@ namespace atomic
   inline void inc16(u16 *a)
   {
     __asm__ __volatile__ ( \
-      "lock incw %0\n" \
-      : "+m" (*a) \
+      "lock incw (%0)\n" \
+      : "+r" (a) \
       );
   }
 
