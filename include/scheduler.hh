@@ -31,6 +31,11 @@ namespace scheduler
         return (*it).second;
       }
 
+      inline void directSchedule(task::Task *task)
+      {
+        _algo.directSchedule(task);
+      }
+
       inline void schedule()
       {
         _algo.schedule();

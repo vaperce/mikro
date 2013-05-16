@@ -22,6 +22,7 @@ namespace scheduler
       SchedulerImpl<RoundRobin>();
       void addTask(task::Task *task);
       void removeTask(task::Task *task);
+      void directSchedule(task::Task *task);
       void schedule();
       __noreturn void idle();
 
