@@ -23,6 +23,8 @@ extern void * _bootpt1;
 extern void * _extrapt;
 extern void * _bootstack;
 
+extern char *k_cmd;
+
 #define KERNEL 0x80
 #define NO_CHANGE 0x100
 
@@ -535,6 +537,16 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   }
 
   pagingInit.finalize();
+
+  /* Map command line */
+  if (info->flags & MULTIBOOT_INFO_CMDLINE)
+  {
+    size_t len = strlen((char *) info->cmdline) + 1;
+    k_cmd = new char[len];
+    memcpy(k_cmd, (char *) info->cmdline, len);
+  }
+  else
+    k_cmd = 0;
 
   /* Remove low memory mapping */
   // TODO: keep the address to free it later

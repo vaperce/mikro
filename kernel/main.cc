@@ -17,6 +17,8 @@
 #include <init.hh>
 #include <init_daemon.hh>
 
+char *k_cmd;
+
 extern "C" __noreturn __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
