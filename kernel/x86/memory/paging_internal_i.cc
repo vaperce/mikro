@@ -71,7 +71,7 @@ Mapping maps[] = {
     0x0,
     KERNEL_NR_PT,
     Mapping::NONE,
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE
+    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END
   },
 
   /* Page Table Directory */
@@ -79,7 +79,7 @@ Mapping maps[] = {
     KERNEL_NR_PT << 12,
     1,
     Mapping::FREEABLE,
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE + (KERNEL_NR_PT << 12)
+    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END + (KERNEL_NR_PT << 12)
   },
 
   /* Reserved kernel pages */
@@ -87,8 +87,7 @@ Mapping maps[] = {
     (KERNEL_NR_PT + 1) << 12,
     KRESERVE_START,
     Mapping::FREEABLE | Mapping::KERNEL_RESERVE,
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        ((KERNEL_NR_PT + 1) << 12)
+    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END + ((KERNEL_NR_PT + 1) << 12)
   },
 
   /* Start allocator kernel pages */
@@ -96,8 +95,8 @@ Mapping maps[] = {
     (KERNEL_NR_PT + KRESERVE_START + 1) << 12,
     KERNEL_START_NR_PAGES,
     Mapping::FREEABLE | Mapping::START_ALLOCATOR,
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-        ((KERNEL_NR_PT + KRESERVE_START + 1) << 12)
+    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END +
+      ((KERNEL_NR_PT + KRESERVE_START + 1) << 12)
   }
 };
 
@@ -516,8 +515,7 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   Mapping *preallocMap = pagingInit.prealloc4PhysAllocator();
   preallocMap->paddr = (size_t) _tools.bestArea(info,
       kmap.paddr + kmap.binSize + kmap.dataSize, preallocMap->nrPages << 12);
-  preallocMap->vaddr =
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
+  preallocMap->vaddr = KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END +
     ((KERNEL_NR_PT + KRESERVE_START + KERNEL_START_NR_PAGES + 1) << 12);
 
   pageTableKernel.add((void *) preallocMap->paddr, (void *) preallocMap->vaddr,
@@ -555,9 +553,8 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   Pte *pte = (Pte *) smpPt;
   pte++;
   _basics.pt_change(pte, (void *) KERNEL_SMP_PAGE, READ | WRITE | KERNEL);
-  Pde *pde =
-    (Pde *) KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE +
-      KERNEL_NR_PT * 0x1000;
+  Pde *pde = (Pde *) (KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END +
+    KERNEL_NR_PT * 0x1000);
   _basics.pdt_change(pde, (void *) kernelAD.getPaddr(smpPt),
       READ | WRITE | KERNEL);
   asmf::mem::reloadCR3();
@@ -653,8 +650,7 @@ bool PagingInternalImpl<x86>::moveKernel(multiboot_info_t *info,
   /* init pd entries for kernel mapping */
   u32 dest = KERNEL_COPY_VADDR + kmap.binSize;
   u32 pt_paddr = (u32) kmap.paddr + kmap.binSize;
-  pageTableKernel.init(pt_paddr,
-      KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE);
+  pageTableKernel.init(pt_paddr, KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END);
 
   u32 pdt_paddr = pt_paddr + KERNEL_NR_PT * 0x1000;
   u32 pdt_vaddr = dest + KERNEL_NR_PT * 0x1000;
