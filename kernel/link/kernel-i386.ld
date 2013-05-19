@@ -9,7 +9,7 @@ PHDRS
 
 SECTIONS
 {
-  . = 0xC0010000 + SIZEOF_HEADERS;
+  . = 0xC0000000 + SIZEOF_HEADERS;
 
   .text ALIGN (0x1000):
   {
@@ -56,22 +56,24 @@ SECTIONS
     _ebss = .;
   } :default
 
-  .pagetables ALIGN(0x1000) (NOLOAD) :
-  {
-    _bootpdt = .;
-    . = . + 0x1000;
-    _bootpt = .;
-    _bootpt_entry = . | 0x7;
-    . = . + 0x1000;
-    _extrapt = .;
-    . = . + 0x1000;
-  } :default
-
-
   .kstack ALIGN(0x1000) (NOLOAD) :
   {
     . = . + 0x1000;
     _bootstack = .;
+  } :default
+
+  .pagetables ALIGN(0x1000) (NOLOAD) :
+  {
+    _bootpdt = .;
+    . = . + 0x1000;
+    _bootpt1 = .;
+    _bootpt1_entry = . | 0x7;
+    . = . + 0x1000;
+    _bootpt2 = .;
+    _bootpt2_entry = . | 0x7;
+    . = . + 0x1000;
+    _extrapt = .;
+    . = . + 0x1000;
   } :default
 
   .cpuvar 0 (NOLOAD):

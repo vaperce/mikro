@@ -20,8 +20,9 @@
 #define USER_AS_END               0xFFFFFFFF
 
 #define KERNEL_LOAD_ADDR          0x10000
-#define VIRT2PHYS(addr)           ((addr) - KERNEL_AS_BEGIN)
-#define PHYS2VIRT(addr)           ((addr) + KERNEL_AS_BEGIN)
+#define KERNEL_VIRTPHYS_OFFSET    0x100000
+#define VIRT2PHYS(addr)           ((addr) - \
+                                  (KERNEL_AS_BEGIN - KERNEL_VIRTPHYS_OFFSET))
 #define KERNEL_NR_PT              256
 
 #define KERNEL_ZONE_DMA_START     0
@@ -37,6 +38,7 @@
 
 #define KERNEL_VIDEO_MEM          0xB0000
 #define KERNEL_VIDEO_MEM_SIZE     0x10000
+#define KERNEL_VIDEO_MEM_END      (KERNEL_VIDEO_MEM + KERNEL_VIDEO_MEM_SIZE)
 
 #define KERNEL_SMP_VECT           0x1
 #define KERNEL_SMP_PAGE           (KERNEL_SMP_VECT << 12)
