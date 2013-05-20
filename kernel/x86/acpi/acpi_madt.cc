@@ -29,6 +29,8 @@ MADTManager::~MADTManager()
 bool MADTManager::init(RSDTManager* rsdp)
 {
   _apic_ids = new u8[MAX_CPU_NUMBER];
+  if (!_apic_ids)
+    return false;
   return findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 
