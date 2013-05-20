@@ -397,10 +397,11 @@ namespace atomic
   inline u32 xadd(u32 src, u32 *dest)
   {
     register u32 res = src;
+    register u32 *d = dest;
     __asm__ __volatile__ ( \
       "lock xadd %0, (%1)\n" \
-      : "=r" (res), "+r" (dest) \
-      : \
+      : "+r" (res) \
+      : "r" (d) \
       );
 
     return res;
