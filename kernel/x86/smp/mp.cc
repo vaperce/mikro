@@ -54,7 +54,7 @@ void MPManager::release()
 bool MPManager::init()
 {
   _ap_apic_ids = new u8[AP_MAX];
-  return (_searchFloating() && _parseConfigTableHeader());
+  return (_ap_apic_ids && _searchFloating() && _parseConfigTableHeader());
 }
 
 bool MPManager::_searchFloatingInZone(void* addr, size_t len)
