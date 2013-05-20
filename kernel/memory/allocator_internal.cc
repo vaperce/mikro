@@ -4,8 +4,9 @@
  * \brief internal functions needed to allocate memory
  */
 
-#include "memory/allocator_internal.hh"
+#include "allocator.hh"
 #include "errors.hh"
+#include "memory/allocator_internal.hh"
 #include "paging.hh"
 
 #define FREE_BIT 0x40

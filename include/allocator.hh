@@ -24,7 +24,7 @@ enum NewFlags
  * \param flags requested memory flags
  * \return NULL if something wrong append, memory address if OK
  */
-void *operator new(size_t size, u16 flags);
+void *operator new(size_t size, u16 flags) noexcept;
 
 /**
  * \fn operator new
@@ -33,7 +33,7 @@ void *operator new(size_t size, u16 flags);
  * \param size requested memory size
  * \return NULL if something wrong append, memory address if OK
  */
-void *operator new(size_t size);
+void *operator new(size_t size) noexcept;
 
 /**
  * \fn operator new[]
@@ -42,7 +42,7 @@ void *operator new(size_t size);
  * \param size requested memory size
  * \return NULL if something wrong append, memory address if OK
  */
-void *operator new[](size_t size);
+void *operator new[](size_t size) noexcept;
 
 /**
  * \fn operator delete
