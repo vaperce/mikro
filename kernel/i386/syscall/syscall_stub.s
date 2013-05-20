@@ -6,6 +6,7 @@
 
 .global syscall_entry
 syscall_entry:
+  push %fs
   push %ds
   push %eax
   movw $KERNEL_DATA_SEL, %ax
@@ -41,4 +42,5 @@ syscall_ret:
   pop %edi
   pop %ebp
   pop %ds
+  pop %fs
   iret
