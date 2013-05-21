@@ -12,7 +12,6 @@
 /*
  * TODO:
  *  - add standard error codes
- *  - SMP issues
  */
 
 __asmcall int sys_receive(void* vaddr, size_t size)
@@ -59,7 +58,7 @@ __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
     return -1;
 
   memcpy(copyPtr, vaddr, size);
-  // TODO: set properly syscall return
+  mem::kernelAD.munmap(copyPtr);
 
   scheduler::scheduler.directSchedule(task);
 
