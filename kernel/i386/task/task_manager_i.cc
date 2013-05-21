@@ -131,4 +131,11 @@ namespace task
 
     return task;
   }
+
+  __noreturn void TaskManagerImpl<i386>::idle()
+  {
+    asmf::irq::sti();
+    while (1)
+      asmf::hlt();
+  }
 }

@@ -24,7 +24,6 @@ namespace scheduler
       void removeTask(task::Task *task);
       void directSchedule(task::Task *task);
       void schedule();
-      __noreturn void idle();
 
     private:
       ListEmbedded<task::Task> _tasks;

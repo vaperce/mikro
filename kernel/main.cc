@@ -17,7 +17,7 @@
 #include <init.hh>
 #include <init_daemon.hh>
 
-extern "C" __noreturn __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
+extern "C" __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
@@ -39,6 +39,4 @@ extern "C" __noreturn __asmcall void k_main(unsigned long magic, multiboot_info_
     task::Task* task = task::manager.build(as, (size_t)entry, 3);
     scheduler::scheduler.add(task);
   }
-
-  scheduler::scheduler.idle();
 }

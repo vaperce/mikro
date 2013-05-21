@@ -80,6 +80,7 @@ namespace task
       void switchTo(Task *from, Task *to);
       Task* build(uint32_t entry, u8 dpl);
       Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl);
+      __noreturn void idle();
 
     private:
       tss _tss;

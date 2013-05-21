@@ -40,8 +40,6 @@ extern "C" __asmcall void startAPKernel()
   initAp(myId);
 
   log::debug("AP") << "Init done";
-
-  scheduler::scheduler.idle();
 }
 
 namespace smp

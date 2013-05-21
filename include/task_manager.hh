@@ -33,6 +33,11 @@ namespace task
         return arch.build(as, entry, dpl);
       }
 
+      __noreturn void idle()
+      {
+        arch.idle();
+      }
+
     private:
       TaskManagerImpl<ARCH> arch;
   };

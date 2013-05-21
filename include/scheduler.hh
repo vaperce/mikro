@@ -41,11 +41,6 @@ namespace scheduler
         _algo.schedule();
       }
 
-      inline __noreturn void idle()
-      {
-        _algo.idle();
-      }
-
     private:
       SchedulerImpl<SCHEDULER> _algo;
       Map<size_t, task::Task *> _tasks;
