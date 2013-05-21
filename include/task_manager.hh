@@ -28,16 +28,6 @@ namespace task
         arch.switchTo(task_from, task_to);
       }
 
-      Task* build(uint32_t entry, u8 dpl)
-      {
-        return arch.build(entry, dpl);
-      }
-
-      Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
-      {
-        return arch.build(as, entry, dpl);
-      }
-
       __noreturn void idle()
       {
         arch.idle();

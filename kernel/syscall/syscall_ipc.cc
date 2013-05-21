@@ -10,31 +10,26 @@
 #include "syscall.hh"
 
 /*
- * TODO:
- *  - add standard error codes
+ * TODO: add standard error codes
  */
 
 __asmcall int sys_receive(void* vaddr, size_t size)
 {
   task::Task* task = cpu::myself->current_task;
 
-  if (task->status == task::RUNNING)
-  {
-    scheduler::scheduler.remove(task);
+  // TODO: handle page fault if error on send
+  if ((size_t) vaddr >= KERNEL_AS_BEGIN)
+    return -1;
+  // TODO: handle more than one page size
+  if (size > 0x1000)
+    return -1;
 
-    // TODO: handle page fault if error on send
-    if ((size_t) vaddr >= KERNEL_AS_BEGIN)
-      return -1;
-    task->receive_vaddr = vaddr;
+  task->setReceive(vaddr, size);
+  task->setStatus(task::ALLOW_RECEIVE);
 
-    // TODO: handle more than one page size
-    if (size > 0x1000)
-      return -1;
-
-    task->receive_size = size;
-
-    task->status |= task::ALLOW_RECEIVE;
-  }
+  // TODO: set bit
+  task->setStatus(task::UNSCHEDULE_ME);
+  scheduler::scheduler.schedule();
 
   return 0;
 }
@@ -45,14 +40,16 @@ __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
   if (!task)
     return -1;
 
-  if (task->status != task::ALLOW_RECEIVE)
+  if (task->getReceiveSize() < size)
     return -1;
 
-  if (task->receive_size < size)
+  // TODO: test & clear
+  if (!task->getStatus(task::ALLOW_RECEIVE))
     return -1;
 
-  void *copyPtr = mem::kernelAD.mmap(0, *task->as, task->receive_vaddr, 0,
-      mem::READ | mem::WRITE);
+  task->unsetStatus(task::ALLOW_RECEIVE);
+  void *copyPtr = mem::kernelAD.mmap(0, *task->getAS(),
+      task->getReceiveVaddr(), 0, mem::READ | mem::WRITE);
 
   if (!copyPtr)
     return -1;

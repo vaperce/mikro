@@ -13,21 +13,6 @@
 
 namespace task
 {
-  struct TaskI386 : public Task
-  {
-    TaskI386()
-      : cr3(0), esp0(0)
-    {
-      memset(&regs, 0, sizeof(irq::RegsDumpI386));
-    }
-    /* Env */
-    irq::RegsDumpI386   regs;
-
-    /* Memory */
-    uint32_t            cr3;
-    uint32_t            esp0;
-  };
-
   struct tss
   {
     uint16_t		prev;
@@ -84,8 +69,6 @@ namespace task
       void init();
       void switchTo(Task *from, Task *to);
       void switchToUser(Task *task);
-      Task* build(uint32_t entry, u8 dpl);
-      Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl);
       __noreturn void idle();
 
     private:

@@ -14,16 +14,11 @@ bool Scheduler::add(task::Task *task)
 {
   size_t pid;
 
-  _slTasks.lock();
-
-  task->status = task::RUNNING;
-  if (!getNewPID(pid))
-  {
-    _slTasks.unlock();
+  task->setStatus(task::RUNNING);
+  if (!task->initPid())
     return false;
-  }
 
-  task->pid = pid;
+  _slTasks.lock();
   Pair<Map<size_t, task::Task *>::Iterator, bool> insert_res =
     _tasks.insert(make_pair(pid, task));
 
@@ -42,7 +37,7 @@ bool Scheduler::add(task::Task *task)
 void Scheduler::remove(task::Task *task)
 {
   _algo.removeTask(task);
-  task->status &= ~task::RUNNING;
+  task->unsetStatus(task::RUNNING);
 }
 
 bool Scheduler::changeStatus(task::Task *task, u32 status)
@@ -50,19 +45,19 @@ bool Scheduler::changeStatus(task::Task *task, u32 status)
   switch (status)
   {
     case task::RUNNING:
-      if ((task->status & task::RUNNING))
+      if (task->getStatus(task::RUNNING))
         return false;
 
       _algo.addTask(task);
-      task->status |= task::RUNNING;
+      task->setStatus(task::RUNNING);
       break;
 
     case task::ASLEEP:
-      if (!(task->status & task::RUNNING))
+      if (!(task->getStatus(task::RUNNING)))
         return false;
 
       _algo.removeTask(task);
-      task->status &= ~task::RUNNING;
+      task->unsetStatus(task::RUNNING);
       break;
 
     default:

@@ -11,10 +11,6 @@ namespace scheduler
   class Scheduler
   {
     public:
-      Scheduler()
-        : _lastPID(0)
-      { }
-
       void init()
       {
         _algo.initSchedule();
@@ -36,12 +32,12 @@ namespace scheduler
         return (*it).second;
       }
 
-      inline void directSchedule(task::Task *task)
+      void directSchedule(task::Task *task)
       {
         _algo.directSchedule(task);
       }
 
-      inline void schedule()
+      void schedule()
       {
         _algo.schedule();
       }
@@ -50,18 +46,6 @@ namespace scheduler
       SchedulerImpl<SCHEDULER> _algo;
       Map<size_t, task::Task *> _tasks;
       Spinlock _slTasks;
-      size_t _lastPID;
-
-      bool getNewPID(size_t &newPID)
-      {
-        /*
-         * TODO: fix the following issues
-         *  - PID starvation
-         *  - PID randomization
-         */
-        newPID = ++_lastPID;
-        return true;
-      }
   };
 
   extern Scheduler scheduler;

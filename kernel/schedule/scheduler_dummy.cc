@@ -21,7 +21,7 @@ namespace scheduler
     for (u32 i = 0; i < cpu::number; i++)
       if (cpu::cpus[i]->current_task == task)
       {
-        task->status |= task::UNSCHEDULE_ME;
+        task->setStatus(task::UNSCHEDULE_ME);
 
         _sltasks.unlock();
         return;
@@ -77,9 +77,10 @@ namespace scheduler
     if (_tasks.empty())
     {
       /* Idle case */
-      if (task_from && (task_from->status & task::UNSCHEDULE_ME))
+      if (task_from && task_from->getStatus(task::UNSCHEDULE_ME))
       {
         cpu::myself->current_task = 0;
+        task_from->unsetStatus(task::UNSCHEDULE_ME);
         _sltasks.unlock();
 
         task::manager.idle();
@@ -88,8 +89,11 @@ namespace scheduler
       return;
     }
 
-    if (task_from)
+    if (task_from && task_from->getStatus(task::UNSCHEDULE_ME))
+    {
+      task_from->unsetStatus(task::UNSCHEDULE_ME);
       _tasks.push_back(task_from);
+    }
 
     task_to = _tasks.pop_front();
     cpu::myself->current_task = task_to;

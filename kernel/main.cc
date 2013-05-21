@@ -39,7 +39,7 @@ extern "C" __asmcall void k_main(unsigned long magic,
   {
     mem::AddressSpace* as = mem::newAD();
     void* entry = daemon.load(as);
-    task::Task* task = task::manager.build(as, (size_t)entry, 3);
+    task::Task* task = new task::Task(as, (size_t) entry);
     scheduler::scheduler.add(task);
   }
 
