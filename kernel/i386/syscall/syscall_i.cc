@@ -34,14 +34,8 @@ void syscallHandler(struct irq::RegsDump* regs)
     return;
   }
 
-  // Store pointer in cpu struct
-  // cpu::myself::regs = regsi;
-
   regsi->eax = syscall(regsi->ebx, regsi->ecx, regsi->edx, regsi->esi,
                        regsi->edi, regsi->ebp);
-
-  // Reset pointer
-  // cpu::myself::regs = 0;
 
   return;
 }

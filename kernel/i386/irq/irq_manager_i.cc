@@ -78,7 +78,7 @@ void IRQManagerImpl<i386>::init()
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
 
-  asmf::irq::sti();
+  //asmf::irq::sti();
 }
 
 void IRQManagerImpl<i386>::initAp()
@@ -86,7 +86,7 @@ void IRQManagerImpl<i386>::initAp()
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
   pic_manager.init();
   pit_manager.init();
-  asmf::irq::sti();
+  //asmf::irq::sti();
 }
 
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
@@ -151,10 +151,13 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
   irq::manager.arch.setCurrentRegsDump(dump);
+
   if (_handler_table[dump->int_num])
     _handler_table[dump->int_num](dump);
   else
   {
     log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
   }
+
+  irq::manager.arch.setCurrentRegsDump(0);
 }
