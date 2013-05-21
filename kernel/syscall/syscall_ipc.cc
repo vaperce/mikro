@@ -25,13 +25,12 @@ __asmcall int sys_receive(void* vaddr, size_t size)
     return -1;
 
   task->setReceive(vaddr, size);
-  task->setStatus(task::ALLOW_RECEIVE);
-
   // TODO: set bit
+  task->setStatus(task::ALLOW_RECEIVE);
   task->setStatus(task::UNSCHEDULE_ME);
-  scheduler::scheduler.schedule();
 
-  return 0;
+  scheduler::scheduler.schedule();
+  return cpu::myself->current_task->arch.getReturn();
 }
 
 __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
@@ -56,8 +55,8 @@ __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
 
   memcpy(copyPtr, vaddr, size);
   mem::kernelAD.munmap(copyPtr);
+  cpu::myself->current_task->arch.setReturn(0);
 
   scheduler::scheduler.directSchedule(task);
-
-  return 0;
+  return size;
 }
