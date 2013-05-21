@@ -92,7 +92,7 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
     {
       if (elfValidateLoadAddr(ph->p_paddr - ph->p_offset,
                               k_ino->i_size,
-                              mem_map, entry_number))
+                              mem_map, entry_number) == 0)
         ph_to_load = ph;
       count_load++;
     }

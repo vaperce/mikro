@@ -66,7 +66,14 @@ int initAp(u32 id)
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar();
+
   cpu::myself = new cpu::CPU(id);
+  if (!cpu::myself)
+  {
+    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
+    panic();
+  }
+
   cpu::cpus[id] = cpu::myself;
   cpu::features.init();
   task::manager.init();

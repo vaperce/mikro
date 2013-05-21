@@ -9,6 +9,7 @@
 #ifndef IRQ_MANAGER_I_HH_
 # define IRQ_MANAGER_I_HH_
 
+# include <compiler_tools.hh>
 # include <arch_template.hh>
 # include <arch/pic_manager.hh>
 # include <arch/pit_manager.hh>
@@ -77,7 +78,7 @@ namespace irq
     private:
       void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
-      RegsDump *_cur_regs;
+      RegsDump* __percpu _cur_regs;
 
       struct Idt
       {

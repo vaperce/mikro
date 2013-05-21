@@ -11,6 +11,8 @@
 
 #include <multiboot.h>
 
+extern char *k_cmd;
+
 int initBsp(multiboot_info_t* info);
 
 int initAp(u32 id);

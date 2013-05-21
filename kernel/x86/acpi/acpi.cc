@@ -24,7 +24,7 @@ ACPIManager::ACPIManager()
 bool ACPIManager::init()
 {
   rsdp = new RSDPManager();
-  if (!rsdp->init())
+  if (!rsdp || !rsdp->init())
   {
     log::err("ACPI") << "Unable to find RSDP";
     release();
@@ -32,7 +32,7 @@ bool ACPIManager::init()
   }
 
   rsdt = new RSDTManager();
-  if (!rsdt->init(rsdp->getRSDTAddr()))
+  if (!rsdt || !rsdt->init(rsdp->getRSDTAddr()))
   {
     log::err("ACPI") << "Unable to find RSDT";
     release();
@@ -40,7 +40,7 @@ bool ACPIManager::init()
   }
 
   madt = new MADTManager();
-  if (!madt->init(rsdt))
+  if (!madt || !madt->init(rsdt))
   {
     log::err("ACPI") << "Unable to find MADT";
     release();

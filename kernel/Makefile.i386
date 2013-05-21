@@ -1,1 +1,1 @@
-POST_PROCESS = $(OBJCOPY) --adjust-vma -0xC0000000
+POST_PROCESS = $(OBJCOPY) --adjust-vma -0xBFF00000

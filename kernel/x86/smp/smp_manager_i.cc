@@ -69,6 +69,13 @@ void SMPManagerImpl<x86>::init()
   cpu_count = acpi::manager.madt->getCPUCount();
   cpu::myself = new cpu::CPU(currentCpuId++);
   cpu::cpus = new cpu::CPU*[cpu_count];
+
+  if (!cpu::cpus || !cpu::myself)
+  {
+    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
+    panic();
+  }
+
   cpu::cpus[currentCpuId - 1] = cpu::myself;
 
   if (cpu_count > 1)
