@@ -33,7 +33,7 @@ namespace syscall
       void init();
       int add(size_t nb, void* syscall);
 
-      SyscallManagerImpl<ARCH_GENERIC> arch;
+      SyscallManagerImpl<ARCH> arch;
   };
 
   extern SyscallManager manager;

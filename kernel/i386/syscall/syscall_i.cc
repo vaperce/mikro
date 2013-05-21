@@ -12,7 +12,7 @@
 namespace syscall
 {
 
-void SyscallManagerImpl<x86>::init()
+void SyscallManagerImpl<i386>::init()
 {
   syscall::manager.add(SYS_IN, (void*)sys_in);
   syscall::manager.add(SYS_OUT, (void*)sys_out);

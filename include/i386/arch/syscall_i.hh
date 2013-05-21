@@ -30,7 +30,7 @@ namespace syscall
   };
 
   template<>
-  class SyscallManagerImpl<x86>
+  class SyscallManagerImpl<i386>
   {
     public:
       void init();
