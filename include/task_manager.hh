@@ -18,6 +18,11 @@ namespace task
 
       void updateCurrentTime(Task *task);
 
+      void switchToUser(Task *task)
+      {
+        arch.switchToUser(task);
+      }
+
       void switchTo(Task *task_from, Task *task_to)
       {
         arch.switchTo(task_from, task_to);

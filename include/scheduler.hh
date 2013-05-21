@@ -2,7 +2,7 @@
 # define SCHEDULER_HH_
 
 # include <map.hh>
-# include <scheduler_rr.hh>
+# include <scheduler_dummy.hh>
 # include <spinlock.hh>
 # include <task_manager.hh>
 
@@ -14,6 +14,11 @@ namespace scheduler
       Scheduler()
         : _lastPID(0)
       { }
+
+      void init()
+      {
+        _algo.initSchedule();
+      }
 
       bool add(task::Task *task);
       void remove(task::Task *task);

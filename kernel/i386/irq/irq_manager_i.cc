@@ -67,9 +67,6 @@ void IRQManagerImpl<i386>::init()
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-  // Load the syscall stub
-  _fillIdt(SYSCALL_GATE, (size_t)syscall_entry, 3);
-
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));

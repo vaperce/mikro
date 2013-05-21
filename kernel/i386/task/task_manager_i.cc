@@ -60,8 +60,7 @@ namespace task
     cur_regs = static_cast<irq::RegsDumpI386*>(irq::manager.getCurrentRegsDump());
 
     /* 1 */
-    if (task_from_i != 0)
-      memcpy(&task_from_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
+    memcpy(&task_from_i->regs, cur_regs, sizeof (irq::RegsDumpI386));
 
     /* 2 */
     _tss.esp0 = task_to_i->esp0;
@@ -71,6 +70,35 @@ namespace task
 
     /* 4 */
     asmf::regs::set_cr3(task_to_i->cr3);
+  }
+
+  void TaskManagerImpl<i386>::switchToUser(Task *task)
+  {
+    TaskI386 *task_i = static_cast<TaskI386*>(task);
+
+    _tss.esp0 = task_i->esp0;
+    asmf::regs::set_cr3(task_i->cr3);
+
+    __asm__ (
+        "pushl 0x40(%%eax)      \n"
+        "pushl 0x3C(%%eax)      \n"
+        "pushl 0x38(%%eax)      \n"
+        "movl 0x10(%%eax), %%gs \n"
+        "movl 0xC(%%eax), %%fs  \n"
+        "movl 0x4(%%eax), %%es  \n"
+        "movl (%%eax), %%ds     \n"
+        "movl $0x0, %%ecx       \n"
+        "movl $0x0, %%edx       \n"
+        "movl $0x0, %%ebx       \n"
+        "movl $0x0, %%esp       \n"
+        "movl $0x0, %%ebp       \n"
+        "movl $0x0, %%esi       \n"
+        "movl $0x0, %%edi       \n"
+        "movl $0x0, %%eax       \n"
+        "iret                   \n"
+        :
+        : "a" (task)
+        );
   }
 
   Task* TaskManagerImpl<i386>::build(uint32_t entry, u8 dpl)

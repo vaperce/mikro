@@ -3,7 +3,7 @@
 
 namespace scheduler
 {
-  struct RoundRobin {};
+  struct Dummy {};
 
   template<typename T>
   class SchedulerImpl {};

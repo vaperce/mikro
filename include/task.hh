@@ -12,7 +12,8 @@ namespace task
     ASLEEP = 0x0,
     RUNNING = 0x1,
 
-    ALLOW_RECEIVE = 0x2
+    ALLOW_RECEIVE = 0x2,
+    UNSCHEDULE_ME = 0x4
   };
 
   struct Task

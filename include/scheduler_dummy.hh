@@ -2,7 +2,7 @@
 # define SCHEDULER_RR_HH_
 
 /*
- * Round Robin Scheduler
+ * Dummy Scheduler
  */
 
 # include <task_manager.hh>
@@ -16,12 +16,13 @@ namespace scheduler
 {
 
   template<>
-  class SchedulerImpl<RoundRobin>
+  class SchedulerImpl<Dummy>
   {
     public:
-      SchedulerImpl<RoundRobin>();
+      SchedulerImpl<Dummy>();
       void addTask(task::Task *task);
       void removeTask(task::Task *task);
+      void initSchedule();
       void directSchedule(task::Task *task);
       void schedule();
 

@@ -19,7 +19,8 @@
 
 char *k_cmd;
 
-extern "C" __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
+extern "C" __asmcall void k_main(unsigned long magic,
+    multiboot_info_t* info)
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
   {
@@ -41,4 +42,6 @@ extern "C" __asmcall void k_main(unsigned long magic, multiboot_info_t*	info)
     task::Task* task = task::manager.build(as, (size_t)entry, 3);
     scheduler::scheduler.add(task);
   }
+
+  scheduler::scheduler.init();
 }
