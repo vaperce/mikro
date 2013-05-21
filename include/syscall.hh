@@ -19,8 +19,6 @@
 
 # define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 1)
 
-# ifndef ASM_FILE
-
 # include <types.hh>
 # include <config.hh>
 # include <compiler_tools.hh>
@@ -37,13 +35,12 @@ namespace syscall
   };
 
   extern SyscallManager manager;
+  extern void* table[SYSCALL_NUMBER];
 }
 
 /* Begin common syscall list */
 __asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
 __asmcall int sys_munmap(void* vaddr);
 __asmcall int sys_map_change_rights(void* vaddr, u16 flags);
-
-# endif /* !ASM_FILE */
 
 #endif /* !SYSCALL_HH_ */

@@ -16,8 +16,6 @@
 
 # define SYSCALL_SPECIFIC_LAST SYS_OUT
 
-# ifndef ASM_FILE
-
 # include <compiler_tools.hh>
 # include <arch_template.hh>
 # include <types.hh>
@@ -37,12 +35,8 @@ namespace syscall
   };
 }
 
-extern "C" void syscall_entry();
-
 /* Arch specific syscalls */
 __asmcall int sys_in(u16 port, u8 size);
 __asmcall int sys_out(u16 port, u32 value, u8 size);
-
-#endif /* !ASM_FILE */
 
 #endif /* !SYSCALL_ARCH_HH_ */

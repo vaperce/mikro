@@ -14,7 +14,6 @@
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
-#include <syscall.hh>
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
@@ -66,9 +65,6 @@ void IRQManagerImpl<i386>::init()
   _fillIdt(Num, (size_t)Name, 0);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
-
-  // Load the syscall stub
-  _fillIdt(SYSCALL_GATE, (size_t)syscall_entry, 3);
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
