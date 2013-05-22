@@ -86,6 +86,23 @@ namespace task
         return _receiveSize;
       }
 
+      struct Mess
+      {
+        Mess()
+          : data(0), size(0)
+        {}
+
+        Mess(void *data, size_t size)
+          : data(data), size(size)
+        {}
+
+        void *data;
+        size_t size;
+      };
+
+      bool kSend(void *data, size_t size, irq::RegsDump *dump);
+      bool kReceive(Mess *mess, size_t receiveSize);
+
       /* Time management */
       uint64_t run_start;
       uint32_t run_time;
@@ -103,8 +120,11 @@ namespace task
       void *_receiveVaddr;
       size_t _receiveSize;
 
-      static size_t _lastPid;
+      List<Mess> _kSendStack;
+      Spinlock _kSendLock;
 
+      /* PID */
+      static size_t _lastPid;
       static bool getNewPid(size_t &newPid)
       {
         /*
