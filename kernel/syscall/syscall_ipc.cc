@@ -56,7 +56,7 @@ int sys_receive(void* vaddr, size_t size)
 int sys_send(size_t pid, void* vaddr, size_t size)
 {
   task::Task* task = scheduler::scheduler.getTask(pid);
-  if (!task)
+  if (!task || task == cpu::myself->current_task)
     return -1;
 
   // TODO: handle more than one page size
