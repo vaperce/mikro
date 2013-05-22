@@ -67,7 +67,7 @@ namespace task
   {
     public:
       void init();
-      void switchTo(Task *from, Task *to);
+      void switchTo(Task *from, Task *to, irq::RegsDump *curDump);
       void switchToUser(Task *task);
       __noreturn void idle();
 

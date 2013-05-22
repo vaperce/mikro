@@ -49,9 +49,9 @@ namespace scheduler
         return (*it).second;
       }
 
-      void directSchedule(task::Task *task)
+      void directSchedule(task::Task *task, irq::RegsDump *curDump)
       {
-        _algo.directSchedule(task);
+        _algo.directSchedule(task, curDump);
       }
 
       void schedule()

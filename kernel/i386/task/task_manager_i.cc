@@ -51,10 +51,10 @@ namespace task
    * 4 - Set CR3
    */
 
-  void TaskManagerImpl<i386>::switchTo(Task *task_from, Task *task_to)
+  void TaskManagerImpl<i386>::switchTo(Task *task_from, Task *task_to,
+      irq::RegsDump *curDump)
   {
-    irq::RegsDumpI386 *cur_regs =
-      (irq::RegsDumpI386 *) irq::manager.getCurrentRegsDump();
+    irq::RegsDumpI386 *cur_regs = (irq::RegsDumpI386 *) curDump;
 
     /* 1 */
     memcpy(&task_from->arch.regs, cur_regs, sizeof (irq::RegsDumpI386));

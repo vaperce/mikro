@@ -23,9 +23,9 @@ namespace task
         arch.switchToUser(task);
       }
 
-      void switchTo(Task *task_from, Task *task_to)
+      void switchTo(Task *task_from, Task *task_to, irq::RegsDump *curDump)
       {
-        arch.switchTo(task_from, task_to);
+        arch.switchTo(task_from, task_to, curDump);
       }
 
       __noreturn void idle()

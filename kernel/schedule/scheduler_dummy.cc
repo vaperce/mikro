@@ -69,7 +69,8 @@ namespace scheduler
     task::manager.switchToUser(task_to);
   }
 
-  void SchedulerImpl<Dummy>::directSchedule(task::Task *task)
+  void SchedulerImpl<Dummy>::directSchedule(task::Task *task,
+      irq::RegsDump *curDump)
   {
     task::Task* task_from = cpu::myself->current_task;
     task::Task* task_to = task;
@@ -82,7 +83,7 @@ namespace scheduler
 
     _sltasks.unlock();
 
-    task::manager.switchTo(task_from, task_to);
+    task::manager.switchTo(task_from, task_to, curDump);
   }
 
   void SchedulerImpl<Dummy>::schedule()
@@ -114,6 +115,7 @@ namespace scheduler
     cpu::myself->current_task = task_to;
     _sltasks.unlock();
 
-    task::manager.switchTo(task_from, task_to);
+    task::manager.switchTo(task_from, task_to,
+        irq::manager.getCurrentRegsDump());
   }
 }
