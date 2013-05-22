@@ -1,6 +1,7 @@
 #ifndef TASK_HH_
 # define TASK_HH_
 
+# include <arch/asm.hh>
 # include <arch/task_i.hh>
 # include <list_embedded.hh>
 # include <paging.hh>
@@ -10,11 +11,10 @@ namespace task
 {
   enum Status
   {
-    ASLEEP = 0x0,
-    RUNNING = 0x1,
-
-    ALLOW_RECEIVE = 0x2,
-    UNSCHEDULE_ME = 0x4
+    ASLEEP = 8,
+    RUNNING = 0,
+    ALLOW_RECEIVE = 1,
+    UNSCHEDULE_ME = 2
   };
 
   class Task
@@ -45,19 +45,29 @@ namespace task
         return _as;
       }
 
-      bool getStatus(u32 val)
+      bool getStatus(Status val)
       {
-        return (_status & val);
+        return (_status & (1 << val));
       }
 
-      void setStatus(u32 val)
+      void setStatus(Status val)
       {
-        _status |= val;
+        asmf::Atomic<ARCH_GENERIC>::setBit(&_status, val);
       }
 
-      void unsetStatus(u32 val)
+      void unsetStatus(Status val)
       {
-        _status &= ~val;
+        asmf::Atomic<ARCH_GENERIC>::clearBit(&_status, val);
+      }
+
+      bool setAndCheckStatus(Status val)
+      {
+        return asmf::Atomic<ARCH_GENERIC>::testAndSetBit(&_status, val);
+      }
+
+      bool unsetAndCheckStatus(Status val)
+      {
+        return asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_status, val);
       }
 
       void setReceive(void *receiveVaddr, size_t receiveSize)

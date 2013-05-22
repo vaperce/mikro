@@ -77,10 +77,9 @@ namespace scheduler
     if (_tasks.empty())
     {
       /* Idle case */
-      if (task_from && task_from->getStatus(task::UNSCHEDULE_ME))
+      if (task_from && task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
       {
         cpu::myself->current_task = 0;
-        task_from->unsetStatus(task::UNSCHEDULE_ME);
         _sltasks.unlock();
 
         task::manager.idle();
@@ -89,7 +88,7 @@ namespace scheduler
       return;
     }
 
-    if (task_from && task_from->getStatus(task::UNSCHEDULE_ME))
+    if (task_from && task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
     {
       task_from->unsetStatus(task::UNSCHEDULE_ME);
       _tasks.push_back(task_from);

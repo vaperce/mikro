@@ -25,7 +25,6 @@ __asmcall int sys_receive(void* vaddr, size_t size)
     return -1;
 
   task->setReceive(vaddr, size);
-  // TODO: set bit
   task->setStatus(task::ALLOW_RECEIVE);
   task->setStatus(task::UNSCHEDULE_ME);
 
@@ -42,11 +41,9 @@ __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
   if (task->getReceiveSize() < size)
     return -1;
 
-  // TODO: test & clear
-  if (!task->getStatus(task::ALLOW_RECEIVE))
+  if (!task->unsetAndCheckStatus(task::ALLOW_RECEIVE))
     return -1;
 
-  task->unsetStatus(task::ALLOW_RECEIVE);
   void *copyPtr = mem::kernelAD.mmap(0, *task->getAS(),
       task->getReceiveVaddr(), 0, mem::READ | mem::WRITE);
 
