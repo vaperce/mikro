@@ -285,18 +285,45 @@ struct Atomic<x86>
   }
 
   /**
-   * \fn test_and_set_bit
+   * \fn setBit
+   * \brief set bit
+   *
+   * \param a input
+   * \param b bit
+   */
+  static void setBit(volatile u32 *a, u32 b)
+  {
+    if (isConstant(b))
+    {
+      __asm__ __volatile__ (
+          "lock or (%1), %0\n"
+          :
+          : "ir" ((1 << b)), "r" (a)
+          );
+    }
+    else
+    {
+      __asm__ __volatile__ (
+          "lock bts (%1), %0\n"
+          :
+          : "ir" (b), "r" (a)
+          );
+    }
+  }
+
+  /**
+   * \fn testAndSetBit
    * \brief set bit and get old value
    *
    * \param a input
    * \param b bit
    */
-  static u32 test_and_set_bit(volatile u32 *a, u32 b)
+  static u32 testAndSetBit(volatile u32 *a, u32 b)
   {
     u32 res;
 
     __asm__ __volatile__ (
-      "lock bts %2, %1\n"
+      "lock bts (%2), %1\n"
       "sbb %0, %0\n"
       : "=r" (res)
       : "ir" (b), "r" (a)
@@ -305,20 +332,46 @@ struct Atomic<x86>
     return res;
   }
 
+  /**
+   * \fn clearBit
+   * \brief clear bit
+   *
+   * \param a input
+   * \param b bit
+   */
+  static void clearBit(volatile u32 *a, u32 b)
+  {
+    if (isConstant(b))
+    {
+      __asm__ __volatile__ (
+          "lock and (%1), %0\n"
+          :
+          : "ir" (~(1 << b)), "r" (a)
+          );
+    }
+    else
+    {
+      __asm__ __volatile__ (
+          "lock btr (%1), %0\n"
+          :
+          : "ir" (b), "r" (a)
+          );
+    }
+  }
 
   /**
-   * \fn test_and_clear_bit
+   * \fn testAndClearBit
    * \brief clear bit and get old value
    *
    * \param a input
    * \param b bit
    */
-  static u32 test_and_clear_bit(volatile u32 *a, u32 b)
+  static u32 testAndClearBit(volatile u32 *a, u32 b)
   {
     u32 res;
 
     __asm__ __volatile__ (
-      "lock btr %2, %1\n"
+      "lock btr (%2), (%1)\n"
       "sbb %0, %0\n"
       : "=r" (res)
       : "ir" (b), "r" (a)
