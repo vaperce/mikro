@@ -230,7 +230,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  static void inc(u32 *a)
+  static void inc(volatile u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock incl %0\n" \
@@ -244,7 +244,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  static void dec(u32 *a)
+  static void dec(volatile u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock decl %0\n" \
@@ -282,6 +282,49 @@ struct Atomic<x86>
       : "+m" (*b) \
       : "ir" (a) \
       );
+  }
+
+  /**
+   * \fn test_and_set_bit
+   * \brief set bit and get old value
+   *
+   * \param a input
+   * \param b bit
+   */
+  static u32 test_and_set_bit(volatile u32 *a, u32 b)
+  {
+    u32 res;
+
+    __asm__ __volatile__ (
+      "lock bts %2, %1\n"
+      "sbb %0, %0\n"
+      : "=r" (res)
+      : "ir" (b), "r" (a)
+      );
+
+    return res;
+  }
+
+
+  /**
+   * \fn test_and_clear_bit
+   * \brief clear bit and get old value
+   *
+   * \param a input
+   * \param b bit
+   */
+  static u32 test_and_clear_bit(volatile u32 *a, u32 b)
+  {
+    u32 res;
+
+    __asm__ __volatile__ (
+      "lock btr %2, %1\n"
+      "sbb %0, %0\n"
+      : "=r" (res)
+      : "ir" (b), "r" (a)
+      );
+
+    return res;
   }
 
   /**
