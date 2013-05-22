@@ -10,10 +10,8 @@
 # define ASM_HH_
 
 # include <arch_template.hh>
+# include <compiler_tools.hh>
 # include <types.hh>
-
-
-
 
 namespace asmf
 {
@@ -296,7 +294,7 @@ struct Atomic<x86>
     if (isConstant(b))
     {
       __asm__ __volatile__ (
-          "lock or (%1), %0\n"
+          "lock orb %0, (%1)\n"
           :
           : "ir" ((1 << b)), "r" (a)
           );
@@ -304,9 +302,9 @@ struct Atomic<x86>
     else
     {
       __asm__ __volatile__ (
-          "lock bts (%1), %0\n"
+          "lock bts %0, (%1)\n"
           :
-          : "ir" (b), "r" (a)
+          : "Ir" (b), "r" (a)
           );
     }
   }
@@ -318,15 +316,15 @@ struct Atomic<x86>
    * \param a input
    * \param b bit
    */
-  static u32 testAndSetBit(volatile u32 *a, u32 b)
+  static bool testAndSetBit(volatile u32 *a, u32 b)
   {
     u32 res;
 
     __asm__ __volatile__ (
-      "lock bts (%2), %1\n"
+      "lock bts %1, (%2)\n"
       "sbb %0, %0\n"
       : "=r" (res)
-      : "ir" (b), "r" (a)
+      : "Ir" (b), "r" (a)
       );
 
     return res;
@@ -344,17 +342,17 @@ struct Atomic<x86>
     if (isConstant(b))
     {
       __asm__ __volatile__ (
-          "lock and (%1), %0\n"
+          "lock andb %0, (%1)\n"
           :
-          : "ir" (~(1 << b)), "r" (a)
+          : "r" (~(1 << b)), "r" (a)
           );
     }
     else
     {
       __asm__ __volatile__ (
-          "lock btr (%1), %0\n"
+          "lock btr %0, (%1)\n"
           :
-          : "ir" (b), "r" (a)
+          : "Ir" (b), "r" (a)
           );
     }
   }
@@ -366,15 +364,15 @@ struct Atomic<x86>
    * \param a input
    * \param b bit
    */
-  static u32 testAndClearBit(volatile u32 *a, u32 b)
+  static bool testAndClearBit(volatile u32 *a, u32 b)
   {
     u32 res;
 
     __asm__ __volatile__ (
-      "lock btr (%2), (%1)\n"
+      "lock btr %1, (%2)\n"
       "sbb %0, %0\n"
       : "=r" (res)
-      : "ir" (b), "r" (a)
+      : "Ir" (b), "r" (a)
       );
 
     return res;
