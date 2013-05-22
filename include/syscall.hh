@@ -41,10 +41,10 @@ namespace syscall
 }
 
 /* Begin common syscall list */
-__asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
-__asmcall int sys_munmap(void* vaddr);
-__asmcall int sys_map_change_rights(void* vaddr, u16 flags);
-__asmcall int sys_receive(void* vaddr, size_t size);
-__asmcall int sys_send(size_t pid, void* vaddr, size_t size);
+void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
+int sys_munmap(void* vaddr);
+int sys_map_change_rights(void* vaddr, u16 flags);
+int sys_receive(void* vaddr, size_t size);
+int sys_send(size_t pid, void* vaddr, size_t size);
 
 #endif /* !SYSCALL_HH_ */

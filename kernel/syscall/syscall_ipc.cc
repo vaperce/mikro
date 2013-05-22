@@ -13,7 +13,7 @@
  * TODO: add standard error codes
  */
 
-__asmcall int sys_receive(void* vaddr, size_t size)
+int sys_receive(void* vaddr, size_t size)
 {
   task::Task* task = cpu::myself->current_task;
 
@@ -35,7 +35,7 @@ __asmcall int sys_receive(void* vaddr, size_t size)
   return cpu::myself->current_task->arch.getReturn();
 }
 
-__asmcall int sys_send(size_t pid, void* vaddr, size_t size)
+int sys_send(size_t pid, void* vaddr, size_t size)
 {
   task::Task* task = scheduler::scheduler.getTask(pid);
   if (!task)
