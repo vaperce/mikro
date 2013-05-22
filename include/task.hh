@@ -30,6 +30,10 @@ namespace task
         : Task(mem::newAD(), entry)
       {}
 
+      /*
+       * PID 0 is kernel!
+       */
+
       bool initPid()
       {
         return getNewPid(_pid);

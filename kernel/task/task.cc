@@ -10,6 +10,8 @@
 namespace task
 {
 
+size_t Task::_lastPid = 1;
+
 bool Task::kSend(void *data, size_t size, irq::RegsDump *curDump)
 {
   if (!unsetAndCheckStatus(task::ALLOW_RECEIVE))
