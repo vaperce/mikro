@@ -34,41 +34,4 @@ bool Scheduler::add(task::Task *task)
   return true;
 }
 
-void Scheduler::remove(task::Task *task)
-{
-  task->unsetStatus(task::RUNNING);
-  _algo.removeTask(task);
-}
-
-bool Scheduler::changeStatus(task::Task *task, u32 status)
-{
-  switch (status)
-  {
-    case task::RUNNING:
-      if (task->setAndCheckStatus(task::RUNNING))
-      {
-        task->unsetStatus(task::RUNNING);
-        return false;
-      }
-
-      _algo.addTask(task);
-      break;
-
-    case task::ASLEEP:
-      if (!(task->unsetAndCheckStatus(task::RUNNING)))
-      {
-        task->setStatus(task::RUNNING);
-        return false;
-      }
-
-      _algo.removeTask(task);
-      break;
-
-    default:
-      return false;
-  }
-
-  return true;
-}
-
 }

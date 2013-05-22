@@ -24,6 +24,9 @@ __asmcall int sys_receive(void* vaddr, size_t size)
   if (size > 0x1000)
     return -1;
 
+  if (!task->unsetAndCheckStatus(task::RUNNING))
+    return -1;
+
   task->setReceive(vaddr, size);
   task->setStatus(task::ALLOW_RECEIVE);
   task->setStatus(task::UNSCHEDULE_ME);
@@ -54,6 +57,7 @@ __asmcall int sys_send(size_t pid, void* vaddr, size_t size)
   mem::kernelAD.munmap(copyPtr);
   cpu::myself->current_task->arch.setReturn(0);
 
+  task->setStatus(task::RUNNING);
   scheduler::scheduler.directSchedule(task);
   return size;
 }

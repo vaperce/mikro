@@ -17,11 +17,28 @@ namespace scheduler
       }
 
       bool add(task::Task *task);
-      void remove(task::Task *task);
-      /*
-       * FIXME: This is the generic function, check ALLOW_RECEIVE before using
-       */
-      bool changeStatus(task::Task *task, u32 status);
+      void remove(task::Task *task)
+      {
+        task->unsetStatus(task::RUNNING);
+        _algo.removeTask(task);
+      }
+
+      bool changeStatus(task::Task *task, u32 status)
+      {
+        switch (status)
+        {
+          case task::RUNNING:
+            return _algo.addTask(task);
+
+          case task::ASLEEP:
+            return _algo.removeTask(task);
+
+          default:
+            return false;
+        }
+
+        return true;
+      }
 
       task::Task *getTask(size_t pid)
       {

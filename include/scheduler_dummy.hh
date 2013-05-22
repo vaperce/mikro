@@ -20,8 +20,8 @@ namespace scheduler
   {
     public:
       SchedulerImpl<Dummy>();
-      void addTask(task::Task *task);
-      void removeTask(task::Task *task);
+      bool addTask(task::Task *task);
+      bool removeTask(task::Task *task);
       void initSchedule();
       void directSchedule(task::Task *task);
       void schedule();

@@ -7,16 +7,32 @@ namespace scheduler
   {
   }
 
-  void SchedulerImpl<Dummy>::addTask(task::Task *task)
+  bool SchedulerImpl<Dummy>::addTask(task::Task *task)
   {
     _sltasks.lock();
+    if (task->getStatus(task::RUNNING))
+    {
+      _sltasks.unlock();
+      return false;
+    }
+    task->setStatus(task::RUNNING);
+
     _tasks.push_back(task);
     _sltasks.unlock();
+
+    return true;
   }
 
-  void SchedulerImpl<Dummy>::removeTask(task::Task *task)
+  bool SchedulerImpl<Dummy>::removeTask(task::Task *task)
   {
     _sltasks.lock();
+    if (!task->getStatus(task::RUNNING))
+    {
+      _sltasks.unlock();
+      return false;
+    }
+
+    task->unsetStatus(task::RUNNING);
 
     for (u32 i = 0; i < cpu::number; i++)
       if (cpu::cpus[i]->current_task == task)
@@ -24,12 +40,13 @@ namespace scheduler
         task->setStatus(task::UNSCHEDULE_ME);
 
         _sltasks.unlock();
-        return;
+        return true;
       }
 
     _tasks.erase(task);
-
     _sltasks.unlock();
+
+    return true;
   }
 
   void SchedulerImpl<Dummy>::initSchedule()
@@ -90,7 +107,6 @@ namespace scheduler
 
     if (task_from && task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
     {
-      task_from->unsetStatus(task::UNSCHEDULE_ME);
       _tasks.push_back(task_from);
     }
 
