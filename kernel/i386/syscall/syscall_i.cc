@@ -26,7 +26,9 @@ void syscallHandler(struct irq::RegsDump* regs)
     return;
   }
 
+  irq::manager.arch.setCurrentRegsDump(regsi);
   syscall = (size_t (*)(...))syscall::table[syscall_nb];
+  irq::manager.arch.setCurrentRegsDump(0);
 
   if (!syscall)
   {
