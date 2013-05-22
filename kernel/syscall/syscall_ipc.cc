@@ -25,18 +25,13 @@ int sys_receive(void* vaddr, size_t size)
   if (!task->unsetAndCheckStatus(task::RUNNING))
     return -1;
 
+  task->setReceive(vaddr, size);
   task::Task::Mess mess;
   if (task->kReceive(&mess, size))
   {
     /* Kernel has a message to send */
-    void *copyPtr = mem::kernelAD.mmap(0, *task->getAS(), vaddr, 1,
-        mem::READ | mem::WRITE);
-
-    if (!copyPtr)
+    if (!task->doIPCCopy(mess.data, mess.size, 0))
       return -1;
-
-    memcpy(copyPtr, mess.data, mess.size);
-    mem::kernelAD.munmap(copyPtr);
 
     task->setStatus(task::RUNNING);
     return mess.size;
@@ -44,7 +39,6 @@ int sys_receive(void* vaddr, size_t size)
   else
   {
     /* Kernel has no message to send */
-    task->setReceive(vaddr, size);
     task->setStatus(task::UNSCHEDULE_ME);
 
     scheduler::scheduler.schedule();
@@ -60,24 +54,18 @@ int sys_send(size_t pid, void* vaddr, size_t size)
     return -1;
 
   // TODO: handle more than one page size
-  if (task->getReceiveSize() < size)
+  if (task->getReceiveSize() < size + sizeof(size_t))
     return -1;
 
   if (!task->unsetAndCheckStatus(task::ALLOW_RECEIVE))
     return -1;
 
-  void *copyPtr = mem::kernelAD.mmap(0, *task->getAS(),
-      task->getReceiveVaddr(), 1, mem::READ | mem::WRITE);
-
-  if (!copyPtr)
+  if (!task->doIPCCopy(vaddr, size, cpu::myself->current_task->getPid()))
     return -1;
 
-  // TODO: handle page fault
-  memcpy(copyPtr, vaddr, size);
-  mem::kernelAD.munmap(copyPtr);
   cpu::myself->current_task->arch.setReturn(0);
-
   task->setStatus(task::RUNNING);
+
   scheduler::scheduler.directSchedule(task, irq::manager.getCurrentRegsDump());
   return size;
 }

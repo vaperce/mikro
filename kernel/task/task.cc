@@ -22,20 +22,14 @@ bool Task::kSend(void *data, size_t size, irq::RegsDump *curDump)
   else
   {
     /* The task is in receive mode */
-    if (_receiveSize < size)
+    if (_receiveSize < size + sizeof(size_t))
     {
       log::err("Kernel IPC") << "FAILED user land has not provide enough memory";
       return true;
     }
 
-    void *copyPtr = mem::kernelAD.mmap(0, *_as, _receiveVaddr, 1,
-        mem::READ | mem::WRITE);
-
-    if (!copyPtr)
+    if (!doIPCCopy(data, size, 0))
       return false;
-
-    memcpy(copyPtr, data, size);
-    mem::kernelAD.munmap(copyPtr);
 
     setStatus(task::RUNNING);
     arch.setReturn(size);
@@ -54,7 +48,7 @@ bool Task::kReceive(Mess *mess, size_t receiveSize)
     return false;
   }
 
-  if (_kSendStack.back().size > receiveSize)
+  if (_kSendStack.back().size + sizeof(size_t) > receiveSize)
   {
     _kSendLock.unlock();
     log::err("Kernel IPC") << "FAILED user land has not provide enough memory";
@@ -64,6 +58,22 @@ bool Task::kReceive(Mess *mess, size_t receiveSize)
   *mess = _kSendStack.pop_back();
   _kSendLock.unlock();
 
+  return true;
+}
+
+bool Task::doIPCCopy(void *data, size_t size, size_t senderPID)
+{
+  size_t *copyPtr = (size_t *) mem::kernelAD.mmap(0, *_as, _receiveVaddr, 1,
+      mem::READ | mem::WRITE);
+
+  if (!copyPtr)
+    return false;
+
+  // TODO: handle page fault
+  *copyPtr = senderPID;
+  memcpy((void *) (++copyPtr), data, size);
+
+  mem::kernelAD.munmap((void *) copyPtr);
   return true;
 }
 

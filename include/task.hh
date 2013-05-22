@@ -102,6 +102,8 @@ namespace task
 
       bool kSend(void *data, size_t size, irq::RegsDump *dump);
       bool kReceive(Mess *mess, size_t receiveSize);
+      /* WARNING: do not check if size is OK */
+      bool doIPCCopy(void *data, size_t size, size_t senderPID);
 
       /* Time management */
       uint64_t run_start;
