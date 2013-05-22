@@ -15,7 +15,7 @@
 # define SYS_RECEIVE 3
 # define SYS_SEND 4
 
-# define SYSCALL_COMMON_LAST (SYS_MAP_CHANGE_RIGHTS)
+# define SYSCALL_COMMON_LAST SYS_SEND
 
 # include <arch/syscall_i.hh>
 
