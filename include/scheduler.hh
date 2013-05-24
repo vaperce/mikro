@@ -19,7 +19,6 @@ namespace scheduler
       bool add(task::Task *task);
       void remove(task::Task *task)
       {
-        task->unsetStatus(task::RUNNING);
         _algo.removeTask(task);
       }
 

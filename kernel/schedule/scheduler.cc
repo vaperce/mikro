@@ -12,17 +12,14 @@ Scheduler scheduler;
 
 bool Scheduler::add(task::Task *task)
 {
-  size_t pid;
-
-  task->setStatus(task::RUNNING);
   if (!task->initPid())
     return false;
 
   _slTasks.lock();
   Pair<Map<size_t, task::Task *>::Iterator, bool> insert_res =
-    _tasks.insert(make_pair(pid, task));
+    _tasks.insert(make_pair(task->getPid(), task));
 
-  if (!insert_res.second)
+  if (insert_res.first == _tasks.end())
   {
     _slTasks.unlock();
     return false;
