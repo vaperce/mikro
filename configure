@@ -76,7 +76,7 @@ prepare_userland()
   fi
 
   cd $USERLAND_PATH && ./configure --toolchain-path=$TOOLCHAIN_PATH/ \
-                        --build-path=$MIKRO_ROOT_PATH/build-$TARGET_ARCH/ \
+                        --build-path=$MIKRO_ROOT_PATH/build-$TARGET_ARCH/userland/ \
                         --arch=$TARGET_ARCH \
                         $RELEASE_CONFIG
   cd ..
