@@ -6,6 +6,8 @@
  *
  */
 
+#include <cpu.hh>
+#include <logger.hh>
 #include <syscall.hh>
 
 namespace syscall
@@ -34,5 +36,15 @@ void SyscallManager::init()
 
   arch.init();
 }
+
+#ifdef DEBUG_SYSCALL
+int sys_debug(char *str)
+{
+  log::debug("USER") << "PID " << cpu::myself->current_task->getPid()
+    << " says: " << str;
+
+  return 0;
+}
+#endif /* DEBUG_SYSCALL */
 
 }
