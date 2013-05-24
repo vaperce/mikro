@@ -302,7 +302,7 @@ struct Atomic<x86>
     else
     {
       __asm__ __volatile__ (
-          "lock bts %0, (%1)\n"
+          "lock btsl %0, (%1)\n"
           :
           : "Ir" (b), "r" (a)
           );
@@ -321,7 +321,7 @@ struct Atomic<x86>
     u32 res;
 
     __asm__ __volatile__ (
-      "lock bts %1, (%2)\n"
+      "lock btsl %1, (%2)\n"
       "sbb %0, %0\n"
       : "=r" (res)
       : "Ir" (b), "r" (a)
@@ -350,7 +350,7 @@ struct Atomic<x86>
     else
     {
       __asm__ __volatile__ (
-          "lock btr %0, (%1)\n"
+          "lock btrl %0, (%1)\n"
           :
           : "Ir" (b), "r" (a)
           );
@@ -369,7 +369,7 @@ struct Atomic<x86>
     u32 res;
 
     __asm__ __volatile__ (
-      "lock btr %1, (%2)\n"
+      "lock btrl %1, (%2)\n"
       "sbb %0, %0\n"
       : "=r" (res)
       : "Ir" (b), "r" (a)
