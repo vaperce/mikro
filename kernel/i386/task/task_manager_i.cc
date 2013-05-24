@@ -87,7 +87,6 @@ namespace task
         "movl $0x0, %%ecx       \n"
         "movl $0x0, %%edx       \n"
         "movl $0x0, %%ebx       \n"
-        "movl $0x0, %%esp       \n"
         "movl $0x0, %%ebp       \n"
         "movl $0x0, %%esi       \n"
         "movl $0x0, %%edi       \n"
