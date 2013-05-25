@@ -18,7 +18,7 @@
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
-#define IRQ_ASM_HANDLER(Name, Num, Instr) \
+#define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
 extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
@@ -62,8 +62,8 @@ void IRQManagerImpl<i386>::init()
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
     _handler_table[i] = 0;
 
-#define IRQ_ASM_HANDLER(Name, Num, Instr) \
-  _fillIdt(Num, (size_t)Name, 0);
+#define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
+  _fillIdt(Num, (size_t)Name, Dpl);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
