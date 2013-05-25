@@ -33,8 +33,17 @@ void SyscallManager::init()
   add(SYS_MMAP, (void*)sys_mmap);
   add(SYS_MUNMAP, (void*)sys_munmap);
   add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
+  add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
+  add(SYS_RECEIVE, (void*)sys_receive);
+  add(SYS_SEND, (void*)sys_send);
+
+#ifdef DEBUG_SYSCALL
+  add(SYS_DEBUG, (void*)sys_debug);
+#endif /* DEBUG_SYSCALL */
 
   arch.init();
+}
+
 }
 
 #ifdef DEBUG_SYSCALL
@@ -47,4 +56,4 @@ int sys_debug(char *str)
 }
 #endif /* DEBUG_SYSCALL */
 
-}
+
