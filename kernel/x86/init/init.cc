@@ -76,7 +76,7 @@ int initAp(u32 id)
 
   cpu::cpus[id] = cpu::myself;
   cpu::features.init();
-  task::manager.init();
+  task::manager.initAp();
 
   return 1;
 }

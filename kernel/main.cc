@@ -35,12 +35,20 @@ extern "C" __asmcall void k_main(unsigned long magic,
 
   log::info("Mikro") << "Launch daemons...";
 
+  u32 i = 1;
   for (auto &daemon : task::initDaemons)
   {
     mem::AddressSpace* as = mem::newAD();
     void* entry = daemon.load(as);
     task::Task* task = new task::Task(as, (size_t) entry);
+    if (!task || !task->init())
+    {
+      log::fatal("Daemon") << "Cannot init daemon task #" << i;
+      panic();
+    }
+
     scheduler::scheduler.add(task);
+    i++;
   }
 
   scheduler::scheduler.init();

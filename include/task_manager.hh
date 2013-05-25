@@ -11,22 +11,17 @@ namespace task
   class TaskManager
   {
     public:
-      inline void init()
+      void init()
       {
         arch.init();
       }
 
+      void initAp()
+      {
+        arch.initAp();
+      }
+
       void updateCurrentTime(Task *task);
-
-      void switchToUser(Task *task)
-      {
-        arch.switchToUser(task);
-      }
-
-      void switchTo(Task *task_from, Task *task_to, irq::RegsDump *curDump)
-      {
-        arch.switchTo(task_from, task_to, curDump);
-      }
 
       __noreturn void idle()
       {

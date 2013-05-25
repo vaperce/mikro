@@ -7,7 +7,7 @@
 #ifndef TASK_I_HH_
 #define TASK_I_HH_
 
-#include "arch/irq_manager_i.hh"
+#include "irq_manager.hh"
 #include "arch_template.hh"
 #include "paging.hh"
 
@@ -22,7 +22,12 @@ namespace task
   template<>
   struct TaskImpl<i386>
   {
-    TaskImpl<i386>(mem::AddressSpace *as, uint32_t entry);
+    TaskImpl<i386>(uint32_t entry);
+    bool init(mem::AddressSpace *as);
+
+    void save(irq::RegsDump *curDump);
+    void restore(mem::AddressSpace* as, irq::RegsDump *curDump);
+    void gotoUser(mem::AddressSpace* as);
 
     void setReturn(size_t val)
     {
@@ -35,10 +40,7 @@ namespace task
     }
 
     /* Register Dump */
-    irq::RegsDumpI386   regs;
-
-    /* Memory */
-    uint32_t            esp0;
+    irq::RegsDumpI386 regs;
   };
 
 }

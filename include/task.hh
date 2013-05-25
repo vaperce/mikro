@@ -7,6 +7,10 @@
 # include <paging.hh>
 # include <types.hh>
 
+/*
+ * NOTE: PID 0 is kernel!
+ */
+
 namespace task
 {
   enum Status
@@ -21,24 +25,21 @@ namespace task
     : public ListEmbeddedItem<Task>
   {
     public:
+      /* Constructor & init */
       Task(mem::AddressSpace* as, size_t entry)
-        : arch(as, entry), _as(as), _status(0), _receiveVaddr(0),
-          _receiveSize(0)
+        : _arch(entry), _as(as), _status(0), _receiveVaddr(0), _receiveSize(0)
       {}
 
       Task(size_t entry)
         : Task(mem::newAD(), entry)
       {}
 
-      /*
-       * PID 0 is kernel!
-       */
-
-      bool initPid()
+      bool init()
       {
-        return getNewPid(_pid);
+        return (_arch.init(_as) && getNewPid(_pid));
       }
 
+      /* General getters */
       size_t getPid()
       {
         return _pid;
@@ -49,6 +50,7 @@ namespace task
         return _as;
       }
 
+      /* Task status management */
       bool getStatus(Status val)
       {
         return (_status & (1 << val));
@@ -74,6 +76,34 @@ namespace task
         return asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_status, val);
       }
 
+      /* Scheduling management */
+      void save(irq::RegsDump *curDump)
+      {
+        _arch.save(curDump);
+      }
+
+      void restore(irq::RegsDump *curDump)
+      {
+        _arch.restore(_as, curDump);
+      }
+
+      void gotoUser()
+      {
+        _arch.gotoUser(_as);
+      }
+
+      /* Return value on sycall management */
+      void setReturn(size_t val)
+      {
+        _arch.setReturn(val);
+      }
+
+      size_t getReturn()
+      {
+        return _arch.getReturn();
+      }
+
+      /* General IPC management */
       void setReceive(void *receiveVaddr, size_t receiveSize)
       {
         _receiveVaddr = receiveVaddr;
@@ -90,6 +120,9 @@ namespace task
         return _receiveSize;
       }
 
+      bool doIPCCopy(void *data, size_t size, size_t senderPID);
+
+      /* Kernel IPC management */
       struct Mess
       {
         Mess()
@@ -106,17 +139,15 @@ namespace task
 
       bool kSend(void *data, size_t size, irq::RegsDump *dump);
       bool kReceive(Mess *mess, size_t receiveSize);
-      /* WARNING: do not check if size is OK */
-      bool doIPCCopy(void *data, size_t size, size_t senderPID);
 
       /* Time management */
       uint64_t run_start;
       uint32_t run_time;
 
-      /* Arch dependant */
-      TaskImpl<ARCH> arch;
-
     private:
+      /* Arch dependant */
+      TaskImpl<ARCH> _arch;
+
       /* env */
       size_t _pid;
       mem::AddressSpace* _as;
