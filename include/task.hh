@@ -138,7 +138,7 @@ namespace task
          *  - PID starvation
          *  - PID randomization
          */
-        newPid = ++_lastPid;
+        newPid = _lastPid++;
         return true;
       }
   };
