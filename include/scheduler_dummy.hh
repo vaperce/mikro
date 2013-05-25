@@ -23,8 +23,8 @@ namespace scheduler
       bool addTask(task::Task *task);
       bool removeTask(task::Task *task);
       void initSchedule();
-      void directSchedule(task::Task *task, irq::RegsDump *curDump);
-      void schedule();
+      void directSchedule(irq::RegsDump *curDump, task::Task *task);
+      void schedule(irq::RegsDump *curDump);
 
     private:
       ListEmbedded<task::Task> _tasks;

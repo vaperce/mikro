@@ -34,8 +34,8 @@ bool Task::kSend(void *data, size_t size, irq::RegsDump *curDump)
       return false;
 
     setStatus(task::RUNNING);
-    arch.setReturn(size);
-    scheduler::scheduler.directSchedule(this, curDump);
+    _arch.setReturn(size);
+    scheduler::scheduler.directSchedule(curDump, this);
   }
 
   return true;
@@ -63,6 +63,7 @@ bool Task::kReceive(Mess *mess, size_t receiveSize)
   return true;
 }
 
+/* WARNING: do not check if size is OK */
 bool Task::doIPCCopy(void *data, size_t size, size_t senderPID)
 {
   size_t *copyPtr = (size_t *) mem::kernelAD.mmap(0, *_as, _receiveVaddr, 1,

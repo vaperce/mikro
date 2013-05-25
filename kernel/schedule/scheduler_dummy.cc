@@ -66,11 +66,11 @@ namespace scheduler
 
     _sltasks.unlock();
 
-    task::manager.switchToUser(task_to);
+    task_to->gotoUser();
   }
 
-  void SchedulerImpl<Dummy>::directSchedule(task::Task *task,
-      irq::RegsDump *curDump)
+  void SchedulerImpl<Dummy>::directSchedule(irq::RegsDump *curDump,
+      task::Task *task)
   {
     task::Task* task_from = cpu::myself->current_task;
     task::Task* task_to = task;
@@ -83,10 +83,12 @@ namespace scheduler
 
     _sltasks.unlock();
 
-    task::manager.switchTo(task_from, task_to, curDump);
+    if (task_from)
+      task_from->save(curDump);
+    task_to->restore(curDump);
   }
 
-  void SchedulerImpl<Dummy>::schedule()
+  void SchedulerImpl<Dummy>::schedule(irq::RegsDump *curDump)
   {
     task::Task* task_from = cpu::myself->current_task;
     task::Task* task_to;
@@ -100,22 +102,22 @@ namespace scheduler
         cpu::myself->current_task = 0;
         _sltasks.unlock();
 
+        task_from->save(curDump);
         task::manager.idle();
       }
 
       return;
     }
 
-    if (task_from && task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
-    {
+    if (task_from && !task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
       _tasks.push_back(task_from);
-    }
 
     task_to = _tasks.pop_front();
     cpu::myself->current_task = task_to;
     _sltasks.unlock();
 
-    task::manager.switchTo(task_from, task_to,
-        irq::manager.getCurrentRegsDump());
+    if (task_from)
+      task_from->save(curDump);
+    task_to->restore(curDump);
   }
 }

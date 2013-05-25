@@ -43,7 +43,7 @@ int sys_receive(void* vaddr, size_t size)
 
     scheduler::scheduler.schedule();
     task->setStatus(task::ALLOW_RECEIVE);
-    return cpu::myself->current_task->arch.getReturn();
+    return cpu::myself->current_task->getReturn();
   }
 }
 
@@ -63,9 +63,9 @@ int sys_send(size_t pid, void* vaddr, size_t size)
   if (!task->doIPCCopy(vaddr, size, cpu::myself->current_task->getPid()))
     return -1;
 
-  cpu::myself->current_task->arch.setReturn(0);
+  cpu::myself->current_task->setReturn(0);
   task->setStatus(task::RUNNING);
 
-  scheduler::scheduler.directSchedule(task, irq::manager.getCurrentRegsDump());
+  scheduler::scheduler.directSchedule(task);
   return size;
 }

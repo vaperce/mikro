@@ -48,14 +48,28 @@ namespace scheduler
         return (*it).second;
       }
 
-      void directSchedule(task::Task *task, irq::RegsDump *curDump)
+      /* WARNING: call this function ONLY from syscall */
+      void directSchedule(task::Task *task)
       {
-        _algo.directSchedule(task, curDump);
+        _algo.directSchedule(irq::manager.getCurrentRegsDump(), task);
       }
 
+      /* WARNING: call this function from other Interrupts */
+      void directSchedule(irq::RegsDump *curDump, task::Task *task)
+      {
+        _algo.directSchedule(curDump, task);
+      }
+
+      /* WARNING: call this function ONLY from syscall */
       void schedule()
       {
-        _algo.schedule();
+        _algo.schedule(irq::manager.getCurrentRegsDump());
+      }
+
+      /* WARNING: call this function from other Interrupts */
+      void schedule(irq::RegsDump *curDump)
+      {
+        _algo.schedule(curDump);
       }
 
     private:
