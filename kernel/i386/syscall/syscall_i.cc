@@ -28,7 +28,6 @@ void syscallHandler(struct irq::RegsDump* regs)
 
   irq::manager.arch.setCurrentRegsDump(regsi);
   syscall = (size_t (*)(...))syscall::table[syscall_nb];
-  irq::manager.arch.setCurrentRegsDump(0);
 
   if (!syscall)
   {
@@ -39,6 +38,7 @@ void syscallHandler(struct irq::RegsDump* regs)
   regsi->eax = syscall(regsi->ebx, regsi->ecx, regsi->edx, regsi->esi,
                        regsi->edi, regsi->ebp);
 
+  irq::manager.arch.setCurrentRegsDump(0);
   return;
 }
 
