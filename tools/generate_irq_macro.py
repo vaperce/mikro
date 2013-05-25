@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 
 error_code_list = [8, 10, 11, 12, 13, 14, 17]
-dpl_3_list = [80]
+dpl_3_list = [128]
 
 def get_dpl(numb):
   if numb in dpl_3_list:
