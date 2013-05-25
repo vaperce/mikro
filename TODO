@@ -4,7 +4,6 @@ TODO
 Scheduler
 ---------
 - Better algorithm
-- Process Map
 
 Syscall
 -------
@@ -34,7 +33,6 @@ SMP
 - Unmap init page
 - Unmap temporary stack for AP(s)
 - Fix ACPI on bochs
-- Fix deadlock with Spinlock and -O2
 
 Arch
 ----
