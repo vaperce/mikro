@@ -13,12 +13,12 @@ ErrorsImpl<ARCH_GENERIC> impl;
 
 void panic()
 {
-  //static Spinlock spin;
+  static Spinlock spin;
 
   impl.stopInterrupts();
 
   // That way we ensure only one CPU trigger the panic
-  //spin.lock();
+  spin.lock();
 
   // TODO: stop others CPUs
 
