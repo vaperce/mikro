@@ -49,23 +49,25 @@ int sys_receive(void* vaddr, size_t size)
 
 int sys_send(size_t pid, void* vaddr, size_t size)
 {
-  task::Task* task = scheduler::scheduler.getTask(pid);
-  if (!task || task == cpu::myself->current_task)
+  task::Task* taskReceive = scheduler::scheduler.getTask(pid);
+  task::Task* taskSend = cpu::myself->current_task;
+  if (!taskReceive || taskReceive == taskSend)
     return -1;
 
   // TODO: handle more than one page size
-  if (task->getReceiveSize() < size + sizeof(size_t))
+  if (taskReceive->getReceiveSize() < size + sizeof(size_t))
     return -1;
 
-  if (!task->unsetAndCheckStatus(task::ALLOW_RECEIVE))
+  if (!taskReceive->unsetAndCheckStatus(task::ALLOW_RECEIVE))
     return -1;
 
-  if (!task->doIPCCopy(vaddr, size, cpu::myself->current_task->getPid()))
+  if (!taskReceive->doIPCCopy(vaddr, size, taskSend->getPid()))
     return -1;
 
-  cpu::myself->current_task->setReturn(0);
-  task->setStatus(task::RUNNING);
+  taskReceive->setStatus(task::RUNNING);
 
-  scheduler::scheduler.directSchedule(task);
+  scheduler::scheduler.directSchedule(taskReceive);
+  taskSend->setReturn(0);
+
   return size;
 }
