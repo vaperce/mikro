@@ -18,7 +18,7 @@
 
 static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
 
-#define IRQ_ASM_HANDLER(Name, Num, Instr) \
+#define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
 extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
@@ -62,13 +62,10 @@ void IRQManagerImpl<i386>::init()
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
     _handler_table[i] = 0;
 
-#define IRQ_ASM_HANDLER(Name, Num, Instr) \
-  _fillIdt(Num, (size_t)Name, 0);
+#define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
+  _fillIdt(Num, (size_t)Name, Dpl);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
-
-  // Load the syscall stub
-  _fillIdt(SYSCALL_GATE, (size_t)syscall_entry, 3);
 
   _idt_ptr.limit = (sizeof (struct Idt) * IRQ_VECTOR_SIZE) - 1;
   _idt_ptr.base = (u32)&_idt_table;
@@ -81,8 +78,6 @@ void IRQManagerImpl<i386>::init()
   setHandler(0x8, doubleFault);
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
-
-  asmf::irq::sti();
 }
 
 void IRQManagerImpl<i386>::initAp()
@@ -90,7 +85,6 @@ void IRQManagerImpl<i386>::initAp()
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
   pic_manager.init();
   pit_manager.init();
-  asmf::irq::sti();
 }
 
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
@@ -154,11 +148,8 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  irq::manager.arch.setCurrentRegsDump(dump);
   if (_handler_table[dump->int_num])
     _handler_table[dump->int_num](dump);
   else
-  {
     log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
-  }
 }

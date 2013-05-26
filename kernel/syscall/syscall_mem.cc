@@ -10,26 +10,26 @@
 #include <syscall.hh>
 #include <cpu.hh>
 
-__asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags)
+void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags)
 {
   task::Task* task = cpu::myself->current_task;
 
   assert(task != 0);
-  return task->as->mmap(vaddr, nrPages, flags);
+  return task->getAS()->mmap(vaddr, nrPages, flags);
 }
 
-__asmcall int sys_munmap(void* vaddr)
+int sys_munmap(void* vaddr)
 {
   task::Task* task = cpu::myself->current_task;
 
   assert(task != 0);
-  return task->as->munmap(vaddr);
+  return task->getAS()->munmap(vaddr);
 }
 
-__asmcall int sys_map_change_rights(void* vaddr, u16 flags)
+int sys_map_change_rights(void* vaddr, u16 flags)
 {
   task::Task* task = cpu::myself->current_task;
 
   assert(task != 0);
-  return task->as->changeRights(vaddr, flags);
+  return task->getAS()->changeRights(vaddr, flags);
 }

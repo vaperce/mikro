@@ -71,8 +71,8 @@ class ListEmbedded
       }
       else
       {
-        item->_prev = _head;
-        _head->_next = item;
+        item->_next = _head;
+        _head->_prev = item;
         _head = item;
       }
 
@@ -92,7 +92,7 @@ class ListEmbedded
         _tail = 0;
       }
       else
-        _head = _head->_prev;
+        _head = _head->_next;
 
       _size--;
       return res;
@@ -107,8 +107,8 @@ class ListEmbedded
       }
       else
       {
-        item->_next = _tail;
-        _tail->_prev = item;
+        item->_prev = _tail;
+        _tail->_next = item;
         _tail = item;
       }
 
@@ -128,7 +128,7 @@ class ListEmbedded
         _tail = 0;
       }
       else
-        _tail = _tail->_next;
+        _tail = _tail->_prev;
 
       _size--;
       return res;
@@ -233,9 +233,9 @@ class ListEmbedded
           _tail = 0;
         }
         else if (it._cur_it == _head)
-          _head = _head->_prev;
+          _head = _head->_next;
         else if (it._cur_it == _tail)
-          _tail = _tail->_next;
+          _tail = _tail->_prev;
         else
         {
           it._cur_it->_next->_prev = it._cur_it->_prev;
@@ -258,9 +258,9 @@ class ListEmbedded
         _tail = 0;
       }
       else if (it == _head)
-        _head = _head->_prev;
+        _head = _head->_next;
       else if (it == _tail)
-        _tail = _tail->_next;
+        _tail = _tail->_prev;
       else
       {
         it->_next->_prev = it->_prev;

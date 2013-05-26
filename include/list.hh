@@ -89,8 +89,8 @@ class List
       }
       else
       {
-        lit->_prev = _head;
-        _head->_next = lit;
+        lit->_next = _head;
+        _head->_prev = lit;
         _head = lit;
       }
 
@@ -112,7 +112,7 @@ class List
       else
       {
         ListItem *lit = _head;
-        _head = _head->_prev;
+        _head = _head->_next;
 
         delete lit;
       }
@@ -135,8 +135,8 @@ class List
       }
       else
       {
-        lit->_next = _tail;
-        _tail->_prev = lit;
+        lit->_prev = _tail;
+        _tail->_next = lit;
         _tail = lit;
       }
 
@@ -158,7 +158,7 @@ class List
       else
       {
         ListItem *lit = _tail;
-        _tail = _tail->_next;
+        _tail = _tail->_prev;
 
         delete lit;
       }
@@ -261,9 +261,9 @@ class List
           _tail = 0;
         }
         else if (it._cur_it == _head)
-          _head = _head->_prev;
+          _head = _head->_next;
         else if (it._cur_it == _tail)
-          _tail = _tail->_next;
+          _tail = _tail->_prev;
         else
         {
           it._cur_it->_next->_prev = it._cur_it->_prev;

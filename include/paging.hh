@@ -208,6 +208,23 @@ namespace mem
           const size_t nrPages, u16 flags);
 
       /**
+       * \fn mmap
+       * \brief map in kernel address space a specific area of memory from a userland address space
+       *
+       * \param ad address space where the area to be mapped reside
+       * \param vaddr virtual address of the area in ad to map
+       * \param size size of area to map
+       * \param flags page flags
+       * \param munmapVaddr pointer to address to use to unmap memory
+       *
+       *
+       * \return virtual address of mapped area in the kernel address space
+       *
+       */
+      void *mmap(AddressSpace &ad, void *vaddr, const size_t size, u16 flags,
+          void **munmapVaddr);
+
+      /**
        * \fn changeRights
        * \brief change page rights
        *

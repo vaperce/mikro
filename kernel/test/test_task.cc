@@ -26,8 +26,9 @@ namespace test
   void TestTask::taskUser()
   {
     printer->name("task user");
-    task::Task *task = task::manager.build((u32)userland, 3);
-    scheduler::scheduler.addTask(task);
+    task::Task *task = new task::Task((u32) userland);
+    assert(!task->init());
+    scheduler::scheduler.add(task);
     /* fixme */
     printer->msg("True");
   }

@@ -12,14 +12,20 @@
 # define SYS_MMAP 0
 # define SYS_MUNMAP 1
 # define SYS_MAP_CHANGE_RIGHTS 2
+# define SYS_RECEIVE 3
+# define SYS_SEND 4
 
-# define SYSCALL_COMMON_LAST (SYS_MAP_CHANGE_RIGHTS)
+# define SYSCALL_COMMON_LAST SYS_SEND
 
 # include <arch/syscall_i.hh>
+# include <config.hh>
 
-# define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 1)
-
-# ifndef ASM_FILE
+# ifdef DEBUG_SYSCALL
+#  define SYS_DEBUG (SYSCALL_SPECIFIC_LAST + 1)
+#  define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 2)
+# else /* DEBUG_SYSCALL */
+#  define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 1)
+# endif /* DEBUG_SYSCALL */
 
 # include <types.hh>
 # include <config.hh>
@@ -33,17 +39,21 @@ namespace syscall
       void init();
       int add(size_t nb, void* syscall);
 
-      SyscallManagerImpl<ARCH_GENERIC> arch;
+      SyscallManagerImpl<ARCH> arch;
   };
 
   extern SyscallManager manager;
+  extern void* table[SYSCALL_NUMBER];
 }
 
 /* Begin common syscall list */
-__asmcall void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
-__asmcall int sys_munmap(void* vaddr);
-__asmcall int sys_map_change_rights(void* vaddr, u16 flags);
-
-# endif /* !ASM_FILE */
+void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
+int sys_munmap(void* vaddr);
+int sys_map_change_rights(void* vaddr, u16 flags);
+int sys_receive(void* vaddr, size_t size);
+int sys_send(size_t pid, void* vaddr, size_t size);
+# ifdef DEBUG_SYSCALL
+int sys_debug(char *str);
+# endif /* DEBUG_SYSCALL */
 
 #endif /* !SYSCALL_HH_ */

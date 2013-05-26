@@ -10,10 +10,8 @@
 # define ASM_HH_
 
 # include <arch_template.hh>
+# include <compiler_tools.hh>
 # include <types.hh>
-
-
-
 
 namespace asmf
 {
@@ -230,7 +228,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  static void inc(u32 *a)
+  static void inc(volatile u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock incl %0\n" \
@@ -244,7 +242,7 @@ struct Atomic<x86>
    *
    * \param a input and output
    */
-  static void dec(u32 *a)
+  static void dec(volatile u32 *a)
   {
     __asm__ __volatile__ ( \
       "lock decl %0\n" \
@@ -282,6 +280,102 @@ struct Atomic<x86>
       : "+m" (*b) \
       : "ir" (a) \
       );
+  }
+
+  /**
+   * \fn setBit
+   * \brief set bit
+   *
+   * \param a input
+   * \param b bit
+   */
+  static void setBit(volatile u32 *a, u32 b)
+  {
+    if (isConstant(b))
+    {
+      __asm__ __volatile__ (
+          "lock orb %0, (%1)\n"
+          :
+          : "ir" ((1 << b)), "r" (a)
+          );
+    }
+    else
+    {
+      __asm__ __volatile__ (
+          "lock btsl %0, (%1)\n"
+          :
+          : "Ir" (b), "r" (a)
+          );
+    }
+  }
+
+  /**
+   * \fn testAndSetBit
+   * \brief set bit and get old value
+   *
+   * \param a input
+   * \param b bit
+   */
+  static bool testAndSetBit(volatile u32 *a, u32 b)
+  {
+    u32 res;
+
+    __asm__ __volatile__ (
+      "lock btsl %1, (%2)\n"
+      "sbb %0, %0\n"
+      : "=r" (res)
+      : "Ir" (b), "r" (a)
+      );
+
+    return res;
+  }
+
+  /**
+   * \fn clearBit
+   * \brief clear bit
+   *
+   * \param a input
+   * \param b bit
+   */
+  static void clearBit(volatile u32 *a, u32 b)
+  {
+    if (isConstant(b))
+    {
+      __asm__ __volatile__ (
+          "lock andb %0, (%1)\n"
+          :
+          : "r" (~(1 << b)), "r" (a)
+          );
+    }
+    else
+    {
+      __asm__ __volatile__ (
+          "lock btrl %0, (%1)\n"
+          :
+          : "Ir" (b), "r" (a)
+          );
+    }
+  }
+
+  /**
+   * \fn testAndClearBit
+   * \brief clear bit and get old value
+   *
+   * \param a input
+   * \param b bit
+   */
+  static bool testAndClearBit(volatile u32 *a, u32 b)
+  {
+    u32 res;
+
+    __asm__ __volatile__ (
+      "lock btrl %1, (%2)\n"
+      "sbb %0, %0\n"
+      : "=r" (res)
+      : "Ir" (b), "r" (a)
+      );
+
+    return res;
   }
 
   /**

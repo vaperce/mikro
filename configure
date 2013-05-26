@@ -2,7 +2,7 @@
 
 ARCH_LIST="x86 i386 x86_64 arm armv7"
 TARGET_ARCH=i386
-SCHEDULER=RoundRobin
+SCHEDULER=Dummy
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
@@ -13,11 +13,12 @@ USERLAND_URL=https://bitbucket.org/julienfreche/mikro-userland.git
 usage()
 {
   echo "Configure options:"
-  echo " --help : print an help message"
-  echo " --arch=ARCH : specify the targeted arch"
-  echo " --scheduler=SCHEDULER : specify the targeted arch"
-  echo " --release : add release flags to the build"
-  echo " --no-userland : do not fetch and build the userland"
+  echo " --help: print an help message"
+  echo " --arch=ARCH: specify the targeted arch"
+  echo " --scheduler=SCHEDULER: specify the targeted arch"
+  echo " --release: add release flags to the build"
+  echo " --no-userland: do not fetch and build the userland"
+  echo " --gdbstub: enable gdbstub"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -352,6 +353,9 @@ if [ "$ZONE_DMA" -eq 1 ]; then
 fi
 if [ "$GDB_STUB" -eq 1 ]; then
   echo '# define GDBSTUB' >> ./include/config.hh
+fi
+if [ "$RELEASE" -eq 0 ]; then
+  echo '# define DEBUG_SYSCALL' >> ./include/config.hh
 fi
 
 echo '' >> ./include/config.hh

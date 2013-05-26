@@ -42,11 +42,11 @@ asm_common_stub:
   add $8, %esp
   iret
 
-#define IRQ_ASM_HANDLER(Name, Num, Instr)  \
-.globl Name;                               \
-Name:;                                     \
-  Instr;                                   \
-  push $Num;                               \
+#define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl)  \
+.globl Name;                                    \
+Name:;                                          \
+  Instr;                                        \
+  push $Num;                                    \
   jmp asm_common_stub
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER

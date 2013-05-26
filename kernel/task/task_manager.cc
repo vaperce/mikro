@@ -1,3 +1,4 @@
+#include <task.hh>
 #include <task_manager.hh>
 
 namespace task

@@ -11,26 +11,16 @@ namespace task
   class TaskManager
   {
     public:
-      inline void init()
+      void init()
       {
-        arch.init();  
+        arch.init();
       }
 
       void updateCurrentTime(Task *task);
 
-      void switchTo(Task *task_from, Task *task_to)
+      __noreturn void idle()
       {
-        arch.switchTo(task_from, task_to);
-      }
-
-      Task* build(uint32_t entry, u8 dpl)
-      {
-        return arch.build(entry, dpl);
-      }
-
-      Task* build(mem::AddressSpace* as, uint32_t entry, u8 dpl)
-      {
-        return arch.build(as, entry, dpl);
+        arch.idle();
       }
 
     private:
