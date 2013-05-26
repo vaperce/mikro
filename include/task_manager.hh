@@ -16,11 +16,6 @@ namespace task
         arch.init();
       }
 
-      void initAp()
-      {
-        arch.initAp();
-      }
-
       void updateCurrentTime(Task *task);
 
       __noreturn void idle()

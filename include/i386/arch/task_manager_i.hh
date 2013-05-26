@@ -67,11 +67,10 @@ namespace task
   {
     public:
       void init();
-      void initAp();
       __noreturn void idle();
 
     private:
-      tss *_tss;
+      tss* __percpu _tss;
   };
 }
 
