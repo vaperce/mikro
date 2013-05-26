@@ -95,6 +95,8 @@ namespace mem
 
       bool fitIn(unsigned long addr, size_t nrPages, bool kernel);
       void *findRoom(size_t nrPages, bool kernel);
+
+      Set<VMemArea>::Iterator insideVMA(size_t vaddr, size_t size);
   };
 }
 

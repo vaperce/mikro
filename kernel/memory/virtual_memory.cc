@@ -112,4 +112,20 @@ void *VMemAreas::findRoom(size_t nrPages, bool kernel)
   return 0;
 }
 
+Set<VMemArea>::Iterator VMemAreas::insideVMA(size_t vaddr, size_t size)
+{
+  size_t vaddrEnd = size + vaddr;
+
+  for (Set<VMemArea>::Iterator it = begin(); it != end(); ++it)
+  {
+    if ((size_t) (*it).begin() <= vaddr && (size_t) (*it).end() >= vaddrEnd)
+      return it;
+
+    if ((size_t) (*it).end() > vaddrEnd)
+      break;
+  }
+
+  return end();
+}
+
 }
