@@ -36,7 +36,7 @@ void TaskManagerImpl<i386>::initAp()
   assert(!cpuTss->esp0);
   cpuTss->esp0 += 4096 * 2;
 
-  memx->arch.gdtm.setGate(TSS, (u32)_tss, sizeof (tss),
+  memx->arch.gdtm.setGate(TSS, (u32)cpuTss, sizeof (tss),
                           GDT_DPL_0 | 0x9,
                           GDT_GRANULARITY_BYTE);
   asmf::ltrw(TSS << 3);
