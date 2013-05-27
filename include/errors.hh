@@ -19,6 +19,15 @@
     } \
   } while(0)
 
+#define assertFalse(x) \
+  do { \
+    if (unlikely(x)) { \
+      log::fatal("PANIC") << "Assertion failed in " << __FUNCTION__  << \
+      " at " << __FILE__ << ":" << __LINE__; \
+      panic(); \
+    } \
+  } while(0)
+
 __noreturn void panic();
 
 #endif /* !ERRORS_HH_ */
