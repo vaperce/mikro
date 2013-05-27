@@ -70,7 +70,7 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
 void* InitDaemon::load(mem::AddressSpace* as)
 {
   // FIXME: do better assertions
-  assert(!_nrPages);
+  assert(_nrPages);
   ElfN_Ehdr* header = reinterpret_cast<ElfN_Ehdr*>(_vaddr);
 
   if (!checkElfValid(header))

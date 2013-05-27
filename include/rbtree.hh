@@ -60,7 +60,7 @@ class RbTree
 
         A &operator *()
         {
-          assert(!_cur_it);
+          assert(_cur_it);
           return _cur_it->_item;
         }
 

@@ -65,13 +65,13 @@ class List
 
     A &front()
     {
-      assert(!_head);
+      assert(_head);
       return _head->_item;
     }
 
     A &back()
     {
-      assert(!_tail);
+      assert(_tail);
       return _tail->_item;
     }
 
@@ -100,7 +100,7 @@ class List
 
     A pop_front()
     {
-      assert(!_head);
+      assert(_head);
       A res = _head->_item;
 
       if (_head == _tail)
@@ -146,7 +146,7 @@ class List
 
     A pop_back()
     {
-      assert(!_tail);
+      assert(_tail);
       A res = _tail->_item;
 
       if (_head == _tail)
@@ -176,7 +176,7 @@ class List
 
         A &operator *()
         {
-          assert(!_cur_it);
+          assert(_cur_it);
           return _cur_it->_item;
         }
 

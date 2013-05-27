@@ -12,7 +12,7 @@
 
 #define assert(x) \
   do { \
-    if (unlikely(x)) { \
+    if (unlikely(!(x))) { \
       log::fatal("PANIC") << "Assertion failed in " << __FUNCTION__  << \
       " at " << __FILE__ << ":" << __LINE__; \
       panic(); \

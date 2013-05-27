@@ -40,7 +40,7 @@ class Map
     B &operator [](const A &key)
     {
       typename RbTree<Pair<A, B> >::Node *nit = find_internal(key);
-      assert(!nit);
+      assert(nit);
       return nit->_item;
     }
 

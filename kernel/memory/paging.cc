@@ -54,7 +54,7 @@ void *AddressSpace::mmap(void *vaddr, const size_t nrPages, u16 flags)
     return 0;
   }
 
-  assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
+  assert(mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
   _lock.unlock();
 
@@ -82,7 +82,7 @@ void *AddressSpace::mmap(void *vaddr, void *paddr, const size_t nrPages,
     return 0;
   }
 
-  assert(!pi.impl.pageTableUser.add(_vaddr_pdt, paddr, realVaddr, nrPages,
+  assert(pi.impl.pageTableUser.add(_vaddr_pdt, paddr, realVaddr, nrPages,
         flags));
 
   _lock.unlock();
@@ -127,7 +127,7 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
     return 0;
   }
 
-  assert(!mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
+  assert(mmapHandlePhysical(realVaddr, nrPages, pmas, flags));
 
   ad._lock.unlock();
   _lock.unlock();

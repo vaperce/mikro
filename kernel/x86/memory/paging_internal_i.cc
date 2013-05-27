@@ -175,7 +175,7 @@ void PageTableKernel::add(void *paddr, void *vaddr, size_t nrPages, u16 flags)
 {
   Pte *pte;
 
-  assert((u32) vaddr < KERNEL_AS_BEGIN);
+  assert((u32) vaddr >= KERNEL_AS_BEGIN);
   pte = (Pte *) _pts_vaddr;
   pte += ((u32) vaddr - KERNEL_AS_BEGIN) >> 12;
 
@@ -192,7 +192,7 @@ void PageTableKernel::change(void *vaddr, size_t nrPages, u16 rights)
 {
   Pte *pte;
 
-  assert((u32) vaddr < KERNEL_AS_BEGIN);
+  assert((u32) vaddr >= KERNEL_AS_BEGIN);
   pte = (Pte *) _pts_vaddr;
   pte += ((u32) vaddr - KERNEL_AS_BEGIN) >> 12;
 
@@ -208,7 +208,7 @@ void PageTableKernel::free(void *vaddr, size_t nrPages)
 {
   Pte *pte;
 
-  assert((u32) vaddr < KERNEL_AS_BEGIN);
+  assert((u32) vaddr >= KERNEL_AS_BEGIN);
   pte = (Pte *) _pts_vaddr;
   pte += ((u32) vaddr - KERNEL_AS_BEGIN) >> 12;
 
@@ -225,7 +225,7 @@ void PageTableKernel::free(void *vaddr, size_t nrPages)
 
 void *PageTableKernel::getPaddr(void *vaddr)
 {
-  assert((u32) vaddr < KERNEL_AS_BEGIN);
+  assert((u32) vaddr >= KERNEL_AS_BEGIN);
 
   Pte *pte = (Pte *) _pts_vaddr;
   pte += ((u32) vaddr - KERNEL_AS_BEGIN) >> 12;

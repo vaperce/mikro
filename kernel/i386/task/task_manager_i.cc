@@ -18,12 +18,12 @@ void TaskManagerImpl<i386>::init()
 
   /* Set tss */
   _tss = new tss;
-  assert(!_tss);
+  assert(_tss);
   memset(_tss, 0x0, sizeof (tss));
 
   _tss->ss0 = KERNEL_DATA_SEL;
   _tss->esp0 = (u32) mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE);
-  assert(!_tss->esp0);
+  assert(_tss->esp0 != 0);
   _tss->esp0 += 4096 * 2;
 
   memx->arch.gdtm.setGate(TSS, (u32)_tss, sizeof (tss),

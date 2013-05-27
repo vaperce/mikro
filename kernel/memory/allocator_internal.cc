@@ -58,7 +58,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
 {
   const size_t maxAlloc =
     ((mem::StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1]) << 12) - 1;
-  assert(size > maxAlloc);
+  assert(size <= maxAlloc);
 
   void *res;
 

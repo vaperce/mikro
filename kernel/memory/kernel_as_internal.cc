@@ -36,14 +36,14 @@ bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
   if (!(flags & KMAP_TEMPORARY))
   {
     List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
-    assert(!pmas);
-    assert(!pmas->push_front(pma));
+    assert(pmas);
+    assert(pmas->push_front(pma));
     pma->up();
 
     Pair<Set<VMemArea>::Iterator, bool> ins_res =
       kernelVMAS.insert(VMemArea(pmas, *vaddr, 1));
 
-    assert(ins_res.first == kernelVMAS.end());
+    assert(ins_res.first != kernelVMAS.end());
   }
 
   if (!(flags & KMAP_NOLOCK))
@@ -60,11 +60,11 @@ void KernelASInternal::kunmap(void *vaddr)
   lock.lock();
   Set<VMemArea>::Iterator it = kernelVMAS.find(VMemArea(0, vaddr, 0x1000));
 
-  assert(it == kernelVMAS.end());
-  assert(!(*it).getPMAS());
-  assert((*it).getFlag(VMemArea::ZONE_RESERVED));
-  assert((*it).getPMAS()->size() != 1);
-  assert((*(*it).getPMAS()->begin())->nrPages() != 1);
+  assert(it != kernelVMAS.end());
+  assert((*it).getPMAS());
+  assert(!(*it).getFlag(VMemArea::ZONE_RESERVED));
+  assert((*it).getPMAS()->size() == 1);
+  assert((*(*it).getPMAS()->begin())->nrPages() == 1);
 
   pi.impl.pageTableKernel.free(vaddr, 1);
 

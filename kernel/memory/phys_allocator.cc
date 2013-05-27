@@ -43,7 +43,7 @@ unsigned int bucketAlign[] =
 
 StdAllocator::AllocItem *StdAllocator::AllocItem::split()
 {
-  assert(!_order);
+  assert(_order);
   size_t newNrPages = nrPages() >> 1;
 
   _order--;
@@ -243,7 +243,7 @@ PMemArea *StdAllocator::allocate(int order)
           AllocItem *splited = _buckets[curOrder].pop_front();
 
           res = splited->split();
-          assert(!res);
+          assert(res);
 
           _buckets[order].push_front(splited);
           break;
@@ -253,7 +253,7 @@ PMemArea *StdAllocator::allocate(int order)
           AllocItem *splited1 = _buckets[curOrder].pop_front();
           AllocItem *splited2 = splited1->split();
 
-          assert(!splited2);
+          assert(splited2);
 
           itemRef = getItemRef(splited2);
           *itemRef = splited2;
@@ -343,7 +343,7 @@ StdAllocator::AllocItem**
   size_t res = paddr - area->begin;
   res = res >> 12;
 
-  assert(res > area->maxRefs);
+  assert(res <= area->maxRefs);
 
   return &area->itemRefs[res];
 }
@@ -381,7 +381,7 @@ size_t StdAllocator::getAreaID(size_t paddr, u8 order)
       break;
     }
 
-  assert(res == _nrAreas);
+  assert(res != _nrAreas);
   return res;
 }
 
@@ -502,7 +502,7 @@ List<PMemArea *> *PhysAllocator::allocate(size_t nrPages, u16 flags)
 
 void PhysAllocator::deallocate(List<PMemArea *> *pmas)
 {
-  assert(!pmas);
+  assert(pmas);
 
   for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
     deallocateOrder(*it);
