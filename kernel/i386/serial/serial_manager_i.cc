@@ -1,5 +1,6 @@
 #include <arch/serial_manager_i.hh>
 #include <options.hh>
+#include <display_manager.hh>
 
 namespace serial
 {
@@ -37,6 +38,24 @@ namespace serial
   void SerialManagerI386::setDriverWriterCom(int com)
   {
       _port_driver_writer = _get_real_com(com);
+  }
+
+  void SerialManagerI386::init()
+  {
+    char  *output = config::options.getByName("console");
+    u16   port;
+
+    if (!output)
+      return;
+
+    if (!strncmp(output, "com", 3))
+    {
+      port = output[3] - '0';
+      if (port < 5 && port > 0)
+        init(port);
+      dsp::dwriter = manager;
+    }
+
   }
 
   void SerialManagerI386::init(int com)

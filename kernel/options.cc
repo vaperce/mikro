@@ -10,6 +10,9 @@ namespace config
     char *tmp = cmdline;
 
     _cmdline = cmdline;
+
+    if (!tmp)
+      return;
     while (*tmp)
       if (*tmp++ == ' ')
         *(tmp - 1) = '\0';
@@ -29,7 +32,10 @@ namespace config
       tmp += size;
     }
 #endif
-    
+
+    if (!tmp)
+      return 0;
+
     size = strlen(name);
     while (*tmp)
     {

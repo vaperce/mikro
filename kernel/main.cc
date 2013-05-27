@@ -30,13 +30,11 @@ extern "C" __asmcall void k_main(unsigned long magic,
     panic();
   }
 
+  log::info("Mikro") << "Commande line: " << (info->cmdline ? (char*)info->cmdline : "");
+
   log::info("Mikro") << "Kernel is booting...";
 
   initBsp(info);
-
-  log::info("Mikro") << "Cmdline: " << k_cmd;
-
-  config::options.init(k_cmd);
 
   log::info("Mikro") << "Launch daemons...";
 

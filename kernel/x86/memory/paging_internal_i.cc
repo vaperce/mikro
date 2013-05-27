@@ -11,6 +11,7 @@
 #include "logger.hh"
 #include "memory/paging_init.hh"
 #include "paging.hh"
+#include <options.hh>
 
 extern void * _stext;
 extern void * _etext;
@@ -542,6 +543,7 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
     size_t len = strlen((char *) info->cmdline) + 1 + 1; // +1 for double zero for end table
     k_cmd = new char[len];
     memcpy(k_cmd, (char *) info->cmdline, len);
+    config::options.init(k_cmd);
   }
   else
     k_cmd = 0;

@@ -22,24 +22,23 @@
 #include <arch/acpi.hh>
 #include <gdbstub.hh>
 #include <syscall.hh>
+#include <options.hh>
 
 #include <init.hh>
 
 int initBsp(multiboot_info_t* info)
 {
-#ifdef CONSOLE_SERIAL
-  serial::manager->init(serial::COM_1);
-  dsp::dwriter = serial::manager;
-#endif
+  config::options.init((char*)info->cmdline);
+
+  serial::manager->init();
 
   cpu::info.init();
   mem::manager.arch.initEarly();
   irq::manager.init();
   syscall::manager.init();
 
-#ifdef GDBSTUB
-  debug::gdbStub.init();
-#endif
+  if (config::options.getByName("gdb"))
+    debug::gdbStub.init();
 
   mem::initPaging(info);
   mem::manager.init();

@@ -17,6 +17,7 @@ namespace serial
   class SerialManager : public dsp::DisplayWriter
   {
     public:
+      virtual void init() = 0;
       virtual void init(int com) = 0;
       virtual void setDriverWriterCom(int com) = 0;
       virtual void write(uint32_t port, const char* data, uint32_t size) = 0;
