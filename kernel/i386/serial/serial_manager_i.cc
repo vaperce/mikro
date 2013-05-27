@@ -1,4 +1,5 @@
 #include <arch/serial_manager_i.hh>
+#include <options.hh>
 
 namespace serial
 {

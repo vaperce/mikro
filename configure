@@ -112,7 +112,8 @@ ARCH_MACRO=""
 ARCH_GENERIC=""
 GDB_STUB=0
 USERLAND=1
-ENABLE_TEST=0
+BOOT_CMDLINE=""
+
 
 MIKRO_ROOT_PATH=`pwd`
 
@@ -149,8 +150,8 @@ do
     "--scheduler="*)
       SCHEDULER="$i"
       ;;
-    "--test")
-      ENABLE_TEST=1
+    "--cmdline="*)
+      BOOT_CMDLINE="${i##--cmdline=}"
       ;;
     *)
       echo "Unknown option -> $i"
@@ -362,9 +363,6 @@ fi
 if [ "$RELEASE" -eq 0 ]; then
   echo '# define DEBUG_SYSCALL' >> ./include/config.hh
 fi
-if [ "$ENABLE_TEST" -eq 1 ]; then
-  echo '# define ENABLE_TEST' >> ./include/config.hh
-fi
 
 echo '' >> ./include/config.hh
 echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
@@ -375,7 +373,7 @@ for d in $BOOT_DAEMONS
 do
   echo "m $d" >> $BOOTLOADER_CONFIG_FILE
 done
-echo "k mikro" >> $BOOTLOADER_CONFIG_FILE
+echo "k mikro $BOOT_CMDLINE" >> $BOOTLOADER_CONFIG_FILE
 echo "b" >> $BOOTLOADER_CONFIG_FILE
 
 # Configure the userland

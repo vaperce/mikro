@@ -539,7 +539,7 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   /* Map command line */
   if (info->flags & MULTIBOOT_INFO_CMDLINE)
   {
-    size_t len = strlen((char *) info->cmdline) + 1;
+    size_t len = strlen((char *) info->cmdline) + 1 + 1; // +1 for double zero for end table
     k_cmd = new char[len];
     memcpy(k_cmd, (char *) info->cmdline, len);
   }

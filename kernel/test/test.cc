@@ -1,5 +1,6 @@
 #include <test_manager.hh>
 #include <errors.hh>
+#include <options.hh>
 #include <logger.hh>
 
 namespace test
@@ -22,6 +23,10 @@ namespace test
   {
     char line[512];
     int  i = 0;
+
+    /* Passe real params */
+    if (!config::options.getByName("test"))
+      return;
 
     serial::manager->init(serial::COM_1);
     dsp::dwriter = serial::manager;

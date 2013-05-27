@@ -16,6 +16,7 @@
 #include <scheduler.hh>
 #include <init.hh>
 #include <init_daemon.hh>
+#include <options.hh>
 
 char *k_cmd;
 
@@ -32,6 +33,10 @@ extern "C" __asmcall void k_main(unsigned long magic,
   log::info("Mikro") << "Kernel is booting...";
 
   initBsp(info);
+
+  log::info("Mikro") << "Cmdline: " << k_cmd;
+
+  config::options.init(k_cmd);
 
   log::info("Mikro") << "Launch daemons...";
 
@@ -51,9 +56,7 @@ extern "C" __asmcall void k_main(unsigned long magic,
     i++;
   }
 
-#ifdef ENABLE_TEST
   test::TestManager().run();
-#endif
 
   scheduler::scheduler.init();
 }
