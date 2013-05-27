@@ -7,6 +7,7 @@
 
 # include <test/test_irq.hh>
 # include <test/test_task.hh>
+# include <test/test_rbtree.hh>
 
 namespace test
 {

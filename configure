@@ -19,6 +19,7 @@ usage()
   echo " --release: add release flags to the build"
   echo " --no-userland: do not fetch and build the userland"
   echo " --gdbstub: enable gdbstub"
+  echo " --test: launch the test manager"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -111,6 +112,7 @@ ARCH_MACRO=""
 ARCH_GENERIC=""
 GDB_STUB=0
 USERLAND=1
+ENABLE_TEST=0
 
 MIKRO_ROOT_PATH=`pwd`
 
@@ -146,6 +148,9 @@ do
       ;;
     "--scheduler="*)
       SCHEDULER="$i"
+      ;;
+    "--test")
+      ENABLE_TEST=1
       ;;
     *)
       echo "Unknown option -> $i"
@@ -356,6 +361,9 @@ if [ "$GDB_STUB" -eq 1 ]; then
 fi
 if [ "$RELEASE" -eq 0 ]; then
   echo '# define DEBUG_SYSCALL' >> ./include/config.hh
+fi
+if [ "$ENABLE_TEST" -eq 1 ]; then
+  echo '# define ENABLE_TEST' >> ./include/config.hh
 fi
 
 echo '' >> ./include/config.hh

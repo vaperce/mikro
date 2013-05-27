@@ -1,7 +1,6 @@
 #ifndef TEST_IRQ_HH_
 # define TEST_IRQ_HH_
 
-# include <display_manager.hh>
 # include <irq_manager.hh>
 # include <test/test_tools.hh>
 

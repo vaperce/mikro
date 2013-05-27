@@ -51,5 +51,9 @@ extern "C" __asmcall void k_main(unsigned long magic,
     i++;
   }
 
+#ifdef ENABLE_TEST
+  test::TestManager().run();
+#endif
+
   scheduler::scheduler.init();
 }

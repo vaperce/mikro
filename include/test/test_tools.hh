@@ -1,6 +1,8 @@
 #ifndef TEST_TOOLS_HH_
 # define TEST_TOOLS_HH_
 
+# include <display_manager.hh>
+
 # define TEST_NAME(name)  dsp::kout << "{'" name "',"
 # define TEST_TAB         dsp::kout << "'tests':["
 # define TEST_MSG(msg)    dsp::kout << "'msg':'" msg "'},"
