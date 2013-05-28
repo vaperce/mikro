@@ -106,6 +106,7 @@ AS=as
 ASFLAGS=""
 GDB=gdb
 OBJCOPY=objcopy
+ADDR2LINE=addr2line
 MAKE=make
 
 ARCH_MACRO=""
@@ -195,6 +196,7 @@ case $HOST_SYSTEM in
     LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
     AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
     OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
+    ADDR2LINE=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-addr2line
 
     if [ $ARCH_TO_BUILD == "x86_64" ]
     then
@@ -225,6 +227,7 @@ case $HOST_SYSTEM in
         LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
         AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
         OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
+        ADDR2LINE=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-addr2line
 
         if [ $TARGET_ARCH == "x86_64" ]
         then
@@ -310,6 +313,7 @@ LDFLAGS	= $LDFLAGS
 AS = $AS
 ASFLAGS = $ASFLAGS
 OBJCOPY = $OBJCOPY
+ADDR2LINE = $ADDR2LINE
 
 GDB = $GDB
 
