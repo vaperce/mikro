@@ -82,12 +82,12 @@ namespace mem
           void *preAlloc);
 
       PMemArea *allocate(int order);
-      PMemArea *earlyAllocate(size_t paddr, u8 order);
+      PMemArea *earlyAllocate(size_t paddr, size_t nrPages);
 
       void deallocate(PMemArea *pma);
       void deallocateOne(size_t paddr)
       {
-        deallocate(new AllocItem((void *) paddr, 1, getAreaID(paddr, 0)));
+        deallocate(new AllocItem((void *) paddr, 1, getAreaID(paddr, 1)));
       }
 
       void *begin()
@@ -138,6 +138,11 @@ namespace mem
             return _order;
           }
 
+          void setOrder(u8 order)
+          {
+            _order = order;
+          }
+
           size_t areaID()
           {
             return _areaID;
@@ -173,7 +178,7 @@ namespace mem
         return getItemRef((size_t) item->begin(), item->areaID());
       }
       AllocItem **getItemRef(size_t paddr, size_t areaID);
-      size_t getAreaID(size_t paddr, u8 order);
+      size_t getAreaID(size_t paddr, size_t order);
 
       size_t _startAddr;
       size_t _nrPages;
@@ -197,8 +202,6 @@ namespace mem
       List<PMemArea *> *allocate(size_t nrPages, u16 flags);
       void deallocate(List<PMemArea *> *pmas);
 
-      PMemArea *earlyAllocateOrder(size_t paddr, u8 order,
-          bool zoneDMA = false);
       PMemArea *allocateOrder(u8 order, u16 flags);
       void deallocateOrder(PMemArea *pma);
       void deallocateOne(size_t paddr);
