@@ -131,6 +131,13 @@ bool PagingInit::initPhysAllocators()
 {
   Set<PMemArea> allocatableAreas;
 
+  size_t toClear = _preallocMapping.vaddr;
+  for (u32 i = 0; i < _preallocMapping.nrPages; i++)
+  {
+    tools::clearPage((void *) toClear);
+    toClear += 0x1000;
+  }
+
   Pair<Set<PMemArea>::Iterator, bool> ins_res = _finalMapping.insert(
       PMemArea((void *) _preallocMapping.paddr, _preallocMapping.nrPages)
       );
