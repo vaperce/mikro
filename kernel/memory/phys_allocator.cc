@@ -196,7 +196,7 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
     int curOrder = targetOrder;
     size_t curAAddr = itemAAddr;
     size_t buddyAAddr;
-    while (curOrder <= maxOrder)
+    while (curOrder <= maxOrderArea)
     {
       if (area->itemRefs[curAAddr])
       {
@@ -407,8 +407,7 @@ size_t StdAllocator::getAreaID(size_t paddr, size_t nrPages)
 
   for (size_t i = 0; i < _nrAreas; i++)
     if (paddr >= _areas[i].begin &&
-        paddr + (nrPages << 12) <=
-        _areas[i].begin + (_areas[i].maxRefs << 12))
+        paddr + (nrPages << 12) <= _areas[i].begin + (_areas[i].maxRefs << 12))
     {
       res = i;
       break;
