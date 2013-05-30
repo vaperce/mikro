@@ -178,7 +178,7 @@ namespace mem
         return getItemRef((size_t) item->begin(), item->areaID());
       }
       AllocItem **getItemRef(size_t paddr, size_t areaID);
-      size_t getAreaID(size_t paddr, size_t order);
+      size_t getAreaID(size_t paddr, size_t nrPages);
 
       size_t _startAddr;
       size_t _nrPages;
