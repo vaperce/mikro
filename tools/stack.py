@@ -19,6 +19,7 @@ stack_dump = False
 r1 = re.compile(r'.*(mikro/kernel/.*)')
 r2 = re.compile(r'.*(mikro/)(.*)')
 
+stack_id = 0
 for line in fl_in.readlines():
   if line.rstrip("\n") == "*** Mikro Rest In Peace ***":
     stack_dump = False
@@ -27,16 +28,22 @@ for line in fl_in.readlines():
     addrs = line.split(" ")
     for addr in addrs:
       if addr != "\n":
-        p = subprocess.Popen([sys.argv[1], "-e", sys.argv[2], addr], \
+        p = subprocess.Popen([sys.argv[1], "-e", sys.argv[2], "-Cf", addr], \
             stdout=subprocess.PIPE)
         output, error = p.communicate()
 
-        if r1.match(output):
-          output = r1.sub(r'\1', output)
-        elif r2.match(output):
-          output = r2.sub(r'\1kernel/\2', output)
+        outputs = output.split("\n")
+        func = outputs[0]
+        file_line = outputs[1]
 
-        fl_out.write(addr + ": " + output)
+        if r1.match(file_line):
+          file_line = r1.sub(r'\1', file_line)
+        elif r2.match(file_line):
+          file_line = r2.sub(r'\1kernel/\2', file_line)
+
+        fl_out.write("#" + str(stack_id) + " " + addr + " in " + func + \
+            " at " + file_line + "\n")
+        stack_id = stack_id + 1
   else:
     fl_out.write(line)
 
