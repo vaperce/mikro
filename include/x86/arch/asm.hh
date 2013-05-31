@@ -76,7 +76,7 @@ namespace cpu
 {
   inline u64 rdtsc()
   {
-    uint64_t x;
+    u64 x;
     __asm__ __volatile__ ("rdtsc" : "=A" (x));
     return x;
   }
