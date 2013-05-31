@@ -72,6 +72,15 @@ namespace io
   }
 }
 
+namespace cpu
+{
+  inline u64 rdtsc()
+  {
+    uint64_t x;
+    __asm__ __volatile__ ("rdtsc" : "=A" (x));
+    return x;
+  }
+}
 
   inline void ltrw(uint16_t tss_selector)
   {
