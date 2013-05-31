@@ -112,7 +112,7 @@ void PicManager::setHandler(unsigned char num, irq_handler f)
   }
 }
 
-void PicManager::acknolegde(u32 irq)
+void PicManager::acknowledge(u32 irq)
 {
   if (irq < 6)
     asmf::io::outb(PIC_MASTER_PA, (char)0x20);
