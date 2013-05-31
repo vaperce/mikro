@@ -235,7 +235,7 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
 
     /* Remove item from bucket tree because it isn't free */
     _buckets[targetOrder].erase(item);
-    area->itemRefs[curAAddr] = 0;
+    area->itemRefs[itemAAddr] = 0;
 
     /* Update necessary information */
     _freePages -= targetNrPages;
@@ -380,7 +380,7 @@ StdAllocator::AllocItem**
   assert(paddr >= area->begin);
 
   size_t itemAAddr = (paddr - area->begin) >> 12;
-  assert(itemAAddr <= area->maxRefs);
+  assert(itemAAddr < area->maxRefs);
 
   return &area->itemRefs[itemAAddr];
 }
@@ -394,7 +394,7 @@ StdAllocator::AllocItem *StdAllocator::findBuddy(StdAllocator::AllocItem *item,
   size_t itemAAddr = ((size_t) item->begin() - area->begin) >> 12;
   size_t buddyAAddr = itemAAddr ^ (1 << item->order());
 
-  if (buddyAAddr > area->maxRefs)
+  if (buddyAAddr >= area->maxRefs)
     return 0;
 
   firstOne = (buddyAAddr < itemAAddr);
