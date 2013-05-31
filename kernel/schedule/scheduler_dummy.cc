@@ -106,6 +106,7 @@ namespace scheduler
         task::manager.idle();
       }
 
+      _sltasks.unlock();
       return;
     }
 
