@@ -26,15 +26,14 @@ static void picIrqHandler(struct RegsDump *regsd)
     if (_irq_handler_table[regs->int_num - PIC_MASTER_INTR])
       _irq_handler_table[regs->int_num - PIC_MASTER_INTR](regs);
 
-    /* PIC Acknowledge */
-    asmf::io::outb(PIC_MASTER_PA, (char)0x20);
+    PicManager::acknowledge(PIC_MASTER_PA);
   }
   else
   {
     if (_irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8])
       _irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8](regs);
 
-    asmf::io::outb(PIC_SLAVE_PA, (char)0x20);
+    PicManager::acknowledge(PIC_SLAVE_PA);
   }
 }
 
@@ -112,12 +111,9 @@ void PicManager::setHandler(unsigned char num, irq_handler f)
   }
 }
 
-void PicManager::acknolegde(u32 irq)
+void PicManager::acknowledge(u8 pic)
 {
-  if (irq < 6)
-    asmf::io::outb(PIC_MASTER_PA, (char)0x20);
-  else
-    asmf::io::outb(PIC_SLAVE_PA, (char)0x20);
+  asmf::io::outb(pic, (char)0x20);
 }
 
 }

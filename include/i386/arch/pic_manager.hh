@@ -31,7 +31,7 @@ namespace irq
       void setHandler(unsigned char num, irq_handler f);
       void maskIrq(char num);
       void unmaskIrq(char num);
-      void acknolegde(u32 irq);
+      static void acknowledge(u8 pic);
   };
 
 }

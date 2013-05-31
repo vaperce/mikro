@@ -100,7 +100,7 @@ vdisk: bootloader kernel
 	fi
 	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
 	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG) $(DAEMONS)
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG) $(DAEMONS) $(EXTRA_FILES)
 
 stackdump:
 	tools/stack.py $(ADDR2LINE) $(KERNEL_IMG)_debug serial.out
