@@ -72,6 +72,27 @@ namespace io
   }
 }
 
+namespace cpu
+{
+
+#ifdef MIKRO32
+  inline u64 rdtsc()
+  {
+    u64 x;
+    __asm__ __volatile__ ("rdtsc" : "=A" (x));
+    return x;
+  }
+#else
+  inline u64 rdtsc()
+  {
+    u64 a, d;
+    __asm__ __volatile__ ("rdtsc" : "=a" (a), "=d" (d));
+    return (d << 32) | a;
+  }
+#endif
+
+  bool hasCpuID();
+}
 
   inline void ltrw(uint16_t tss_selector)
   {
