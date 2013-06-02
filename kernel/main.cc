@@ -17,6 +17,7 @@
 #include <init.hh>
 #include <init_daemon.hh>
 #include <options.hh>
+#include <compat_checker.hh>
 
 char *k_cmd;
 
@@ -25,6 +26,7 @@ extern "C" __asmcall void k_main(unsigned long magic,
 {
   if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
     earlyAbort("Incorrect Multiboot bootloader magic");
+  compat_checker.check();
 
   log::info("Mikro") << "Commande line: " << (info->cmdline ? (char*)info->cmdline : "");
 
