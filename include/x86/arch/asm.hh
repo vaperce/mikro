@@ -555,10 +555,10 @@ namespace atomic
   inline void asm_mbarrier()
   {
     __asm__ __volatile__ (\
-      "mfence\n" \
+      "" \
       : \
       : \
-      );
+      : "memory" );
   }
 }
 
