@@ -91,6 +91,8 @@ namespace cpu
     return (d << 32) | a;
   }
 #endif
+
+  bool hasCpuID();
 }
 
   inline void ltrw(uint16_t tss_selector)

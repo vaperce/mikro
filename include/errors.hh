@@ -29,5 +29,6 @@
   } while(0)
 
 __noreturn void panic();
+__noreturn void earlyAbort(const char* err);
 
 #endif /* !ERRORS_HH_ */
