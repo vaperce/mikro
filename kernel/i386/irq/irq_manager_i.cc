@@ -85,8 +85,6 @@ void IRQManagerImpl<i386>::init()
 void IRQManagerImpl<i386>::initAp()
 {
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
-  pic_manager.init();
-  pit_manager.init();
 }
 
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
