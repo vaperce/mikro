@@ -103,7 +103,7 @@ vdisk: bootloader kernel
 	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG) $(DAEMONS) $(EXTRA_FILES)
 
 stackdump:
-	tools/stack.py $(ADDR2LINE) $(KERNEL_IMG)_debug serial.out
+	$(PYTHON2) tools/stack.py $(ADDR2LINE) $(KERNEL_IMG)_debug serial.out
 
 clean::
 	$(RM) $(BUILD_PATH)$(FLOPPY)
