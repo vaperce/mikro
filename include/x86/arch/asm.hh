@@ -14,6 +14,11 @@
 # include <compiler_tools.hh>
 # include <types.hh>
 
+# define CPUID_REGS_EAX 0
+# define CPUID_REGS_EBX 1
+# define CPUID_REGS_ECX 2
+# define CPUID_REGS_EDX 3
+
 namespace asmf
 {
 
@@ -93,6 +98,22 @@ namespace cpu
 #endif
 
   bool hasCpuID();
+
+  inline void cpuid(u32 eax, u32 ecx, u32 regs[4])
+  {
+    __asm__ __volatile__ ("cpuid"
+                          : "=a" (regs[CPUID_REGS_EAX]),
+                            "=b" (regs[CPUID_REGS_EBX]),
+                            "=c" (regs[CPUID_REGS_ECX]),
+                            "=d" (regs[CPUID_REGS_EDX])
+                          : "a" (eax), "c" (ecx));
+  }
+
+  inline void cpuid(u32 eax, u32 regs[4])
+  {
+    cpuid(eax, 0, regs);
+  }
+
 }
 
   inline void ltrw(uint16_t tss_selector)

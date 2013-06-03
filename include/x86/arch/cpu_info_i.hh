@@ -24,11 +24,6 @@
 # define CPUID_FEATURE_HTT (1 << 28)
 # define CPUID_FEATURE_SSE (1 << 25)
 
-# define REGS_EAX 0
-# define REGS_EBX 1
-# define REGS_ECX 2
-# define REGS_EDX 3
-
 # include <arch_template.hh>
 
 namespace cpu
@@ -65,8 +60,6 @@ namespace cpu
       void printInfos();
 
     private:
-      void _cpuID(u32 eax, u32 regs[4]);
-      void _cpuID(u32 eax, u32 ecx, u32 regs[4]);
       void _detectVendor();
       void _detectLogicals(u32 regs[4]);
       void _detectCores();
