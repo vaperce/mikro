@@ -91,8 +91,8 @@ find_python()
 {
   which $PYTHON2 > /dev/null
   EXIST=$?
-  VER=`$PYTHON2 --version | sed -E 's/.*([0-9]).*/\1/'`
-  if [ $EXIST -ne 0 || $VER != "2" ]
+  VER=`$PYTHON2 --version  2>&1 | sed -E 's/.*([0-9]).*/\1/'`
+  if [ $EXIST -ne 0 -o "$VER" != "2" ]
   then
     PYTHON2=python2
     which python2 > /dev/null
@@ -269,6 +269,8 @@ case $HOST_SYSTEM in
     echo ""
     ;;
 esac
+
+find_python
 
 # Change variables according to the target
 
