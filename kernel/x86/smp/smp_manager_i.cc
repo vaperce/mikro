@@ -16,6 +16,7 @@
 #include <cpu.hh>
 #include <init.hh>
 #include <scheduler.hh>
+#include <algorithm.hh>
 
 #include <arch/smp_manager_i.hh>
 
@@ -54,13 +55,13 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 
 void SMPManagerImpl<x86>::init()
 {
-  u32 cpu_count = 1;
   MPManager mp_manager;
+  u32 cpu_count = max(acpi::manager.madt->getCPUCount(), 1U);
 
   if (! mp_manager.init())
     log::err("SMP") << "SMP init fail, continue in mono-processor mode";
   else
-    log::info("SMP") << acpi::manager.madt->getCPUCount() << " logical CPU(s) found";
+    log::info("SMP") << cpu_count << " logical CPU(s) found";
 
   lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
 
@@ -68,7 +69,6 @@ void SMPManagerImpl<x86>::init()
 
   initCpuVar();
 
-  cpu_count = acpi::manager.madt->getCPUCount();
   cpu::myself = new cpu::CPU(currentCpuId++);
   cpu::cpus = new cpu::CPU*[cpu_count];
 

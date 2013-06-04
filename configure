@@ -10,6 +10,7 @@ BOOTLOADER_CONFIG_FILE="mikrob.conf"
 USERLAND_PATH=userland/
 USERLAND_URL=https://bitbucket.org/julienfreche/mikro-userland.git
 EXTRA_FILES=""
+PYTHON2=python
 
 usage()
 {
@@ -84,6 +85,22 @@ prepare_userland()
                         --arch=$TARGET_ARCH \
                         $RELEASE_CONFIG
   cd ..
+}
+
+find_python()
+{
+  which $PYTHON2 > /dev/null
+  EXIST=$?
+  VER=`$PYTHON2 --version  2>&1 | sed -E 's/Python ([0-9]).*/\1/'`
+  if [ $EXIST -ne 0 -o "x$VER" != "x2" ]
+  then
+    PYTHON2=python2
+    which python2 > /dev/null
+    if [ $? -ne 0 ]
+    then
+      echo "Warning: python 2 cannot be found - Some features will be missing"
+    fi
+  fi
 }
 
 # Declare all default arguments
@@ -253,6 +270,8 @@ case $HOST_SYSTEM in
     ;;
 esac
 
+find_python
+
 # Change variables according to the target
 
 CFLAGS="-target $TARGET_ARCH-none-eabi $CFLAGS"
@@ -333,6 +352,7 @@ BOCHS= bochs
 ECHO = $ECHO
 RM = rm -f
 MKDIR	= mkdir
+PYTHON2 = $PYTHON2
 
 # Some paths
 MIKRO_ROOT_PATH = $MIKRO_ROOT_PATH/

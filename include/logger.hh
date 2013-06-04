@@ -49,7 +49,7 @@ namespace log
       {
         if (_has_lock)
         {
-          if (_lvl != Raw)
+          if (global_log_level >= _lvl)
             dsp::kout << "\n";
           _lock.unlock();
         }

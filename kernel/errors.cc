@@ -35,3 +35,13 @@ void panic()
   while (true)
     ;
 }
+
+__noreturn void earlyAbort(const char* err)
+{
+  dsp::kout << "Mikro has encountered a problem while loading:\n\n";
+  dsp::kout << err;
+  dsp::kout << "\n\nAbort boot sequence.";
+
+  while (true)
+    ;
+}

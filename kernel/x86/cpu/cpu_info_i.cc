@@ -29,10 +29,10 @@ void CpuInfoImpl<x86>::init()
   u32 regs[4];
 
   _detectVendor();
-  _cpuID(CPUID_FUN_STD_FEATURES, regs);
+  asmf::cpu::cpuid(CPUID_FUN_STD_FEATURES, regs);
 
   /* No logical CPUs, no detection needed */
-  if (! (CPUID_FEATURE_HTT & regs[REGS_EDX]))
+  if (! (CPUID_FEATURE_HTT & regs[CPUID_REGS_EDX]))
   {
     _logicals = 1;
     _cores = 1;
@@ -62,12 +62,12 @@ void CpuInfoImpl<x86>::_detectVendor()
   u32 regs[4];
   u32 buff_str[4];
 
-  _cpuID(CPUID_FUN_VENDOR_ID, regs);
+  asmf::cpu::cpuid(CPUID_FUN_VENDOR_ID, regs);
 
   /* Make order in the string */
-  buff_str[0] = regs[REGS_EBX];
-  buff_str[1] = regs[REGS_EDX];
-  buff_str[2] = regs[REGS_ECX];
+  buff_str[0] = regs[CPUID_REGS_EBX];
+  buff_str[1] = regs[CPUID_REGS_EDX];
+  buff_str[2] = regs[CPUID_REGS_ECX];
 
   if (strncmp((char*)buff_str, VENDOR_INTEL_STR, VENDOR_STR_LEN) == 0)
     _vendor = VENDOR_INTEL;
@@ -82,7 +82,7 @@ void CpuInfoImpl<x86>::_detectVendor()
 
 void CpuInfoImpl<x86>::_detectLogicals(u32 regs[4])
 {
-  _logicals = _extractField(regs[REGS_EBX], 16, 23);
+  _logicals = _extractField(regs[CPUID_REGS_EBX], 16, 23);
 }
 
 void CpuInfoImpl<x86>::_detectCores()
@@ -91,8 +91,8 @@ void CpuInfoImpl<x86>::_detectCores()
   {
     u32 regs[4];
 
-    _cpuID(CPUID_FUN_INTEL_CACHE, regs);
-    _cores = _extractField(regs[REGS_EAX], 26, 31) + 1;
+    asmf::cpu::cpuid(CPUID_FUN_INTEL_CACHE, regs);
+    _cores = _extractField(regs[CPUID_REGS_EAX], 26, 31) + 1;
   }
   // FIXME: handle AMD processors
   else
@@ -105,10 +105,10 @@ void CpuInfoImpl<x86>::_detectAPICID()
   {
     u32 regs[4];
 
-    _cpuID(CPUID_FUN_INTEL_PROC_TOPO, 0, regs);
-    _logicalsBits = _extractField(regs[REGS_EAX], 0, 4);
-    _cpuID(CPUID_FUN_INTEL_PROC_TOPO, 1, regs);
-    _coresBits = _extractField(regs[REGS_EAX], 0, 4);
+    asmf::cpu::cpuid(CPUID_FUN_INTEL_PROC_TOPO, 0, regs);
+    _logicalsBits = _extractField(regs[CPUID_REGS_EAX], 0, 4);
+    asmf::cpu::cpuid(CPUID_FUN_INTEL_PROC_TOPO, 1, regs);
+    _coresBits = _extractField(regs[CPUID_REGS_EAX], 0, 4);
   }
   // FIXME: handler AMD Processors
 }
@@ -129,25 +129,12 @@ bool CpuInfoImpl<x86>::hasSSE()
 {
   u32 regs[4];
 
-  _cpuID(CPUID_FUN_STD_FEATURES, regs);
+  asmf::cpu::cpuid(CPUID_FUN_STD_FEATURES, regs);
 
-  if (regs[REGS_EDX] & CPUID_FEATURE_SSE)
+  if (regs[CPUID_REGS_EDX] & CPUID_FEATURE_SSE)
     return true;
 
   return false;
-}
-
-void CpuInfoImpl<x86>::_cpuID(u32 eax, u32 ecx, u32 regs[4])
-{
-  __asm__ __volatile__ ("cpuid"
-                        : "=a" (regs[REGS_EAX]), "=b" (regs[REGS_EBX]),
-                          "=c" (regs[REGS_ECX]), "=d" (regs[REGS_EDX])
-                        : "a" (eax), "c" (ecx));
-}
-
-void CpuInfoImpl<x86>::_cpuID(u32 eax, u32 regs[4])
-{
-  _cpuID(eax, 0, regs);
 }
 
 }
