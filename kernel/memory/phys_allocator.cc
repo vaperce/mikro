@@ -186,7 +186,7 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
     /* Determine max number of allocatable pages */
     int targetOrder = 0;
     size_t targetNrPages = 1;
-    while (nrPages > targetNrPages && targetOrder <= maxOrder)
+    while (nrPages > targetNrPages && targetOrder < maxOrder)
     {
       targetOrder++;
       targetNrPages = targetNrPages << 1;
@@ -196,43 +196,52 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
     int curOrder = targetOrder;
     size_t curAAddr = itemAAddr;
     size_t buddyAAddr;
-    while (curOrder <= maxOrderArea)
+    while (!area->itemRefs[curAAddr])
     {
-      if (area->itemRefs[curAAddr])
-      {
-        curOrder = area->itemRefs[curAAddr]->order();
-        break;
-      }
-
+      assert(curOrder <= maxOrderArea);
       buddyAAddr = curAAddr ^ (1 << curOrder);
-      assert(buddyAAddr < area->maxRefs);
 
-      if (buddyAAddr < curAAddr)
-        curAAddr = buddyAAddr;
-      else
-        assert(!area->itemRefs[buddyAAddr]);
+      if (buddyAAddr < area->maxRefs)
+      {
+        if (buddyAAddr < curAAddr)
+          curAAddr = buddyAAddr;
+        else
+          assert(!area->itemRefs[buddyAAddr]);
+      }
 
       curOrder++;
     }
 
     /* Rebuild bucket tree to insert new item */
     //AllocItem *item = area->itemRefs[curAAddr];
+    curOrder = area->itemRefs[curAAddr]->order();
     item = area->itemRefs[curAAddr];
+    size_t splitedAAddr;
     while (curOrder > targetOrder)
     {
-      AllocItem *splited = item->split();
-      size_t splitedAAddr = curAAddr + (1 << splited->order());
-      assert(splitedAAddr < area->maxRefs);
-      area->itemRefs[splitedAAddr] = splited;
-      _buckets[curOrder--].erase(item);
+      curOrder--;
+      splitedAAddr = curAAddr + (1 << curOrder);
 
-      _buckets[curOrder].push_front(item);
-      _buckets[curOrder].push_front(splited);
+      if (splitedAAddr >= area->maxRefs)
+        item->setOrder(curOrder);
+      else
+      {
+        AllocItem *splited = item->split();
+        area->itemRefs[splitedAAddr] = splited;
+        _buckets[curOrder + 1].erase(item);
 
-      if (itemAAddr >= splitedAAddr)
-        item = splited;
+        _buckets[curOrder].push_front(item);
+        _buckets[curOrder].push_front(splited);
+
+        if (itemAAddr >= splitedAAddr)
+        {
+          item = splited;
+          curAAddr = splitedAAddr;
+        }
+      }
     }
 
+    assert(curAAddr == itemAAddr);
     /* Remove item from bucket tree because it isn't free */
     _buckets[targetOrder].erase(item);
     area->itemRefs[itemAAddr] = 0;
