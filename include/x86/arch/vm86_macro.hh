@@ -7,7 +7,9 @@
 #ifndef VM86_MACRO_HH
 #define VM86_MACRO_HH
 
-#define VM86_TASK_ESP 0x2000
-#define VM86_TASK_EIP 0x1000
+#define VM86_TASK_EIP     0x1000
+#define VM86_TASK_ESP_OFF (0x1000 - (2 * 7))
+#define VM86_TASK_ESP     (VM86_TASK_EIP + VM86_TASK_ESP_OFF)
+#define VM86_RETURN_INT   77
 
 #endif /* !VM86_MACRO_HH */

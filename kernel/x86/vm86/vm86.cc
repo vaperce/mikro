@@ -7,49 +7,63 @@
 #include "arch/asm.hh"
 #include "task_manager.hh"
 #include "arch/vm86.hh"
-#include "paging.hh"
 #include "cstring.hh"
 
 extern "C" void gotoVM86();
 extern void *taskVM86;
 extern void *taskVM86_end;
+extern void *taskVM86_opcode;
 
-bool testVM86()
+mem::AddressSpace *VM86::_ad;
+Spinlock VM86::_lock;
+
+void VM86::doInt(Regs *regs, u8 intNum)
 {
   void *copyPtr;
-  mem::AddressSpace *ad = mem::newAD();
+  char *opcode = (char *) &taskVM86_opcode;
 
-  if (!ad)
-    return false;
+  _lock.lock();
+  _ad = mem::newAD();
 
-  if (ad->mmap((void *) VM86_TASK_EIP, 1, mem::READ | mem::WRITE | mem::EXEC)
+  /* Map all needed stuffs in a userland AS */
+  if (!_ad)
+    return;
+
+  if (_ad->mmap((void *) VM86_TASK_EIP, 1, mem::READ | mem::WRITE | mem::EXEC)
       != (void *) VM86_TASK_EIP)
     goto err_handling;
 
-  ad->mmapVM86(); // Map V: 0x0 P: 0x0 which is normally unauthorized
+  _ad->mmapVM86(); // Map V: 0x0 P: 0x0 which is normally unauthorized
 
-  if (ad->mmap((void *) 0x2000, (void *) 0x2000, 254,
+  if (_ad->mmap((void *) 0x2000, (void *) 0x2000, 254,
         mem::READ | mem::WRITE | mem::EXEC)
        != (void *) 0x2000)
     goto err_handling;
 
-  copyPtr = mem::kernelAD.mmap((void *) 0x0, *ad, (void *) 0x1000, 1,
+  copyPtr = mem::kernelAD.mmap((void *) 0x0, *_ad, (void *) 0x1000, 1,
       mem::READ | mem::WRITE);
 
   if (!copyPtr)
     goto err_handling;
 
+  /* Set int opcode */
+  opcode[0] = 0xCD;
+  opcode[1] = intNum;
+
+  /* Copy binary and stack */
   memcpy(copyPtr, &taskVM86, (size_t) &taskVM86_end - (size_t) &taskVM86);
+  memcpy((void *) ((char *) copyPtr + VM86_TASK_ESP_OFF), (void *) regs,
+      sizeof(Regs));
 
   if (!mem::kernelAD.munmap(copyPtr))
     goto err_handling;
 
-  asmf::regs::set_cr3((size_t) ad->getPDT());
+  /* Go to VM86 */
+  asmf::regs::set_cr3((size_t) _ad->getPDT());
   gotoVM86();
 
-  return true;
+  /* This code is not reachable */
 
 err_handling:
-  delete ad;
-  return false;
+  clear();
 }

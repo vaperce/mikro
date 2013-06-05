@@ -2,6 +2,7 @@
 
 .global gotoVM86
 .global taskVM86
+.global taskVM86_opcode
 .global taskVM86_end
 
 .code32
@@ -33,9 +34,16 @@ iret
 
 .code16
 taskVM86:
-// TODO
-mov $0x13,%ax
-int $0x10
-int $3
+pop %di
+pop %si
+pop %bp
+pop %bp
+pop %bx
+pop %dx
+pop %cx
+pop %ax
+taskVM86_opcode:
+.byte 2
+int $(VM86_RETURN_INT)
 
 taskVM86_end:
