@@ -17,7 +17,6 @@ extern void *taskVM86_end;
 bool testVM86()
 {
   void *copyPtr;
-  task::tss *Tss;
   mem::AddressSpace *ad = mem::newAD();
 
   if (!ad)
@@ -44,11 +43,6 @@ bool testVM86()
 
   if (!mem::kernelAD.munmap(copyPtr))
     goto err_handling;
-
-  /* TSS setting for interrupts in VM86 */
-  Tss = task::manager.arch.getTSS();
-  Tss->io = (uint16_t)(((uint32_t) &Tss->io_bitmap - (uint32_t) Tss) & 0xFFFF);
-  Tss->io_end = 0xFF;
 
   asmf::regs::set_cr3((size_t) ad->getPDT());
   gotoVM86();

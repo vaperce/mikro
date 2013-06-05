@@ -69,9 +69,6 @@ namespace task
     public:
       void init();
       __noreturn void idle();
-
-    private:
-      tss* __percpu _tss;
   };
 }
 
