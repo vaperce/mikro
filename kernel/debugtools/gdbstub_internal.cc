@@ -29,7 +29,14 @@ void GdbStubInternal::hex2mem(const char *buff, char *to, u32 size)
   u8 *mem = (u8 *) to;
 
   for (u32 i = 0; i < (size >> 1); i++)
-    *mem++ = (hex(*buff++) << 4) + hex(*buff++);
+  {
+    *mem = (hex(*buff) << 4);
+    buff++;
+    *mem += hex(*buff);
+    buff++;
+
+    mem++;
+  }
 }
 
 u32 GdbStubInternal::hex2int(const char *buff, u32 &res, u32 size)
@@ -40,7 +47,8 @@ u32 GdbStubInternal::hex2int(const char *buff, u32 &res, u32 size)
 
   for (u32 i = 0; i < size; i++)
   {
-    hexVal = hex(*buff++);
+    hexVal = hex(*buff);
+    buff++;
     if (hexVal > 0xF)
       break;
 
@@ -57,8 +65,12 @@ void GdbStubInternal::mem2hex(const char *in, char *buff, u32 size)
 
   for (u32 i = 0; i < size; i++)
   {
-    *buff++ = hexchars[*mem >> 4];
-    *buff++ = hexchars[*mem++ & 0xF];
+    *buff = hexchars[*mem >> 4];
+    buff++;
+    *buff = hexchars[*mem & 0xF];
+    buff++;
+
+    mem++;
   }
 }
 
