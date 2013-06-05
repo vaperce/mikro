@@ -11,6 +11,8 @@ extern "C" void pit_handle(struct irq::RegsDump *regs)
 namespace task
 {
 
+static tss* __percpu _tss;
+
 void TaskManagerImpl<i386>::init()
 {
   mem::MemoryManager *memx;
