@@ -22,8 +22,8 @@ bool hasCpuID()
   (
     "pushf\t\n" // Push flags
     "pop %%eax\t\n" // Copy EFLAGS into EAX.
-    "mov %%ebx, %%eax\t\n" // Then make a backup copy in EBX.
-    "xor %%eax, $$0x00200000\t\n" // Flip bit 21.
+    "mov %%eax, %%ebx\t\n" // Then make a backup copy in EBX.
+    "xorl $0x00200000, %%eax\t\n" // Flip bit 21.
     "push %%eax\t\n"
     "popf\t\n" // Copy the modified EAX back to EFLAGS.
     "pushf\t\n"
