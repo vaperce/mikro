@@ -206,6 +206,16 @@ bool AddressSpace::munmap(void *vaddr)
   return true;
 }
 
+void AddressSpace::mmapVM86()
+{
+  _lock.lock();
+
+  assert(pi.impl.pageTableUser.add(_vaddr_pdt, (void *) 0x0, (void *) 0x0, 1,
+        READ | WRITE | EXEC));
+
+  _lock.unlock();
+}
+
 void *AddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
     List<PMemArea *> *pmas, u16 flags)
 {

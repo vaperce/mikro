@@ -53,8 +53,9 @@ namespace task
     uint16_t		ldt_align;
     uint16_t		trap;
     uint16_t		io;
-    u8          io_bitmap[8192];
-    u8          io_end;
+    u8                  v8086_int_mask[32];
+    u8                  io_bitmap[8192];
+    u8                  io_end;
   }			__attribute__ ((packed));
 
   template<typename T>
@@ -68,6 +69,10 @@ namespace task
     public:
       void init();
       __noreturn void idle();
+      tss *getTSS()
+      {
+        return _tss;
+      }
 
     private:
       tss* __percpu _tss;
