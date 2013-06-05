@@ -53,7 +53,7 @@ namespace task
     uint16_t		ldt_align;
     uint16_t		trap;
     uint16_t		io;
-    uint32_t    v8086_int_mask;
+    u8          v8086_int_mask[32];
     u8          io_bitmap[8192];
     u8          io_end;
   }			__attribute__ ((packed));
