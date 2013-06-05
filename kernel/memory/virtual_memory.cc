@@ -37,7 +37,7 @@ bool VMemAreas::fitIn(unsigned long addr, size_t nrPages, bool kernel)
   {
     if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
     {
-      if (addr >= beginAddr &&
+      if (addr >= beginAddr && itNext != end() &&
           addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
         return true;
     }
