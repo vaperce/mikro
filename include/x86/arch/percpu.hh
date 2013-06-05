@@ -11,7 +11,7 @@
 
 namespace smp
 {
-  void initCpuVar();
+  void initCpuVar(u32 id);
 }
 
 #endif /* !PERCPU_HH_ */

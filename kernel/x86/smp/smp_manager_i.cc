@@ -67,24 +67,9 @@ void SMPManagerImpl<x86>::init()
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
 
-  initCpuVar();
-
-  cpu::myself = new cpu::CPU(currentCpuId++);
-  cpu::cpus = new cpu::CPU*[cpu_count];
-
-  if (!cpu::cpus || !cpu::myself)
-  {
-    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
-    panic();
-  }
-
-  cpu::cpus[currentCpuId - 1] = cpu::myself;
-
+  cpu::number = cpu_count;
   if (cpu_count > 1)
-  {
-    cpu::number = cpu_count;
     _wakeAllAPs(mp_manager.getBSPApicID());
-  }
 }
 
 void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)

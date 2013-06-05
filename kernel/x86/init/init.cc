@@ -50,8 +50,10 @@ int initBsp(multiboot_info_t* info)
   }
   else
   {
+    cpu::number = 1;
     log::warn("SMP") << "Unable to find infos about CPU(s)";
   }
+  smp::initCpuVar(0);
 
   cpu::features.init();
   task::manager.init();
@@ -64,16 +66,7 @@ int initAp(u32 id)
   cpu::info.init();
   irq::manager.initAp();
   mem::manager.init();
-  smp::initCpuVar();
-
-  cpu::myself = new cpu::CPU(id);
-  if (!cpu::myself)
-  {
-    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
-    panic();
-  }
-
-  cpu::cpus[id] = cpu::myself;
+  smp::initCpuVar(id);
   cpu::features.init();
   task::manager.init();
 
