@@ -78,7 +78,6 @@ namespace irq
     private:
       void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
-      RegsDump* __percpu _cur_regs;
 
       struct Idt
       {

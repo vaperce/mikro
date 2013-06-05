@@ -56,6 +56,8 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
 namespace irq
 {
 
+static RegsDump* __percpu _cur_regs;
+
 void IRQManagerImpl<i386>::init()
 {
   log::info("IRQ") << "init";
