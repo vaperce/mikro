@@ -25,12 +25,13 @@ static int elfValidateLoadAddr(size_t begin_addr,
     {
       if (begin_addr >= mem_map[i].addr &&
           end_addr <= (mem_map[i].addr + mem_map[i].len))
+      {
+          if (end_addr >= (size_t)get_mem_limit())
+            return 0;
           return 1;
+      }
     }
   }
-
-  if (end_addr >= (size_t)get_mem_limit())
-    return 1;
 
   return 0;
 }
@@ -41,6 +42,7 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
   char* buff = malloc(k_ino->i_size);
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
+  log_display_number((u32)buff, 16);
   ext2ReadFileContent(info, k_ino, buff, k_ino->i_size);
 
   uint16_t entries = header->e_phnum;
@@ -90,9 +92,11 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
 
     if (ph->p_type == PT_LOAD)
     {
-      if (elfValidateLoadAddr(ph->p_paddr - ph->p_offset,
-                              k_ino->i_size,
-                              mem_map, entry_number) == 0)
+      size_t begin_addr = ph->p_paddr - ph->p_offset;
+
+      if (elfValidateLoadAddr(begin_addr,
+                              begin_addr + k_ino->i_size,
+                              mem_map, entry_number))
         ph_to_load = ph;
       count_load++;
     }
