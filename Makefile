@@ -88,6 +88,14 @@ bochs-debug-monitor:
 bochs-bootloader:
 	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
 
+vbox:
+	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
+
+vbox-debug:
+	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
+	sleep 5
+	$(GDB) $(KERNEL_IMG)_debug
+
 ## Files managment
 
 $(BUILD_PATH)$(FLOPPY): bootloader
