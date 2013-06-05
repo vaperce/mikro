@@ -94,7 +94,7 @@ vbox:
 vbox-debug:
 	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
 	sleep 5
-	$(GDB) $(KERNEL_IMG)_debug
+	cd tools/; $(GDB) $(KERNEL_IMG)_debug
 
 ## Files managment
 
