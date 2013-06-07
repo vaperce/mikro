@@ -4,35 +4,111 @@
  * \brief vm86 syscall
  */
 
-#include "arch/syscall_i.hh"
-#include "arch/vm86.hh"
+#include "arch/asm.hh"
+#include "arch/vm86_macro.hh"
+#include "cpu.hh"
+#include "cstring.hh"
+#include "irq_manager.hh"
+#include "spinlock.hh"
+#include "syscall.hh"
+#include "task_manager.hh"
 
-/*
- * HELPER ON ARGUMENTS
- *  - a1: 0-15:  di
- *        15-31: si
- *  - a2: 0-15:  bp
- *        15-31: bx
- *  - a3: 0-15:  dx
- *        15-31: cx
- *  - a4: 0-15:  ax
- *        15-23: interrupt number
- */
+extern "C" void gotoVM86();
+extern void *taskVM86;
+extern void *taskVM86_end;
+extern void *taskVM86_opcode;
 
-int sys_vm86(u32 a1, u32 a2, u32 a3, u32 a4)
+Spinlock vm86_lock;
+VM86Regs *vm86_regs = 0;
+
+void vm86Interrupt(irq::RegsDump *regs)
 {
-  VM86::Regs regs;
-  regs.di = a1 & 0xFF;
-  regs.si = a1 >> 8;
-  regs.bp = a2 & 0xFF;
-  regs.bx = a2 >> 8;
-  regs.dx = a3 & 0xFF;
-  regs.cx = a3 >> 8;
-  regs.ax = a4 & 0xFF;
+  irq::RegsDumpI386 *regsI386 = (irq::RegsDumpI386 *) regs;
+  VM86Regs regsRes;
+  mem::AddressSpace *as = cpu::myself->current_task->getAS();
 
-  u8 intNum = a4 >> 8;
+  // TODO: issue with page fault when in VM8086 => spinlock must be unlocked
+  as->munmap((void *) 0xA0000);
+  as->munmap((void *) VM86_TASK_EIP);
+  as->munmapVM86();
 
-  VM86::doInt(&regs, intNum);
+  regsRes.di = regsI386->edi;
+  regsRes.si = regsI386->esi;
+  regsRes.bp = regsI386->ebp;
+  regsRes.bx = regsI386->ebx;
+  regsRes.dx = regsI386->edx;
+  regsRes.cx = regsI386->ecx;
+  regsRes.ax = regsI386->eax;
 
-  return -1; // Error
+  memcpy(regs, (void *) irq::manager.getCurrentRegsDump(),
+      sizeof(irq::RegsDumpI386));
+
+  assert(irq::manager.setHandler(VM86_RETURN_INT, 0));
+
+  if (!syscall::manager.arch.copyToUser(vm86_regs, (void *) &regsRes,
+        sizeof(VM86Regs)))
+    regsI386->eax = -1;
+  else
+    regsI386->eax = 0;
+
+  vm86_lock.unlock();
 }
+
+int sys_vm86(VM86Regs *regs, u8 intNum)
+{
+  void *copyPtr;
+  char *opcode = (char *) &taskVM86_opcode;
+  mem::AddressSpace *as = cpu::myself->current_task->getAS();
+
+  if (!irq::manager.setHandler(VM86_RETURN_INT, vm86Interrupt))
+    return -1;
+
+  vm86_lock.lock();
+  vm86_regs = regs;
+
+  /* Map all needed stuffs in the userland AS */
+  as->mmapVM86(); // Map V: 0x0 P: 0x0 which is normally unauthorized
+
+  if (as->mmap((void *) VM86_TASK_EIP, 1, mem::READ | mem::WRITE | mem::EXEC)
+      != (void *) VM86_TASK_EIP)
+    goto err1;
+
+  if (as->mmap((void *) 0xA0000, (void *) 0xA0000, 0x60,
+        mem::READ | mem::WRITE | mem::EXEC)
+       != (void *) 0xA0000)
+    goto err2;
+
+  copyPtr = mem::kernelAD.mmap((void *) 0x0, *as, (void *) 0x1000, 1,
+      mem::READ | mem::WRITE);
+
+  if (!copyPtr)
+    goto err3;
+
+  /* Set int opcode */
+  opcode[0] = 0xCD;
+  opcode[1] = intNum;
+
+  /* Copy binary and stack */
+  memcpy(copyPtr, &taskVM86, (size_t) &taskVM86_end - (size_t) &taskVM86);
+  if (!syscall::manager.arch.copyFromUser(
+        (void *) ((char *) copyPtr + VM86_TASK_ESP_OFF),
+        (void *) regs,
+        sizeof(VM86Regs)))
+    goto err3;
+
+  if (!mem::kernelAD.munmap(copyPtr))
+    goto err3;
+
+  /* Go to VM86 */
+  gotoVM86();
+  /* This code is not reachable */
+
+err3:
+  as->munmap((void *) 0xA0000);
+err2:
+  as->munmap((void *) VM86_TASK_EIP);
+err1:
+  as->munmapVM86();
+  return -1;
+}
+
