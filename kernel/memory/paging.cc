@@ -187,7 +187,7 @@ bool AddressSpace::munmap(void *vaddr)
     return false;
 
   List<PMemArea *> *pmas = (*it).getPMAS();
-
+  pi.impl.pageTableUser.free(_vaddr_pdt, vaddr, (*it).nrPages());
   _vmas.erase(it);
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
@@ -213,6 +213,13 @@ void AddressSpace::mmapVM86()
   assert(pi.impl.pageTableUser.add(_vaddr_pdt, (void *) 0x0, (void *) 0x0, 1,
         READ | WRITE | EXEC));
 
+  _lock.unlock();
+}
+
+void AddressSpace::munmapVM86()
+{
+  _lock.lock();
+  assert(pi.impl.pageTableUser.free(_vaddr_pdt, (void *) 0x0, 1));
   _lock.unlock();
 }
 

@@ -144,6 +144,13 @@ namespace mem
        */
       void mmapVM86();
 
+      /**
+       * \fn munmapVM86
+       * \brief unmap needed page for VM86
+       *
+       */
+      void munmapVM86();
+
     private:
       AddressSpace()
       { }
