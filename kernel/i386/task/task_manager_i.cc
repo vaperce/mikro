@@ -47,6 +47,7 @@ void TaskManagerImpl<i386>::init()
   /* Set v8086 tss field */
   _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)_tss) & 0xFFFF);
   _tss->io_end = 0xFF;
+  _tss->v8086_int_mask[9] = (1 << 5);
   //_tss.eflags = (1 << 17); // Necessary??
 
   log::info("Task") << "init";
