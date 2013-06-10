@@ -37,13 +37,12 @@ taskVM86:
 pop %di
 pop %si
 pop %bp
-pop %bp
 pop %bx
 pop %dx
 pop %cx
 pop %ax
 taskVM86_opcode:
-.byte 2
+.word 0
 int $(VM86_RETURN_INT)
 
 taskVM86_end:
