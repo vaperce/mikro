@@ -72,7 +72,7 @@ qemu-debug-monitor:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
 
 bochs:
-	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"'
+	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"' 'vga: extension=vbe'
 
 bochs-debug:
 	$(ECHO) 6 | $(BOCHS)-gdb  -q 'megs:256' 'boot:disk' 'ata0-master: type=disk, path="$(BUILD_PATH)$(VDISK)"' 'gdbstub: enabled=1, port=1234, text_base=0, data_base=0, bss_base=0' 'log: bochsout.txt'&
