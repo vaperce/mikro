@@ -184,7 +184,10 @@ bool AddressSpace::munmap(void *vaddr)
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 1));
 
   if (it == _vmas.end() || !(*it).getPMAS())
+  {
+    _lock.unlock();
     return false;
+  }
 
   List<PMemArea *> *pmas = (*it).getPMAS();
   pi.impl.pageTableUser.free(_vaddr_pdt, vaddr, (*it).nrPages());
