@@ -40,17 +40,15 @@ void vm86Interrupt(irq::RegsDump *regs)
   regsRes.cx = regsI386->ecx;
   regsRes.ax = regsI386->eax;
 
-  memcpy(regs, (void *) irq::manager.getCurrentRegsDump(),
-      sizeof(irq::RegsDumpI386));
-
   assert(irq::manager.setHandler(VM86_RETURN_INT, 0));
 
   if (!syscall::manager.arch.copyToUser(vm86_regs, (void *) &regsRes,
         sizeof(VM86Regs)))
-    regsI386->eax = -1;
+    cpu::myself->current_task->setReturn(-1);
   else
-    regsI386->eax = 0;
+    cpu::myself->current_task->setReturn(0);
 
+  cpu::myself->current_task->restore(regs);
   vm86_lock.unlock();
 }
 
@@ -60,11 +58,13 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
   char *opcode = (char *) &taskVM86_opcode;
   mem::AddressSpace *as = cpu::myself->current_task->getAS();
 
+  vm86_lock.lock();
+  vm86_regs = regs;
+
+  cpu::myself->current_task->save(irq::manager.getCurrentRegsDump());
   if (!irq::manager.setHandler(VM86_RETURN_INT, vm86Interrupt))
     return -1;
 
-  vm86_lock.lock();
-  vm86_regs = regs;
 
   /* Map all needed stuffs in the userland AS */
   as->mmapVM86(); // Map V: 0x0 P: 0x0 which is normally unauthorized
