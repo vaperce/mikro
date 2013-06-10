@@ -12,13 +12,6 @@
 #ifndef MIKRO64
 /* i386 case */
 
-// FIXME: simple setting, should be more cleverly set
-#define KERNEL_AS_BEGIN           0xC0000000
-#define KERNEL_AS_END             0xFFFFFFFF
-
-#define USER_AS_BEGIN             0x1000
-#define USER_AS_END               0xFFFFFFFF
-
 #define KERNEL_LOAD_ADDR          0x10000
 #define KERNEL_VIRTPHYS_OFFSET    0x100000
 #define VIRT2PHYS(addr)           ((addr) - \

@@ -74,7 +74,7 @@ void *VMemAreas::findRoom(size_t nrPages, bool kernel)
   }
   else
   {
-    beginAddr = USER_AS_BEGIN;
+    beginAddr = USER_AS_ANON_BEGIN;
     endAddr = USER_AS_END;
   }
 
