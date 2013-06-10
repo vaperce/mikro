@@ -47,6 +47,7 @@ void SyscallManagerImpl<i386>::init()
   irq::manager.setHandler(SYSCALL_GATE, syscallHandler);
   syscall::manager.add(SYS_IN, (void*)sys_in);
   syscall::manager.add(SYS_OUT, (void*)sys_out);
+  syscall::manager.add(SYS_VM86, (void*)sys_vm86);
 }
 
 }
