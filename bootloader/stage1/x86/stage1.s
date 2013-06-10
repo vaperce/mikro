@@ -68,6 +68,10 @@ next_entry:
   imul $0x10, %ebx
   addl %esp, %ebx
 
+  # Enable A20 line -- Required in protected mode
+  mov $0x2401, %ax
+  int $0x15
+
   # Load the gdt 
   cli
   lgdt (gdt_ptr)
