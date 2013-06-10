@@ -45,7 +45,7 @@ void TaskManagerImpl<i386>::init()
   irq::manager.setHandler(PIT_IRQ, &pit_handle);
 
   /* Set v8086 tss field */
-  _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)&_tss) & 0xFFFF);
+  _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)_tss) & 0xFFFF);
   _tss->io_end = 0xFF;
   //_tss.eflags = (1 << 17); // Necessary??
 

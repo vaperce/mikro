@@ -8,23 +8,21 @@
 namespace task
 {
 
-  class TaskManager
+  struct TaskManager
   {
-    public:
-      void init()
-      {
-        arch.init();
-      }
+    void init()
+    {
+      arch.init();
+    }
 
-      void updateCurrentTime(Task *task);
+    void updateCurrentTime(Task *task);
 
-      __noreturn void idle()
-      {
-        arch.idle();
-      }
+    __noreturn void idle()
+    {
+      arch.idle();
+    }
 
-    private:
-      TaskManagerImpl<ARCH> arch;
+    TaskManagerImpl<ARCH> arch;
   };
 
   extern TaskManager manager;
