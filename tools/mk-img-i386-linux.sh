@@ -26,7 +26,7 @@ done
 IMG_FILE=$1
 SECTOR_BEFORE_EXT2=63
 SYSTEM_ID=83 # ID for Linux partition (ext2)
-EXT2_PARTITION_SIZE=10000
+EXT2_PARTITION_SIZE=32000
 EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
 
@@ -45,9 +45,9 @@ if [ ! -f $IMG_FILE ]; then
 		unit: sectors
 
     $(IMG_FILE)1 : start=       $SECTOR_BEFORE_EXT2, size=    $PART_SIZE, Id=$SYSTEM_ID, bootable
-    $(IMG_FILE)2 : start=        0, size=        0, Id= 0, bootable
-    $(IMG_FILE)3 : start=        0, size=        0, Id= 0, bootable
-    $(IMG_FILE)4 : start=        0, size=        0, Id= 0, bootable
+    $(IMG_FILE)2 : start=        0, size=        0, Id= 0
+    $(IMG_FILE)3 : start=        0, size=        0, Id= 0
+    $(IMG_FILE)4 : start=        0, size=        0, Id= 0
 EOF
 fi
 
