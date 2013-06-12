@@ -307,7 +307,7 @@ BOOT_DAEMONS=""
 # Configure boot daemons
 if [ $USERLAND -eq 1 ]
 then
-  BOOT_DAEMONS="loopd"
+  BOOT_DAEMONS="loopd vesa"
 fi
 
 cat <<EOF > Makefile.rules

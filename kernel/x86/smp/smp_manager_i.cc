@@ -53,6 +53,13 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 {
 }
 
+
+SMPManagerImpl<x86>::~SMPManagerImpl()
+{
+  if (lapic_manager)
+    delete lapic_manager;
+}
+
 void SMPManagerImpl<x86>::init()
 {
   MPManager mp_manager;
@@ -63,7 +70,7 @@ void SMPManagerImpl<x86>::init()
   else
     log::info("SMP") << cpu_count << " logical CPU(s) found";
 
-  lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
+  lapic_manager = new LAPICManager((void*)mp_manager.getLocalApicAddr());
 
   // FIXME: Time to perform some IOAPIC and LAPIC init
 
@@ -113,12 +120,12 @@ void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
   trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+  lapic_manager->sendIPI(local_apic_id, LAPICManager::NoShorthand,
                         LAPICManager::Physical, LAPICManager::INIT, 0x0);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+  lapic_manager->sendIPI(local_apic_id, LAPICManager::NoShorthand,
                         LAPICManager::Physical, LAPICManager::StartUP,
                         TR_START_AP_VECTOR);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
+  lapic_manager->sendIPI(local_apic_id, LAPICManager::NoShorthand,
                         LAPICManager::Physical, LAPICManager::StartUP,
                         TR_START_AP_VECTOR);
 

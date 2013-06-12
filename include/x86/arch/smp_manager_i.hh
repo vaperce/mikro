@@ -25,9 +25,10 @@ namespace smp
   {
     public:
       SMPManagerImpl();
+      ~SMPManagerImpl();
       void init();
 
-      LAPICManager lapic_manager;
+      LAPICManager* lapic_manager;
 
     private:
       void _wakeAllAPs(u8 bsp_id);
