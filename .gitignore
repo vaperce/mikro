@@ -4,3 +4,4 @@ vdisk
 serial.out
 mikrob.conf
 userland
+extlinux.conf

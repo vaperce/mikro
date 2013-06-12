@@ -339,6 +339,16 @@ case $BOOTLOADER in
   "extlinux")
     BOOTLOADER_CONFIG_FILE=extlinux.conf
     BOOTLOADER_PATH=""
+    rm -f $BOOTLOADER_CONFIG_FILE
+    echo "DEFAULT mikro" >> $BOOTLOADER_CONFIG_FILE
+    echo "LABEL mikro" >> $BOOTLOADER_CONFIG_FILE
+    echo "KERNEL mboot.c32" >> $BOOTLOADER_CONFIG_FILE
+    APPEND_LINE="APPEND mikro"
+    for d in $BOOT_DAEMONS
+    do
+      APPEND_LINE="$APPEND_LINE --- $d"
+    done
+    echo "$APPEND_LINE" >> $BOOTLOADER_CONFIG_FILE
     ;;
 esac
 
