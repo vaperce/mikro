@@ -118,7 +118,7 @@ CFLAGS="$CFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11"
 CFLAGS="$CFLAGS -fno-stack-protector"
 CXX=clang++
 CXXFLAGS=" -integrated-as"
-CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11"
+CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c++11"
 CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
 CPP=cpp
 CPPFLAGS=""
