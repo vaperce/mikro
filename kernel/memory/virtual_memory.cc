@@ -87,7 +87,7 @@ void *VMemAreas::findRoom(size_t nrPages, bool kernel)
   for (Set<VMemArea>::Iterator it = begin(); it != end(); ++it,
       ++itNext)
   {
-    if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
+    if (it == begin() && (unsigned long) (*it).begin() > beginAddr)
     {
       if (((unsigned long) (*it).begin() - beginAddr) >> 12 >= nrPages)
         return (void *) beginAddr;
