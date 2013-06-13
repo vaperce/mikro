@@ -322,33 +322,18 @@ BOOT_DAEMONS=""
 # Configure boot daemons
 if [ $USERLAND -eq 1 ]
 then
+  # This is the default daemon list. 
+  # To edit locally this list edit Makefile.rules
   BOOT_DAEMONS="loopd"
 fi
 
 case $BOOTLOADER in
   "mikrob")
     BOOTLOADER_CONFIG_FILE=mikrob.conf
-    rm -f $BOOTLOADER_CONFIG_FILE
-    for d in $BOOT_DAEMONS
-    do
-      echo "m $d" >> $BOOTLOADER_CONFIG_FILE
-    done
-    echo "k mikro $BOOT_CMDLINE" >> $BOOTLOADER_CONFIG_FILE
-    echo "b" >> $BOOTLOADER_CONFIG_FILE
     ;;
   "extlinux")
     BOOTLOADER_CONFIG_FILE=extlinux.conf
     BOOTLOADER_PATH=""
-    rm -f $BOOTLOADER_CONFIG_FILE
-    echo "DEFAULT mikro" >> $BOOTLOADER_CONFIG_FILE
-    echo "LABEL mikro" >> $BOOTLOADER_CONFIG_FILE
-    echo "KERNEL mboot.c32" >> $BOOTLOADER_CONFIG_FILE
-    APPEND_LINE="APPEND mikro"
-    for d in $BOOT_DAEMONS
-    do
-      APPEND_LINE="$APPEND_LINE --- $d"
-    done
-    echo "$APPEND_LINE" >> $BOOTLOADER_CONFIG_FILE
     ;;
 esac
 
