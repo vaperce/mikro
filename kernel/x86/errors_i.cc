@@ -18,7 +18,7 @@ void ErrorsImpl<x86>::funnyDisplay()
   for (u32 i = 0; i < LINE_NUMBER * COLUMN_NUMBER; i++)
   {
     *curChar &= ~0xFF00;
-    *curChar |= 0xF000;
+    *curChar |= 0x7000;
     curChar++;
   }
 }
