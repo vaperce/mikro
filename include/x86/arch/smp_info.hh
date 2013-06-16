@@ -16,7 +16,10 @@ namespace smp
   class SMPInfo
   {
     public:
+      virtual ~SMPInfo() {};
+
       static bool init();
+      static void release();
 
       virtual bool hasIOAPIC() = 0;
       virtual bool hasAPIC() = 0;

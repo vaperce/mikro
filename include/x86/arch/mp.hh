@@ -10,6 +10,7 @@
 # define MP_HH_
 
 # include <types.hh>
+# include <arch/smp_info.hh>
 
 # define MP_FLOATING_SIGN "_MP_"
 # define MP_TABLE_HEADER_SIGN "PCMP"
@@ -126,36 +127,42 @@ namespace smp
 # define MP_IO_INT_ENTRY_SIZE 8
 # define MP_LO_INT_ENTRY_SIZE 8
 
-# define AP_MAX 256
+# define CPU_MAX 256
 
-  class MPManager
+  class MPManager : public SMPInfo
   {
     public:
       MPManager();
-      ~MPManager();
+      virtual ~MPManager();
 
       void release();
       bool init();
 
-      inline u32 getCpuCount()
+      virtual bool hasIOAPIC()
       {
-        // Add one for the BSP
-        return _ap_count + 1;
+        // FIXME
+        return true;
       }
 
-      inline u32 getBSPApicID()
+      virtual bool hasAPIC()
       {
-        return _bsp_apic_id;
+        // FIXME
+        return true;
       }
 
-      u8 getAPApicID(u32 ap_index)
+      virtual u32 getCpuCount()
       {
-        if (ap_index >= AP_MAX)
+        return _cpu_count;
+      }
+
+      u8 getAPICId(u8 cpu)
+      {
+        if (cpu >= CPU_MAX)
           return 0;
-        return _ap_apic_ids[ap_index];
+        return _cpu_apic_ids[cpu];
       }
 
-      inline u32 getLocalApicAddr()
+      virtual uint_ptr getAPICAddr()
       {
         return _lapic_addr;
       }
@@ -178,12 +185,12 @@ namespace smp
 
       u32 _lapic_addr;
 
-      u32 _ap_count;
+      u32 _cpu_count;
       u8 _bsp_apic_id;
       void* _mpf_page_addr;
       void* _mcth_page_addr;
 
-      u8* _ap_apic_ids;
+      u8* _cpu_apic_ids;
 
       struct MPEntry
       {

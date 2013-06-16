@@ -7,6 +7,8 @@
  */
 
 #include <arch/acpi.hh>
+#include <arch/mp.hh>
+#include <errors.hh>
 
 #include <arch/smp_info.hh>
 
@@ -23,9 +25,27 @@ bool SMPInfo::init()
     return true;
   }
 
-  // FIXME: Use MP table instead
+  MPManager* mp = new MPManager;
+  assert(mp);
+
+  if (mp->init())
+  {
+    info = mp;
+    return true;
+  }
+  else
+  {
+    mp->release();
+    delete mp;
+  }
 
   return false;
+}
+
+void SMPInfo::release()
+{
+  if (info)
+    delete info;
 }
 
 }

@@ -8,6 +8,7 @@
 
 #include <logger.hh>
 #include <paging.hh>
+#include <errors.hh>
 #include <arch/bios.hh>
 
 #include <arch/mp.hh>
@@ -28,11 +29,11 @@ MPManager::MPManager()
   : _mpf (0),
     _mcth (0),
     _lapic_addr (0),
-    _ap_count (0),
+    _cpu_count (0),
     _bsp_apic_id (0),
     _mpf_page_addr (0),
     _mcth_page_addr (0),
-    _ap_apic_ids (0)
+    _cpu_apic_ids (0)
 {
 }
 
@@ -47,14 +48,16 @@ void MPManager::release()
     mem::kernelAD.munmap(_mpf_page_addr);
   if (_mcth_page_addr)
     mem::kernelAD.munmap(_mcth_page_addr);
-  if (_ap_apic_ids)
-    delete[] _ap_apic_ids;
+  if (_cpu_apic_ids)
+    delete[] _cpu_apic_ids;
 }
 
 bool MPManager::init()
 {
-  _ap_apic_ids = new u8[AP_MAX];
-  return (_ap_apic_ids && _searchFloating() && _parseConfigTableHeader());
+  _cpu_apic_ids = new u8[CPU_MAX];
+  assert(_cpu_apic_ids);
+
+  return (_searchFloating() && _parseConfigTableHeader());
 }
 
 bool MPManager::_searchFloatingInZone(void* addr, size_t len)
@@ -180,15 +183,14 @@ bool MPManager::_parseCPU(char* addr_ptr)
   {
     _bsp_apic_id = cpu_ent->local_apic_id;
   }
-  else
+
+  if (_cpu_count == CPU_MAX)
   {
-    if (_ap_count == AP_MAX)
-    {
-      log::err("MP") << "CPU number limit reached, will only use " << AP_MAX;
+      log::err("MP") << "CPU number limit reached, will only use " << CPU_MAX;
       return false;
-    }
-    _ap_apic_ids[_ap_count++] = cpu_ent->local_apic_id;
   }
+
+  _cpu_apic_ids[_cpu_count++] = cpu_ent->local_apic_id;
 
   return true;
 }
