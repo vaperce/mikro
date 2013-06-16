@@ -13,6 +13,7 @@ PYTHON2=python
 BOOTLOADER=mikrob
 BOOTLOADER_PATH=bootloader/
 BOOTLOADER_CONFIG_FILE="mikrob.conf"
+KERNEL_ARGS=""
 
 usage()
 {
@@ -394,6 +395,8 @@ TOOL_PATH = tools/
 
 # Boot daemons list
 BOOT_DAEMONS = $BOOT_DAEMONS
+
+KERNEL_ARGS = $KERNEL_ARGS
 
 # Extra files to copy
 EXTRA_FILES = $EXTRA_FILES
