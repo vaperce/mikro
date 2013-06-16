@@ -56,6 +56,61 @@ namespace smp
     u32 reserved[2];
   }__attribute__((packed));
 
+  struct MPBusEntry
+  {
+    u8 entry_type;
+    u8 bus_id;
+    char bus_type_str[6];
+  }__attribute__((packed));
+
+  struct MPIOApicEntry
+  {
+    u8 entry_type;
+    u8 ioapic_id;
+    u8 ioapic_version;
+    u8 ioapic_enable : 1;
+    u8 ioapic_flags : 7;
+    u32 ioapic_addr;
+  }__attribute__((packed));
+
+  /* Used for IO and local interrupts */
+  struct MPInterrupt
+  {
+    u8 entry_type;
+    u8 interrupt_type;
+    u8 polarity: 2;
+    u8 trigger_mode: 2;
+    u16 reserved: 12;
+    u8 source_bus_id;
+    u8 source_bus_irq;
+    u8 apic_id;
+    u8 apic_int;
+  }__attribute__((packed));
+
+  enum MPInterruptType
+  {
+    INT = 0,
+    NMI = 1,
+    SMI = 2,
+    ExtINT = 3
+  };
+
+  enum MPInterruptPolarity
+  {
+    POLARITY_CONFORMS = 0,
+    HIGH = 1,
+    POLARITY_RESERVED = 2,
+    LOW = 3
+  };
+
+  enum MPInterruptTriggerMode
+  {
+    MODE_CONFORMS = 0,
+    EDGE = 1,
+    MODE_RESERVED = 2,
+    LEVEL = 3
+  };
+
   enum MPEntryType
   {
     CPU = 0,
@@ -116,6 +171,7 @@ namespace smp
       bool _parseIOAPIC(char*);
       bool _parseIOInt(char*);
       bool _parseLOInt(char*);
+      bool _parseInt(struct MPInterrupt* interrupt);
 
       struct MPFloating* _mpf;
       struct MPConfigTableHeader* _mcth;

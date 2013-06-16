@@ -122,31 +122,56 @@ bool MPManager::_searchFloating()
 
 bool MPManager::_parseBUS(char* addr_ptr)
 {
-  addr_ptr = 0;
+  struct MPBusEntry* bus_ent = reinterpret_cast<struct MPBusEntry*>(addr_ptr);
+  char bus_name[7];
+
+  bus_name[6] = 0;
+  memcpy(bus_name, bus_ent->bus_type_str, 6);
+  log::debug("MP") << "Found a bus named : " << bus_name
+                   << " with ID : " << (unsigned int)bus_ent->bus_id;
   return true;
 }
 
 bool MPManager::_parseIOAPIC(char* addr_ptr)
 {
-  addr_ptr = 0;
+  struct MPIOApicEntry* ioapic_ent = reinterpret_cast<struct MPIOApicEntry*>(addr_ptr);
+  log::debug("MP") << "Found an IOAPIC with ID: " << (unsigned int)ioapic_ent->ioapic_id
+                   << " at addr : " << dsp::hex << ioapic_ent->ioapic_addr << dsp::dec
+                   << " enabled : " << ioapic_ent->ioapic_enable;
+  return true;
+}
+
+bool MPManager::_parseInt(struct MPInterrupt* interrupt)
+{
+  log::debug("MP") << "\n\tType: " << (u32)interrupt->interrupt_type
+                   << "\n\tSource bus: " << (u32)interrupt->source_bus_id
+                   << "\n\tIRQ on bus: " << (u32)interrupt->source_bus_irq
+                   << "\n\tAPIC concerned: " << (u32)interrupt->apic_id
+                   << "\n\tOn pin: " << (u32)interrupt->apic_int;
   return true;
 }
 
 bool MPManager::_parseIOInt(char* addr_ptr)
 {
-  addr_ptr = 0;
-  return true;
+  struct MPInterrupt* interrupt = reinterpret_cast<struct MPInterrupt*>(addr_ptr);
+  log::debug("MP") << "Found an IO interrupt:";
+  return _parseInt(interrupt);
 }
 
 bool MPManager::_parseLOInt(char* addr_ptr)
 {
-  addr_ptr = 0;
-  return true;
+  struct MPInterrupt* interrupt = reinterpret_cast<struct MPInterrupt*>(addr_ptr);
+  log::debug("MP") << "Found a local interrupt:";
+  return _parseInt(interrupt);
 }
 
 bool MPManager::_parseCPU(char* addr_ptr)
 {
   struct MPCpuEntry* cpu_ent = reinterpret_cast<struct MPCpuEntry*>(addr_ptr);
+
+  log::debug("MP") << "Found a CPU with ID : " << (unsigned int)cpu_ent->local_apic_id
+                   << " enabled : " << (u32)cpu_ent->cpu_usable
+                   << " BSP : " << (u32)cpu_ent->cpu_bsp;
 
   if (!cpu_ent->cpu_usable)
     return false;
