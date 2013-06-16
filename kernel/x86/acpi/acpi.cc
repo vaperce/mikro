@@ -6,6 +6,7 @@
  *
  */
 
+#include <errors.hh>
 #include <arch/acpi.hh>
 #include <logger.hh>
 
@@ -24,15 +25,19 @@ ACPIManager::ACPIManager()
 bool ACPIManager::init()
 {
   rsdp = new RSDPManager();
-  if (!rsdp || !rsdp->init())
+  assert(rsdp);
+
+  if (!rsdp->init())
   {
-    log::err("ACPI") << "Unable to find RSDP";
+    log::info("ACPI") << "No ACPI Table found";
     release();
     return false;
   }
 
   rsdt = new RSDTManager();
-  if (!rsdt || !rsdt->init(rsdp->getRSDTAddr()))
+  assert(rsdt);
+
+  if (!rsdt->init(rsdp->getRSDTAddr()))
   {
     log::err("ACPI") << "Unable to find RSDT";
     release();
@@ -40,14 +45,18 @@ bool ACPIManager::init()
   }
 
   madt = new MADTManager();
-  if (!madt || !madt->init(rsdt))
-  {
-    log::err("ACPI") << "Unable to find MADT";
-    release();
-    return false;
-  }
+  assert(madt);
 
-  madt->parseCPUs();
+  if (!madt->init(rsdt))
+  {
+    log::debug("ACPI") << "Unable to find MADT";
+    delete madt;
+    madt = 0;
+  }
+  else
+  {
+    madt->parseCPUs();
+  }
 
   return true;
 }
@@ -55,13 +64,22 @@ bool ACPIManager::init()
 void ACPIManager::release()
 {
   if (madt)
+  {
     delete madt;
+    madt = 0;
+  }
 
   if (rsdt)
+  {
     delete rsdt;
+    rsdt = 0;
+  }
 
   if (rsdp)
+  {
     delete rsdp;
+    rsdp = 0;
+  }
 }
 
 }

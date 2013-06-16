@@ -35,6 +35,7 @@ bool SMPInfo::init()
   }
   else
   {
+    log::debug("SMP") << "Unable to find MP Table";
     mp->release();
     delete mp;
   }

@@ -55,19 +55,30 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 
 void SMPManagerImpl<x86>::init()
 {
-  assert(smp::info);
-  u32 cpu_count = smp::info->getCpuCount();
+  u32 cpu_count = 0;
 
-  if (cpu_count > 1 && (!smp::info->hasIOAPIC() || !smp::info->hasAPIC()))
+  if (!smp::info)
   {
-    // This case is normally impossible...
-    log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
-    panic();
+    cpu_count = 1;
+    // FIXME: The CPU can have a local apic at default addr
+    // init the local apic here
+  }
+  else
+  {
+    cpu_count = smp::info->getCpuCount();
+
+    if (!smp::info->hasIOAPIC() || !smp::info->hasAPIC())
+    {
+      // This case is normally impossible...
+      log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
+      panic();
+    }
+
+    lapic_manager = LAPICManager((void*)smp::info->getAPICAddr());
   }
 
-  log::info("SMP") << cpu_count << " logical CPU(s) found";
-  lapic_manager = LAPICManager((void*)smp::info->getAPICAddr());
   cpu::number = cpu_count;
+  log::info("SMP") << cpu_count << " logical CPU(s) found";
 
   if (cpu_count > 1)
     // Consider that BSP has 0 as apic_id
