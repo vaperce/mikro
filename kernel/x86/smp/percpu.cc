@@ -16,6 +16,7 @@ extern "C" char _ecpuvar[];
 
 namespace smp
 {
+
   void initCpuVar(u32 id)
   {
     static int cpuvar_size = (_ecpuvar - _scpuvar);

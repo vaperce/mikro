@@ -46,7 +46,6 @@ int initBsp(multiboot_info_t* info)
   acpi::manager.init();
   smp::info->init();
   smp::manager.init();
-  smp::initCpuVar(0);
 
   cpu::features.init();
   task::manager.init();

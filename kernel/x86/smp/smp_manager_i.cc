@@ -38,9 +38,7 @@ extern "C" __asmcall void startAPKernel()
   wakeCPUCount++;
 
   log::debug("AP") << "Up!";
-
   initAp(myId);
-
   log::debug("AP") << "Init done";
 
   scheduler::scheduler.init();
@@ -87,6 +85,7 @@ void SMPManagerImpl<x86>::init()
 
   cpu::number = cpu_count;
   log::info("SMP") << cpu_count << " logical CPU(s) found";
+  smp::initCpuVar(currentCpuId++);
 
   if (cpu_count > 1)
     _wakeAllAPs(cpu_count, bsp_apic_id);
