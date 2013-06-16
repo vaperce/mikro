@@ -144,12 +144,6 @@ namespace smp
         return true;
       }
 
-      virtual bool hasAPIC()
-      {
-        // FIXME
-        return true;
-      }
-
       virtual u32 getCpuCount()
       {
         return _cpu_count;

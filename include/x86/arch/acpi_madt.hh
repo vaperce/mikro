@@ -59,12 +59,6 @@ namespace acpi
         return true;
       }
 
-      virtual bool hasAPIC()
-      {
-        // FIXME
-        return true;
-      }
-
       virtual uint_ptr getAPICAddr()
       {
         // FIXME: Handle x86_64 with LAPIC override

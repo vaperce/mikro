@@ -13,6 +13,7 @@
 #include <arch/asm.hh>
 #include <arch/percpu.hh>
 #include <cpu.hh>
+#include <cpu_info.hh>
 #include <init.hh>
 #include <scheduler.hh>
 #include <algorithm.hh>
@@ -59,15 +60,20 @@ void SMPManagerImpl<x86>::init()
 
   if (!smp::info)
   {
+    /* In this case, we have no IOAPIC */
+    /* But the CPU can have a local APIC ! */
     cpu_count = 1;
-    // FIXME: The CPU can have a local apic at default addr
-    // init the local apic here
+
+    if (cpu::info.arch.hasAPIC())
+    {
+      // FIXME: get local apic addr
+    }
   }
   else
   {
     cpu_count = smp::info->getCpuCount();
 
-    if (!smp::info->hasIOAPIC() || !smp::info->hasAPIC())
+    if (!smp::info->hasIOAPIC() || !cpu::info.arch.hasAPIC())
     {
       // This case is normally impossible...
       log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
