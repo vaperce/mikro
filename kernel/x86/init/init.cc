@@ -43,16 +43,12 @@ int initBsp(multiboot_info_t* info)
   mem::initPaging(info);
   mem::manager.init();
 
-  if (acpi::manager.init())
-  {
+  acpi::manager.init();
+  if (smp::info->init())
     smp::manager.init();
-    acpi::manager.release();
-  }
   else
-  {
     cpu::number = 1;
-    log::warn("SMP") << "Unable to find infos about CPU(s)";
-  }
+
   smp::initCpuVar(0);
 
   cpu::features.init();

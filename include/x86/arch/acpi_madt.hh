@@ -10,6 +10,7 @@
 # define ACPI_MADT_HH_
 
 # include <arch/acpi_common.hh>
+# include <arch/smp_info.hh>
 
 # define MAX_CPU_NUMBER 256
 
@@ -44,7 +45,7 @@ namespace acpi
     u32 flags;
   };
 
-  class MADTManager : public ACPITable
+  class MADTManager : public smp::SMPInfo, public ACPITable
   {
     public:
       MADTManager();
@@ -52,12 +53,31 @@ namespace acpi
       bool init(RSDTManager* rsdt);
       void parseCPUs();
 
-      inline u32 getCPUCount()
+      virtual bool hasIOAPIC()
+      {
+        // FIXME
+        return true;
+      }
+
+      virtual bool hasAPIC()
+      {
+        // FIXME
+        return true;
+      }
+
+      virtual uint_ptr getAPICAddr()
+      {
+        // FIXME: Handle x86_64 with LAPIC override
+        struct Madt* madt_ptr = getTableAddr<struct Madt*>();
+        return madt_ptr->local_interrupt_controller_addr;
+      }
+
+      virtual u32 getCpuCount()
       {
         return _cpu_count;
       }
 
-      inline u8 getAPICid(u32 cpu)
+      virtual u8 getAPICId(u8 cpu)
       {
         return _apic_ids[cpu];
       }

@@ -10,7 +10,6 @@
 #include <logger.hh>
 #include <paging.hh>
 #include <arch/trampoline.hh>
-#include <arch/acpi.hh>
 #include <arch/asm.hh>
 #include <arch/percpu.hh>
 #include <cpu.hh>
@@ -18,6 +17,7 @@
 #include <scheduler.hh>
 #include <algorithm.hh>
 
+#include <arch/smp_info.hh>
 #include <arch/smp_manager_i.hh>
 
 extern "C" char trampoline_start[];
@@ -55,26 +55,28 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 
 void SMPManagerImpl<x86>::init()
 {
-  MPManager mp_manager;
-  u32 cpu_count = max(acpi::manager.madt->getCPUCount(), 1U);
+  assert(smp::info);
+  u32 cpu_count = smp::info->getCpuCount();
 
-  if (! mp_manager.init())
-    log::err("SMP") << "SMP init fail, continue in mono-processor mode";
-  else
-    log::info("SMP") << cpu_count << " logical CPU(s) found";
+  if (cpu_count > 1 && (!smp::info->hasIOAPIC() || !smp::info->hasAPIC()))
+  {
+    // This case is normally impossible...
+    log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
+    panic();
+  }
 
-  lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
-
-  // FIXME: Time to perform some IOAPIC and LAPIC init
-
+  log::info("SMP") << cpu_count << " logical CPU(s) found";
+  lapic_manager = LAPICManager((void*)smp::info->getAPICAddr());
   cpu::number = cpu_count;
+
   if (cpu_count > 1)
-    _wakeAllAPs(mp_manager.getBSPApicID());
+    // Consider that BSP has 0 as apic_id
+    // FIXME: May be this is not always the case ?
+    _wakeAllAPs(cpu_count, 0);
 }
 
-void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
+void SMPManagerImpl<x86>::_wakeAllAPs(u32 cpu_count, u8 bsp_id)
 {
-  u32 cpu_count = acpi::manager.madt->getCPUCount();
   wakeCPUCount = 1;
 
   // Prepare the trampoline
@@ -84,7 +86,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
 
   for (u32 i = 0; i < cpu_count; i++)
   {
-    u8 apic_id = acpi::manager.madt->getAPICid(i);
+    u8 apic_id = smp::info->getAPICId(i);
 
     /* Do not wake the current processor */
     if (apic_id == bsp_id)
@@ -94,7 +96,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
   }
 }
 
-void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
+void SMPManagerImpl<x86>::_wakeAP(u8 local_apic_id)
 {
   u32 currentCpuCount = wakeCPUCount;
   u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR + (trampolineCR3 - trampoline_start));
