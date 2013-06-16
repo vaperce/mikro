@@ -16,7 +16,7 @@ fi
 MIKRO_IMG=$1
 shift
 MIKRO_VDI=$1
-ABSPATH=$(cd "$(dirname "$0")"; pwd)
+MIKRO_ROOT=$(cd "$(dirname "$0/../")"; pwd)
 
 MIKRO_HDD_UUID="c589ca68-9461-4957-9f65-250d86fafd4d"
 MIKRO_VM_NAME="mikro"
@@ -38,8 +38,10 @@ then
                           --port 0 \
                           --type hdd \
                           --medium $MIKRO_VDI
-  VBoxManage modifyvm $MIKRO_VM_NAME --uart1 0x2F8 4 \
-                          --uartmode1 server /tmp/vboxserial
+  VBoxManage modifyvm $MIKRO_VM_NAME --uart1 0x3F8 4 \
+                          --uartmode1 file $MIKRO_ROOT/serial.out
+  VBoxManage modifyvm $MIKRO_VM_NAME --uart2 0x2F8 3 \
+                          --uartmode2 server /tmp/vboxserial
 fi
 
 VBoxManage startvm $MIKRO_VM_NAME
