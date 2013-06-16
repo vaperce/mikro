@@ -1,6 +1,6 @@
 /*
- * File: lapic_manager.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: lapic_manager.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Manage the local apic for each CPU
  *
@@ -15,6 +15,8 @@
 
 # define LAPIC_ICR_LOW 0x300
 # define LAPIC_ICR_HIGH 0x310
+
+# define LAPIC_ID 0x20
 
 namespace smp
 {
@@ -65,6 +67,10 @@ namespace smp
                    enum DestinationMode destination_mode,
                    enum DeliveryMode delivery_mode,
                    u8 vector);
+      u32 getAPICId()
+      {
+        return _getReg(LAPIC_ID);
+      }
 
     private:
       void _setReg(u32 reg, u32 value);

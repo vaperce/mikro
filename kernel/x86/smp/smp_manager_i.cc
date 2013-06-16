@@ -56,6 +56,7 @@ SMPManagerImpl<x86>::SMPManagerImpl()
 
 void SMPManagerImpl<x86>::init()
 {
+  u32 bsp_apic_id = 0;
   u32 cpu_count = 0;
 
   if (!smp::info)
@@ -75,21 +76,20 @@ void SMPManagerImpl<x86>::init()
 
     if (!smp::info->hasIOAPIC() || !cpu::info.arch.hasAPIC())
     {
-      // This case is normally impossible...
+      // This case should be impossible...
       log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
       panic();
     }
 
     lapic_manager = LAPICManager((void*)smp::info->getAPICAddr());
+    bsp_apic_id = lapic_manager.getAPICId();
   }
 
   cpu::number = cpu_count;
   log::info("SMP") << cpu_count << " logical CPU(s) found";
 
   if (cpu_count > 1)
-    // Consider that BSP has 0 as apic_id
-    // FIXME: May be this is not always the case ?
-    _wakeAllAPs(cpu_count, 0);
+    _wakeAllAPs(cpu_count, bsp_apic_id);
 }
 
 void SMPManagerImpl<x86>::_wakeAllAPs(u32 cpu_count, u8 bsp_id)
