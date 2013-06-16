@@ -17,8 +17,7 @@ ACPIManager manager;
 
 ACPIManager::ACPIManager()
   : rsdp(0),
-    rsdt(0),
-    madt(0)
+    rsdt(0)
 {
 }
 
@@ -44,31 +43,11 @@ bool ACPIManager::init()
     return false;
   }
 
-  madt = new MADTManager();
-  assert(madt);
-
-  if (!madt->init(rsdt))
-  {
-    log::debug("ACPI") << "Unable to find MADT";
-    delete madt;
-    madt = 0;
-  }
-  else
-  {
-    madt->parseCPUs();
-  }
-
   return true;
 }
 
 void ACPIManager::release()
 {
-  if (madt)
-  {
-    delete madt;
-    madt = 0;
-  }
-
   if (rsdt)
   {
     delete rsdt;

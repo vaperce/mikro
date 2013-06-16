@@ -19,10 +19,22 @@ SMPInfo* info = 0;
 
 bool SMPInfo::init()
 {
-  if (acpi::manager.madt)
+  if (acpi::manager.rsdt)
   {
-    info = acpi::manager.madt;
-    return true;
+    acpi::MADTManager* madt = new acpi::MADTManager();
+    assert(madt);
+
+    if (!madt->init(acpi::manager.rsdt))
+    {
+      log::debug("ACPI") << "Unable to find MADT";
+      delete madt;
+    }
+    else
+    {
+      madt->parseCPUs();
+      info = madt;
+      return true;
+    }
   }
 
   MPManager* mp = new MPManager;
@@ -46,7 +58,10 @@ bool SMPInfo::init()
 void SMPInfo::release()
 {
   if (info)
+  {
     delete info;
+    info = 0;
+  }
 }
 
 }
