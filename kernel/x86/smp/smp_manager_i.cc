@@ -48,7 +48,6 @@ namespace smp
 {
 
 SMPManagerImpl<x86>::SMPManagerImpl()
-  : lapic_manager(0)
 {
 }
 
@@ -79,8 +78,8 @@ void SMPManagerImpl<x86>::init()
       panic();
     }
 
-    lapic_manager = LAPICManager((void*)smp::info->getAPICAddr());
-    bsp_apic_id = lapic_manager.getAPICId();
+    smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
+    bsp_apic_id = smp::lapic->getAPICId();
   }
 
   cpu::number = cpu_count;
@@ -131,14 +130,14 @@ void SMPManagerImpl<x86>::_wakeAP(u8 local_apic_id)
   trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::INIT, 0x0);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::StartUP,
-                        TR_START_AP_VECTOR);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::StartUP,
-                        TR_START_AP_VECTOR);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::INIT, 0x0);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::StartUP,
+                      TR_START_AP_VECTOR);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::StartUP,
+                      TR_START_AP_VECTOR);
 
   /* Wait for the AP */
   while (currentCpuCount == wakeCPUCount)

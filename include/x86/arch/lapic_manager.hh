@@ -78,6 +78,8 @@ namespace smp
 
       volatile char* _addr;
   };
+
+  extern LAPICManager* lapic;
 };
 
 #endif /* !LAPIC_MANAGER_HH_ */

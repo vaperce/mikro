@@ -14,12 +14,13 @@
 namespace smp
 {
 
+LAPICManager* lapic = 0;
+
 LAPICManager::LAPICManager(void* addr)
-  : _addr (reinterpret_cast<volatile char*>(addr))
 {
-  // consider the addr 0 as invalid
-  if (addr)
-    _addr = (volatile char*)mem::kernelAD.mmap(0, addr, 1, mem::READ | mem::WRITE);
+  assert(addr);
+  _addr = (volatile char*)mem::kernelAD.mmap(0, addr, 1, mem::READ | mem::WRITE);
+  assert(_addr);
 }
 
 LAPICManager::~LAPICManager()
