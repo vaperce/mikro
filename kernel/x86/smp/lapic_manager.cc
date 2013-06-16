@@ -60,4 +60,12 @@ u32 LAPICManager::_getReg(u32 reg)
   return *(volatile u32*)(_addr + reg);
 }
 
+uint_ptr LAPICManager::getLAPICAddr()
+{
+  u32 eax, edx;
+
+  asmf::cpu::getMSR(IA32_APIC_BASE_MSR, &eax, &edx);
+  return (eax & 0xfffff000);
+}
+
 }

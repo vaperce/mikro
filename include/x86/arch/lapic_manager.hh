@@ -11,6 +11,8 @@
 
 # include <types.hh>
 
+# define IA32_APIC_BASE_MSR 0x1b
+
 # define LAPIC_PENDING_IPI (1 << 12)
 
 # define LAPIC_ICR_LOW 0x300
@@ -71,6 +73,8 @@ namespace smp
       {
         return _getReg(LAPIC_ID);
       }
+
+      static uint_ptr getLAPICAddr();
 
     private:
       void _setReg(u32 reg, u32 value);

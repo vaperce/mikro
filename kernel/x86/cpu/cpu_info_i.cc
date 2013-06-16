@@ -148,4 +148,15 @@ bool CpuInfoImpl<x86>::hasAPIC()
   return false;
 }
 
+bool CpuInfoImpl<x86>::hasMSR()
+{
+  u32 regs[4];
+
+  asmf::cpu::cpuid(CPUID_FUN_STD_FEATURES, regs);
+  if (regs[CPUID_REGS_EDX] & CPUID_FEATURE_MSR)
+    return true;
+
+  return false;
+}
+
 }

@@ -64,7 +64,8 @@ void SMPManagerImpl<x86>::init()
 
     if (cpu::info.arch.hasAPIC())
     {
-      // FIXME: get local apic addr
+      uint_ptr lapic_addr = smp::LAPICManager::getLAPICAddr();
+      smp::lapic = new LAPICManager((void*)lapic_addr);
     }
   }
   else

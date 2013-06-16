@@ -114,6 +114,22 @@ namespace cpu
     cpuid(eax, 0, regs);
   }
 
+  inline void getMSR(u32 msr, u32* lo, u32* hi)
+  {
+    __asm__ __volatile__ ("rdmsr"
+                          : "=a" (*lo),
+                            "=d" (*hi)
+                          : "c" (msr));
+  }
+
+  inline void setMSR(u32 msr, u32 lo, u32 hi)
+  {
+    __asm__ __volatile__ ("wrmsr"
+                          :
+                          : "a" (lo),
+                            "d" (hi),
+                            "c" (msr));
+  }
 }
 
   inline void ltrw(uint16_t tss_selector)
