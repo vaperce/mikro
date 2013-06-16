@@ -6,11 +6,13 @@ SCHEDULER=Dummy
 INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
-BOOTLOADER_CONFIG_FILE="mikrob.conf"
 USERLAND_PATH=userland/
 USERLAND_URL=https://bitbucket.org/julienfreche/mikro-userland.git
 EXTRA_FILES=""
 PYTHON2=python
+BOOTLOADER=mikrob
+BOOTLOADER_PATH=bootloader/
+BOOTLOADER_CONFIG_FILE="mikrob.conf"
 
 usage()
 {
@@ -23,6 +25,8 @@ usage()
   echo " --gdbstub: enable gdbstub"
   echo " --test: launch the test manager"
   echo " --add-files=file1,file2 : add specified files to the virtual disk"
+  echo " --bootloader=BOOTLOADER : specify the bootloader to use"
+  echo "Supported bootloaders: mikrob, extlinux (only on linux host)"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -162,6 +166,17 @@ do
           [ $TARGET_ARCH != "armv7" ]
       then
         echo "Requested arch is not supported -> $TARGET_ARCH"
+        echo ""
+        usage
+        exit 1
+      fi
+      ;;
+    "--bootloader="*)
+      BOOTLOADER="${i##--bootloader=}"
+      if [ $BOOTLOADER != "mikrob" ] &&\
+          [ $BOOTLOADER != "extlinux" ]
+      then
+        echo "Requested bootloader is not supported -> $BOOTLOADER"
         echo ""
         usage
         exit 1
@@ -310,6 +325,33 @@ then
   BOOT_DAEMONS="loopd vesa"
 fi
 
+case $BOOTLOADER in
+  "mikrob")
+    BOOTLOADER_CONFIG_FILE=mikrob.conf
+    rm -f $BOOTLOADER_CONFIG_FILE
+    for d in $BOOT_DAEMONS
+    do
+      echo "m $d" >> $BOOTLOADER_CONFIG_FILE
+    done
+    echo "k mikro $BOOT_CMDLINE" >> $BOOTLOADER_CONFIG_FILE
+    echo "b" >> $BOOTLOADER_CONFIG_FILE
+    ;;
+  "extlinux")
+    BOOTLOADER_CONFIG_FILE=extlinux.conf
+    BOOTLOADER_PATH=""
+    rm -f $BOOTLOADER_CONFIG_FILE
+    echo "DEFAULT mikro" >> $BOOTLOADER_CONFIG_FILE
+    echo "LABEL mikro" >> $BOOTLOADER_CONFIG_FILE
+    echo "KERNEL mboot.c32" >> $BOOTLOADER_CONFIG_FILE
+    APPEND_LINE="APPEND mikro"
+    for d in $BOOT_DAEMONS
+    do
+      APPEND_LINE="$APPEND_LINE --- $d"
+    done
+    echo "$APPEND_LINE" >> $BOOTLOADER_CONFIG_FILE
+    ;;
+esac
+
 cat <<EOF > Makefile.rules
 
 # Arch
@@ -318,6 +360,7 @@ ARCH_GENERIC = $ARCH_GENERIC
 ARCH_LIST = $ARCH_LIST
 HOST = $HOST_SYSTEM
 SCHEDULER = $SCHEDULER
+BOOTLOADER = $BOOTLOADER
 
 # Compilers
 CXX = $CXX
@@ -360,6 +403,8 @@ INCLUDE_PATH = $MIKRO_ROOT_PATH/include/
 BUILD_PATH = $MIKRO_ROOT_PATH/build-$TARGET_ARCH/
 USERLAND_PATH = $USERLAND_PATH
 KERNEL_PATH = kernel/
+BOOTLOADER_PATH = $BOOTLOADER_PATH
+BOOTLOADER_CONFIG_FILE = $BOOTLOADER_CONFIG_FILE
 TOOL_PATH = tools/
 
 # Boot daemons list
@@ -398,15 +443,6 @@ fi
 
 echo '' >> ./include/config.hh
 echo '#endif /* !CONFIG_HH_ */' >> ./include/config.hh
-
-# Configure the bootloader
-rm -f $BOOTLOADER_CONFIG_FILE
-for d in $BOOT_DAEMONS
-do
-  echo "m $d" >> $BOOTLOADER_CONFIG_FILE
-done
-echo "k mikro $BOOT_CMDLINE" >> $BOOTLOADER_CONFIG_FILE
-echo "b" >> $BOOTLOADER_CONFIG_FILE
 
 # Configure the userland
 if [ $USERLAND -eq 1 ]

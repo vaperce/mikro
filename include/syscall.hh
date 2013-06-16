@@ -53,7 +53,7 @@ int sys_map_change_rights(void* vaddr, u16 flags);
 int sys_receive(void* vaddr, size_t size);
 int sys_send(size_t pid, void* vaddr, size_t size);
 # ifdef DEBUG_SYSCALL
-int sys_debug(char *str);
+int sys_debug(const char *str);
 # endif /* DEBUG_SYSCALL */
 
 #endif /* !SYSCALL_HH_ */

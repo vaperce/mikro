@@ -3,7 +3,6 @@
 -include Makefile.rules
 
 KERNEL_NAME = mikro
-MIKROB_CONFIG = mikrob.conf
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
 STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH_GENERIC)/stage1.bin
 STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
@@ -22,7 +21,7 @@ endif
 build_daemon_list=$(foreach d, $1, $(addprefix $(BUILD_PATH)$(USERLAND_PATH)$(d)/, $d))
 DAEMONS = $(call build_daemon_list, $(BOOT_DAEMONS))
 
-SUBDIRS	= bootloader/ $(KERNEL_PATH) $(USERLAND_PATH)
+SUBDIRS	= $(BOOTLOADER_PATH) $(KERNEL_PATH) $(USERLAND_PATH)
 
 .PHONY: kernel bootloader vdisk
 
@@ -101,14 +100,8 @@ vbox-debug:
 $(BUILD_PATH)$(FLOPPY): bootloader
 	cat $(STAGE1_BIN) $(STAGE2_BIN) /dev/zero | dd of=$@ bs=512 count=2880
 
-vdisk: bootloader kernel
-	$(MKDIR) -p $(MNT_POINT)
-	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
-		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
-	fi
-	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
-	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(MIKROB_CONFIG) $(DAEMONS) $(EXTRA_FILES)
+vdisk: kernel $(BOOTLOADER)-vdisk
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(BOOTLOADER_CONFIG_FILE) $(DAEMONS) $(EXTRA_FILES)
 
 stackdump:
 	$(PYTHON2) tools/stack.py $(ADDR2LINE) $(KERNEL_IMG)_debug serial.out
@@ -121,6 +114,22 @@ distclean::
 	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
 
 
+## Bootloader rules
+
+mikrob-vdisk:
+	$(MKDIR) -p $(MNT_POINT)
+	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
+		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
+	fi
+	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
+	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
+
+extlinux-vdisk:
+	$(MKDIR) -p $(MNT_POINT)
+	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
+	then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) &&\
+		./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT);\
+	fi
 
 Makefile.rules:
 	./configure
