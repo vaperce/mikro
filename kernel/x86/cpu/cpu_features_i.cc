@@ -16,8 +16,11 @@ namespace cpu
 
 void CpuFeaturesImpl<x86>::init()
 {
+// FIXME: Enable this feature when SSE registers are saved/restored on context switch
+#if 0
   if (_enableSSE())
     log::info("CPU") << "SSE enabled";
+#endif
 }
 
 bool CpuFeaturesImpl<x86>::_enableSSE()

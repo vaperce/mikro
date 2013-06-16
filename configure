@@ -13,6 +13,7 @@ PYTHON2=python
 BOOTLOADER=mikrob
 BOOTLOADER_PATH=bootloader/
 BOOTLOADER_CONFIG_FILE="mikrob.conf"
+KERNEL_ARGS=""
 
 usage()
 {
@@ -118,7 +119,7 @@ CFLAGS="$CFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c11"
 CFLAGS="$CFLAGS -fno-stack-protector"
 CXX=clang++
 CXXFLAGS=" -integrated-as"
-CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc++ -fno-builtin -std=c++11"
+CXXFLAGS="$CXXFLAGS -Wall -Wextra -Werror -nostdinc -fno-builtin -std=c++11"
 CXXFLAGS="$CXXFLAGS -fno-stack-protector -fno-rtti -fno-exceptions"
 CPP=cpp
 CPPFLAGS=""
@@ -322,33 +323,18 @@ BOOT_DAEMONS=""
 # Configure boot daemons
 if [ $USERLAND -eq 1 ]
 then
-  BOOT_DAEMONS="loopd vesa"
+  # This is the default daemon list. 
+  # To edit locally this list edit Makefile.rules
+  BOOT_DAEMONS="loopd"
 fi
 
 case $BOOTLOADER in
   "mikrob")
     BOOTLOADER_CONFIG_FILE=mikrob.conf
-    rm -f $BOOTLOADER_CONFIG_FILE
-    for d in $BOOT_DAEMONS
-    do
-      echo "m $d" >> $BOOTLOADER_CONFIG_FILE
-    done
-    echo "k mikro $BOOT_CMDLINE" >> $BOOTLOADER_CONFIG_FILE
-    echo "b" >> $BOOTLOADER_CONFIG_FILE
     ;;
   "extlinux")
     BOOTLOADER_CONFIG_FILE=extlinux.conf
     BOOTLOADER_PATH=""
-    rm -f $BOOTLOADER_CONFIG_FILE
-    echo "DEFAULT mikro" >> $BOOTLOADER_CONFIG_FILE
-    echo "LABEL mikro" >> $BOOTLOADER_CONFIG_FILE
-    echo "KERNEL mboot.c32" >> $BOOTLOADER_CONFIG_FILE
-    APPEND_LINE="APPEND mikro"
-    for d in $BOOT_DAEMONS
-    do
-      APPEND_LINE="$APPEND_LINE --- $d"
-    done
-    echo "$APPEND_LINE" >> $BOOTLOADER_CONFIG_FILE
     ;;
 esac
 
@@ -409,6 +395,8 @@ TOOL_PATH = tools/
 
 # Boot daemons list
 BOOT_DAEMONS = $BOOT_DAEMONS
+
+KERNEL_ARGS = $KERNEL_ARGS
 
 # Extra files to copy
 EXTRA_FILES = $EXTRA_FILES

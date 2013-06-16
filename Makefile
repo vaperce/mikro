@@ -101,6 +101,7 @@ $(BUILD_PATH)$(FLOPPY): bootloader
 	cat $(STAGE1_BIN) $(STAGE2_BIN) /dev/zero | dd of=$@ bs=512 count=2880
 
 vdisk: kernel $(BOOTLOADER)-vdisk
+	./$(TOOL_PATH)generate-bootloader-conf.sh $(BOOTLOADER) $(BOOTLOADER_CONFIG_FILE) --args="$(KERNEL_ARGS)" --daemons="$(BOOT_DAEMONS)"
 	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(BOOTLOADER_CONFIG_FILE) $(DAEMONS) $(EXTRA_FILES)
 
 stackdump:
