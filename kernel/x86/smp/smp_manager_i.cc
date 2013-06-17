@@ -20,6 +20,7 @@
 
 #include <arch/smp_info.hh>
 #include <arch/smp_manager_i.hh>
+#include <arch/ioapic_manager.hh>
 
 extern "C" char trampoline_start[];
 extern "C" char trampoline_end[];
@@ -79,6 +80,7 @@ void SMPManagerImpl<x86>::init()
       panic();
     }
 
+    smp::ioapic_manager.init(smp::info->getIOAPICCount());
     smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
     bsp_apic_id = smp::lapic->getAPICId();
   }

@@ -17,109 +17,6 @@
 
 namespace smp
 {
-  struct MPFloating
-  {
-    char signature[4];
-    u32 phys_addr;
-    u8 length;
-    u8 spec_rev;
-    u8 checksum;
-    u8 mp_features[5];
-  }__attribute__((packed));
-
-  struct MPConfigTableHeader
-  {
-    char signature[4];
-    u16 base_table_len;
-    u8 spec_rev;
-    u8 checksum;
-    char oem_id_str[8];
-    char product_id_str[12];
-    u32 oem_table_ptr;
-    u16 oem_table_size;
-    u16 entry_count;
-    u32 lapic_addr;
-    u16 extended_table_len;
-    u8 extended_table_checksum;
-    u8 reserved;
-  }__attribute__((packed));
-
-  struct MPCpuEntry
-  {
-    u8 entry_type;
-    u8 local_apic_id;
-    u8 local_apic_version;
-    u8 cpu_usable : 1;
-    u8 cpu_bsp : 1;
-    u8 cpu_flags : 6;
-    u32 cpu_sign;
-    u32 cpu_features;
-    u32 reserved[2];
-  }__attribute__((packed));
-
-  struct MPBusEntry
-  {
-    u8 entry_type;
-    u8 bus_id;
-    char bus_type_str[6];
-  }__attribute__((packed));
-
-  struct MPIOApicEntry
-  {
-    u8 entry_type;
-    u8 ioapic_id;
-    u8 ioapic_version;
-    u8 ioapic_enable : 1;
-    u8 ioapic_flags : 7;
-    u32 ioapic_addr;
-  }__attribute__((packed));
-
-  /* Used for IO and local interrupts */
-  struct MPInterrupt
-  {
-    u8 entry_type;
-    u8 interrupt_type;
-    u8 polarity: 2;
-    u8 trigger_mode: 2;
-    u16 reserved: 12;
-    u8 source_bus_id;
-    u8 source_bus_irq;
-    u8 apic_id;
-    u8 apic_int;
-  }__attribute__((packed));
-
-  enum MPInterruptType
-  {
-    INT = 0,
-    NMI = 1,
-    SMI = 2,
-    ExtINT = 3
-  };
-
-  enum MPInterruptPolarity
-  {
-    POLARITY_CONFORMS = 0,
-    HIGH = 1,
-    POLARITY_RESERVED = 2,
-    LOW = 3
-  };
-
-  enum MPInterruptTriggerMode
-  {
-    MODE_CONFORMS = 0,
-    EDGE = 1,
-    MODE_RESERVED = 2,
-    LEVEL = 3
-  };
-
-  enum MPEntryType
-  {
-    CPU = 0,
-    BUS = 1,
-    IOAPIC = 2,
-    IO_INT_ASSIGN = 3,
-    LO_INT_ASSIGN = 4
-  };
 
 # define MP_CPU_ENTRY_SIZE 20
 # define MP_BUS_ENTRY_SIZE 8
@@ -160,8 +57,113 @@ namespace smp
         return _lapic_addr;
       }
 
-
     private:
+      struct MPFloating
+      {
+        char signature[4];
+        u32 phys_addr;
+        u8 length;
+        u8 spec_rev;
+        u8 checksum;
+        u8 mp_features[5];
+      }__attribute__((packed));
+
+      struct MPConfigTableHeader
+      {
+        char signature[4];
+        u16 base_table_len;
+        u8 spec_rev;
+        u8 checksum;
+        char oem_id_str[8];
+        char product_id_str[12];
+        u32 oem_table_ptr;
+        u16 oem_table_size;
+        u16 entry_count;
+        u32 lapic_addr;
+        u16 extended_table_len;
+        u8 extended_table_checksum;
+        u8 reserved;
+      }__attribute__((packed));
+
+      struct MPCpuEntry
+      {
+        u8 entry_type;
+        u8 local_apic_id;
+        u8 local_apic_version;
+        u8 cpu_usable : 1;
+        u8 cpu_bsp : 1;
+        u8 cpu_flags : 6;
+        u32 cpu_sign;
+        u32 cpu_features;
+        u32 reserved[2];
+      }__attribute__((packed));
+
+      struct MPBusEntry
+      {
+        u8 entry_type;
+        u8 bus_id;
+        char bus_type_str[6];
+      }__attribute__((packed));
+
+      struct MPIOApicEntry
+      {
+        u8 entry_type;
+        u8 ioapic_id;
+        u8 ioapic_version;
+        u8 ioapic_enable : 1;
+        u8 ioapic_flags : 7;
+        u32 ioapic_addr;
+      }__attribute__((packed));
+
+      /* Used for IO and local interrupts */
+      struct MPInterrupt
+      {
+        u8 entry_type;
+        u8 interrupt_type;
+        u8 polarity: 2;
+        u8 trigger_mode: 2;
+        u16 reserved: 12;
+        u8 source_bus_id;
+        u8 source_bus_irq;
+        u8 apic_id;
+        u8 apic_int;
+      }__attribute__((packed));
+
+      enum MPInterruptType
+      {
+        INT = 0,
+        NMI = 1,
+        SMI = 2,
+        ExtINT = 3
+      };
+
+      enum MPInterruptPolarity
+      {
+        POLARITY_CONFORMS = 0,
+        HIGH = 1,
+        POLARITY_RESERVED = 2,
+        LOW = 3
+      };
+
+      enum MPInterruptTriggerMode
+      {
+        MODE_CONFORMS = 0,
+        EDGE = 1,
+        MODE_RESERVED = 2,
+        LEVEL = 3
+      };
+
+      enum MPEntryType
+      {
+        CPU = 0,
+        BUS = 1,
+        IOAPIC = 2,
+        IO_INT_ASSIGN = 3,
+        LO_INT_ASSIGN = 4
+      };
+
+
+
       bool _searchFloating();
       bool _searchFloatingInZone(void* addr, size_t len);
       bool _parseConfigTableHeader();

@@ -1,0 +1,114 @@
+/*
+ * File: ioapic_manager.cc
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
+ *
+ * Description: Manage multiple IOAPICs
+ *
+ */
+
+#include <errors.hh>
+#include <paging.hh>
+
+#include <arch/ioapic_manager.hh>
+
+namespace smp
+{
+
+IOAPICManager ioapic_manager;
+
+IOAPIC::IOAPIC(u8 id, uint_ptr addr, u8 irq_base)
+  : _id (id),
+    _first_irq (irq_base)
+{
+  assert(addr);
+  _addr = (volatile char*)mem::kernelAD.mmap(0, (void*)addr, 1, mem::READ | mem::WRITE);
+  assert(_addr);
+
+  _last_irq = irq_base + _getMaxRedirectionEntry();
+}
+
+IOAPIC::~IOAPIC()
+{
+  // _addr cannot be zero at this point
+  mem::kernelAD.munmap((void*)_addr);
+}
+
+void IOAPIC::mask(u8 intr)
+{
+  (void)intr;
+}
+
+void IOAPIC::unmask(u8 intr)
+{
+  (void)intr;
+}
+
+u8 IOAPIC::_getMaxRedirectionEntry()
+{
+  return (getReg(IOAPIC_REG_IOAPICVER) >> IOAPIC_REDIR_OFFSET) & 0xff;
+}
+
+void IOAPIC::setReg(u32 reg, u32 value)
+{
+  *(volatile u32*)(_addr + IOAPIC_IOREGSEL) = reg;
+  *(volatile u32*)(_addr + IOAPIC_IOWIN) = value;
+}
+
+u32 IOAPIC::getReg(u32 reg)
+{
+  *(volatile u32*)(_addr + IOAPIC_IOREGSEL) = reg;
+  return *(volatile u32*)(_addr + IOAPIC_IOWIN);
+}
+
+IOAPICManager::IOAPICManager()
+  : _max_irq (0),
+    _ioapic_nb (0),
+    _ioapics (0)
+{
+}
+
+IOAPICManager::~IOAPICManager()
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+    delete _ioapics[i];
+}
+
+void IOAPICManager::init(u8 ioapic_number)
+{
+  _ioapic_nb = ioapic_number;
+
+  _ioapics = new IOAPIC*[ioapic_number];
+  assert(_ioapics);
+}
+
+void IOAPICManager::mask(u8 intr)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (intr <= _ioapics[i]->getLastIRQ())
+      mask(intr - _ioapics[i]->getFirstIRQ());
+  }
+}
+
+void IOAPICManager::unmask(u8 intr)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (intr <= _ioapics[i]->getLastIRQ())
+      unmask(intr - _ioapics[i]->getFirstIRQ());
+  }
+}
+
+void IOAPICManager::addIOAPIC(IOAPIC* ioapic)
+{
+  // FIXME: This case is annoying but can be handled
+  assert(ioapic->getId() < _ioapic_nb);
+  // This case seems to be impossible according to the specification
+  // but IOAPIC must be added in the right order
+  assert(ioapic->getFirstIRQ() == _max_irq);
+
+  _max_irq += ioapic->getLastIRQ() + 1;
+  _ioapics[ioapic->getId()] = ioapic;
+}
+
+}

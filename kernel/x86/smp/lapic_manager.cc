@@ -25,8 +25,8 @@ LAPICManager::LAPICManager(void* addr)
 
 LAPICManager::~LAPICManager()
 {
-  if (_addr)
-    mem::kernelAD.munmap((void*)_addr);
+  // _addr cannot be zero at this point
+  mem::kernelAD.munmap((void*)_addr);
 }
 
 void LAPICManager::sendIPI(u8 cpu_apic_id,
