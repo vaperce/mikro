@@ -31,7 +31,7 @@ bool SMPInfo::init()
     }
     else
     {
-      madt->parseCPUs();
+      madt->parse();
       info = madt;
       return true;
     }

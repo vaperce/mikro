@@ -6,6 +6,7 @@
  *
  */
 
+#include <logger.hh>
 #include <arch/acpi_rsdt.hh>
 
 #include <arch/acpi_madt.hh>
@@ -14,6 +15,16 @@ namespace acpi
 {
 
 MADTManager madt;
+
+MADTManager::parse_function MADTManager::_parse_entry_table[] =
+{
+  &MADTManager::_parseLAPIC,
+  &MADTManager::_parseIOAPIC,
+  &MADTManager::_parseISO,
+  &MADTManager::_parseNMI,
+  &MADTManager::_parseLAPICNMI,
+  &MADTManager::_parseLAPICOverride
+};
 
 MADTManager::MADTManager()
   : _cpu_count (0)
@@ -34,7 +45,74 @@ bool MADTManager::init(RSDTManager* rsdp)
   return findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 
-void MADTManager::parseCPUs()
+bool MADTManager::_parseLAPIC(struct MadtController* ctrl)
+{
+  struct MadtLAPICController* ctrl_cpu =
+         reinterpret_cast<struct MadtLAPICController*>(ctrl);
+
+  log::debug("MADT") << "Found a CPU with ID : " << (unsigned int)ctrl_cpu->apic_id
+                     << " enabled : " << (u32)(ctrl_cpu->flags & ACPI_MADT_CPU_ENABLE);
+  if (ctrl_cpu->flags & ACPI_MADT_CPU_ENABLE)
+  {
+    if (_cpu_count == MAX_CPU_NUMBER)
+      return false;
+    _apic_ids[_cpu_count++] = ctrl_cpu->apic_id;
+  }
+
+  return true;
+}
+
+bool MADTManager::_parseIOAPIC(struct MadtController* ctrl)
+{
+  struct MadtIOAPICController* ctrl_ioapic =
+         reinterpret_cast<struct MadtIOAPICController*>(ctrl);
+
+  log::debug("MADT") << "Found an IOAPIC with ID: " << (unsigned int)ctrl_ioapic->ioapic_id
+                     << " at addr : " << dsp::hex << ctrl_ioapic->ioapic_addr << dsp::dec
+                     << " base IRQ : " << ctrl_ioapic->gsib;
+  return true;
+}
+
+bool MADTManager::_parseISO(struct MadtController* ctrl)
+{
+  struct MadtISOController* ctrl_iso =
+         reinterpret_cast<struct MadtISOController*>(ctrl);
+
+  log::debug("MADT") << "Found an ISO from " << ctrl_iso->source
+                     << " to " << ctrl_iso->gsi;
+
+  return true;
+}
+
+bool MADTManager::_parseNMI(struct MadtController* ctrl)
+{
+  struct MadtNMIController* ctrl_nmi =
+         reinterpret_cast<struct MadtNMIController*>(ctrl);
+
+  log::debug("MADT") << "Found an NMI at " << ctrl_nmi->gsi;
+  return true;
+}
+
+bool MADTManager::_parseLAPICNMI(struct MadtController* ctrl)
+{
+  struct MadtLAPICNMIController* ctrl_lapic_nmi =
+         reinterpret_cast<struct MadtLAPICNMIController*>(ctrl);
+
+  log::debug("MADT") << "Found a LAPIC NMI at " << ctrl_lapic_nmi->lapic_int
+                     << " for processor " << ctrl_lapic_nmi->acpi_proc_id;
+  return true;
+}
+
+bool MADTManager::_parseLAPICOverride(struct MadtController* ctrl)
+{
+  struct MadtLAPICOverrideController* ctrl_lapic_override =
+         reinterpret_cast<struct MadtLAPICOverrideController*>(ctrl);
+
+  log::debug("MADT") << "Found a LAPIC Override for addr " << (u32)ctrl_lapic_override->addr;
+  return true;
+}
+
+void MADTManager::parse()
 {
   struct Madt* madt_ptr = getTableAddr<struct Madt*>();
   int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
@@ -44,13 +122,8 @@ void MADTManager::parseCPUs()
   {
     struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);
 
-    if (ctrl->type == ACPI_MADT_CTRL_CPU)
-    {
-      struct MadtCPUController* ctrl_cpu = (struct MadtCPUController*)(ctrl);
-
-      if (ctrl_cpu->flags & ACPI_MADT_CPU_ENABLE)
-        _apic_ids[_cpu_count++] = ctrl_cpu->apic_id;
-    }
+    if (ctrl->type <= ACPI_MADT_CTRL_LAPIC_OVERRIDE)
+      (this->*_parse_entry_table[ctrl->type])(ctrl);
 
     len -= ctrl->len;
     ctrl_ptr += ctrl->len;

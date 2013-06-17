@@ -16,7 +16,12 @@
 
 # define ACPI_MADT_SIGN_STR "APIC"
 
-# define ACPI_MADT_CTRL_CPU 0
+# define ACPI_MADT_CTRL_LAPIC 0x0
+# define ACPI_MADT_CTRL_IOAPIC 0x1
+# define ACPI_MADT_CTRL_ISO 0x2
+# define ACPI_MADT_CTRL_NMI 0x3
+# define ACPI_MADT_CTRL_LAPIC_NMI 0x4
+# define ACPI_MADT_CTRL_LAPIC_OVERRIDE 0x5
 # define ACPI_MADT_CPU_ENABLE 0x1
 
 namespace acpi
@@ -29,21 +34,67 @@ namespace acpi
     u32 local_interrupt_controller_addr;
     u32 flags;
     char interrupt_controllers[];
-  };
+  }__attribute__((packed));
 
   struct MadtController
   {
     u8 type;
     u8 len;
-  };
+  }__attribute__((packed));
 
-  struct MadtCPUController
+  struct MadtLAPICController
   {
     struct MadtController header;
     u8 acpi_id;
     u8 apic_id;
     u32 flags;
-  };
+  }__attribute__((packed));
+
+  struct MadtIOAPICController
+  {
+    struct MadtController header;
+    u8 ioapic_id;
+    u8 reserved;
+    u32 ioapic_addr;
+    u32 gsib;
+  }__attribute__((packed));
+
+  struct MadtISOController
+  {
+    struct MadtController header;
+    u8 bus;
+    u8 source;
+    u32 gsi;
+    u16 polarity: 2;
+    u16 trigger: 2;
+    u16 flags : 12;
+  }__attribute__((packed));
+
+  struct MadtNMIController
+  {
+    struct MadtController header;
+    u16 polarity: 2;
+    u16 trigger: 2;
+    u16 flags : 12;
+    u32 gsi;
+  }__attribute__((packed));
+
+  struct MadtLAPICNMIController
+  {
+    struct MadtController header;
+    u8 acpi_proc_id;
+    u16 polarity: 2;
+    u16 trigger: 2;
+    u16 flags : 12;
+    u8 lapic_int;
+  }__attribute__((packed));
+
+  struct MadtLAPICOverrideController
+  {
+    struct MadtController header;
+    u16 reserved;
+    u64 addr;
+  }__attribute__((packed));
 
   class MADTManager : public smp::SMPInfo, public ACPITable
   {
@@ -51,7 +102,7 @@ namespace acpi
       MADTManager();
       ~MADTManager();
       bool init(RSDTManager* rsdt);
-      void parseCPUs();
+      void parse();
 
       virtual bool hasIOAPIC()
       {
@@ -77,8 +128,18 @@ namespace acpi
       }
 
     private:
+      bool _parseLAPIC(struct MadtController* ctrl);
+      bool _parseIOAPIC(struct MadtController* ctrl);
+      bool _parseISO(struct MadtController* ctrl);
+      bool _parseNMI(struct MadtController* ctrl);
+      bool _parseLAPICNMI(struct MadtController* ctrl);
+      bool _parseLAPICOverride(struct MadtController* ctrl);
+
       u32 _cpu_count;
       u8* _apic_ids;
+
+      typedef bool (MADTManager::*parse_function)(struct MadtController*);
+      static parse_function _parse_entry_table[];
   };
 }
 
