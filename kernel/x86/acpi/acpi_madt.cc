@@ -29,7 +29,8 @@ MADTManager::parse_function MADTManager::_parse_entry_table[] =
 MADTManager::MADTManager()
   : _cpu_count (0),
     _ioapic_count (0),
-    _apic_ids (0)
+    _apic_ids (0),
+    _lapic_addr (0)
 {
 }
 
@@ -112,6 +113,7 @@ bool MADTManager::_parseLAPICOverride(struct MadtController* ctrl)
          reinterpret_cast<struct MadtLAPICOverrideController*>(ctrl);
 
   log::debug("MADT") << "Found a LAPIC Override for addr " << (u32)ctrl_lapic_override->addr;
+  _lapic_addr = ctrl_lapic_override->addr;
   return true;
 }
 
@@ -121,6 +123,7 @@ void MADTManager::parse()
   int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
   char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
 
+  _lapic_addr = madt_ptr->local_interrupt_controller_addr;
   while (len)
   {
     struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);

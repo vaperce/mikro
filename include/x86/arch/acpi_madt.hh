@@ -111,9 +111,7 @@ namespace acpi
 
       virtual uint_ptr getAPICAddr()
       {
-        // FIXME: Handle x86_64 with LAPIC override
-        struct Madt* madt_ptr = getTableAddr<struct Madt*>();
-        return madt_ptr->local_interrupt_controller_addr;
+        return _lapic_addr;
       }
 
       virtual u32 getCpuCount()
@@ -137,6 +135,7 @@ namespace acpi
       u32 _cpu_count;
       u8 _ioapic_count;
       u8* _apic_ids;
+      uint_ptr _lapic_addr;
 
       typedef bool (MADTManager::*parse_function)(struct MadtController*);
       static parse_function _parse_entry_table[];
