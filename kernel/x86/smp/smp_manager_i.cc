@@ -72,7 +72,7 @@ void SMPManagerImpl<x86>::init()
   {
     cpu_count = smp::info->getCpuCount();
 
-    if (!smp::info->hasIOAPIC() || !cpu::info.arch.hasAPIC())
+    if (!smp::info->getIOAPICCount() || !cpu::info.arch.hasAPIC())
     {
       // This case should be impossible...
       log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";

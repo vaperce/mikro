@@ -104,10 +104,9 @@ namespace acpi
       bool init(RSDTManager* rsdt);
       void parse();
 
-      virtual bool hasIOAPIC()
+      virtual u8 getIOAPICCount()
       {
-        // FIXME
-        return true;
+        return _ioapic_count;
       }
 
       virtual uint_ptr getAPICAddr()
@@ -136,6 +135,7 @@ namespace acpi
       bool _parseLAPICOverride(struct MadtController* ctrl);
 
       u32 _cpu_count;
+      u8 _ioapic_count;
       u8* _apic_ids;
 
       typedef bool (MADTManager::*parse_function)(struct MadtController*);

@@ -33,6 +33,7 @@ MPManager::MPManager()
     _bsp_apic_id (0),
     _mpf_page_addr (0),
     _mcth_page_addr (0),
+    _ioapic_count (0),
     _cpu_apic_ids (0)
 {
 }
@@ -141,6 +142,7 @@ bool MPManager::_parseIOAPIC(char* addr_ptr)
   log::debug("MP") << "Found an IOAPIC with ID: " << (unsigned int)ioapic_ent->ioapic_id
                    << " at addr : " << dsp::hex << ioapic_ent->ioapic_addr << dsp::dec
                    << " enabled : " << ioapic_ent->ioapic_enable;
+  _ioapic_count++;
   return true;
 }
 
@@ -186,8 +188,8 @@ bool MPManager::_parseCPU(char* addr_ptr)
 
   if (_cpu_count == CPU_MAX)
   {
-      log::err("MP") << "CPU number limit reached, will only use " << CPU_MAX;
-      return false;
+    log::err("MP") << "CPU number limit reached, will only use " << CPU_MAX;
+    return false;
   }
 
   _cpu_apic_ids[_cpu_count++] = cpu_ent->local_apic_id;

@@ -27,7 +27,9 @@ MADTManager::parse_function MADTManager::_parse_entry_table[] =
 };
 
 MADTManager::MADTManager()
-  : _cpu_count (0)
+  : _cpu_count (0),
+    _ioapic_count (0),
+    _apic_ids (0)
 {
 }
 
@@ -70,6 +72,7 @@ bool MADTManager::_parseIOAPIC(struct MadtController* ctrl)
   log::debug("MADT") << "Found an IOAPIC with ID: " << (unsigned int)ctrl_ioapic->ioapic_id
                      << " at addr : " << dsp::hex << ctrl_ioapic->ioapic_addr << dsp::dec
                      << " base IRQ : " << ctrl_ioapic->gsib;
+  _ioapic_count++;
   return true;
 }
 

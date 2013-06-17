@@ -138,10 +138,9 @@ namespace smp
       void release();
       bool init();
 
-      virtual bool hasIOAPIC()
+      virtual u8 getIOAPICCount()
       {
-        // FIXME
-        return true;
+        return _ioapic_count;
       }
 
       virtual u32 getCpuCount()
@@ -183,6 +182,7 @@ namespace smp
       u8 _bsp_apic_id;
       void* _mpf_page_addr;
       void* _mcth_page_addr;
+      u8 _ioapic_count;
 
       u8* _cpu_apic_ids;
 

@@ -21,7 +21,7 @@ namespace smp
       static bool init();
       static void release();
 
-      virtual bool hasIOAPIC() = 0;
+      virtual u8 getIOAPICCount() = 0;
       virtual u32 getCpuCount() = 0;
       virtual uint_ptr getAPICAddr() = 0;
       virtual u8 getAPICId(u8 cpu) = 0;
