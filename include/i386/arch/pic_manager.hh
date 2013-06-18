@@ -11,6 +11,7 @@
 
 # include <types.hh>
 # include <irq_common.hh>
+# include <global_interrupt.hh>
 
 # define PIC_MASTER_PA 0x20
 # define PIC_MASTER_PB 0x21
@@ -24,16 +25,16 @@
 
 namespace irq
 {
-  class PicManager
+  class PicManager: public GlobalInterruptManager
   {
     public:
-      void init();
+      virtual void init();
+      virtual void mask(u8 num);
+      virtual void unmask(u8 num);
+      virtual void disable();
       void setHandler(unsigned char num, irq_handler f);
-      void maskIrq(char num);
-      void unmaskIrq(char num);
       static void acknowledge(u8 pic);
   };
-
 }
 
 #endif /* !PIC_MANAGER_HH_ */

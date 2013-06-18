@@ -53,24 +53,31 @@ void PicManager::init()
   picSetHandlers();
 
   /* ICW1 */
-  asmf::io::outb((char)PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
+  asmf::io::outb(PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
   asmf::io::outb(PIC_SLAVE_PA, (char)0x11);
   /* ICW2 */
-  asmf::io::outb((char)PIC_MASTER_PB, (char)PIC_MASTER_INTR); /* 0x40 for the first intr */
+  asmf::io::outb(PIC_MASTER_PB, (char)PIC_MASTER_INTR); /* 0x40 for the first intr */
   asmf::io::outb(PIC_SLAVE_PB, (char)PIC_SLAVE_INTR);
   /* ICW3 */
-  asmf::io::outb((char)PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
+  asmf::io::outb(PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
   asmf::io::outb(PIC_SLAVE_PB, (char)0x02);
   /* ICW4 */
-  asmf::io::outb((char)PIC_MASTER_PB, (char)0x01); /* Basic configuration */
+  asmf::io::outb(PIC_MASTER_PB, (char)0x01); /* Basic configuration */
   asmf::io::outb(PIC_SLAVE_PB, (char)0x01);
 
   /* Mask all IRQs */
-  asmf::io::outb((char)PIC_MASTER_PB, (char)0xff);
+  asmf::io::outb(PIC_MASTER_PB, (char)0xff);
   asmf::io::outb(PIC_SLAVE_PB, (char)0xff);
 }
 
-void PicManager::unmaskIrq(char num)
+void PicManager::disable()
+{
+  /* Mask all IRQs */
+  asmf::io::outb(PIC_MASTER_PB, (char)0xff);
+  asmf::io::outb(PIC_SLAVE_PB, (char)0xff);
+}
+
+void PicManager::unmask(u8 num)
 {
   unsigned char actual = 0;
 
@@ -86,7 +93,7 @@ void PicManager::unmaskIrq(char num)
   }
 }
 
-void PicManager::maskIrq(char num)
+void PicManager::mask(u8 num)
 {
   unsigned char actual = 0;
 
@@ -107,7 +114,7 @@ void PicManager::setHandler(unsigned char num, irq_handler f)
   if (num < PIC_IRQ_TABLE_SIZE)
   {
     _irq_handler_table[num] = f;
-    unmaskIrq(num);
+    unmask(num);
   }
 }
 
