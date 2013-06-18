@@ -10,6 +10,8 @@
 #include <logger.hh>
 #include <errors.hh>
 #include <arch/gdt_manager.hh>
+#include <arch/smp_info.hh>
+#include <arch/ioapic_manager.hh>
 
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
@@ -60,7 +62,6 @@ static RegsDump* __percpu _cur_regs;
 
 void IRQManagerImpl<i386>::init()
 {
-  log::info("IRQ") << "init";
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
     _handler_table[i] = 0;
 
@@ -73,13 +74,34 @@ void IRQManagerImpl<i386>::init()
   _idt_ptr.base = (u32)&_idt_table;
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
 
-  pic_manager.init();
-  pit_manager.init();
-
   /* set default exceptions */
   setHandler(0x8, doubleFault);
   setHandler(0xD, generalFault);
   setHandler(0xE, pageFault);
+
+  _initGlobalInterruptManager();
+
+  log::info("IRQ") << "init";
+}
+
+void IRQManagerImpl<i386>::_initGlobalInterruptManager()
+{
+  // Need to init the pic before disable
+  intr_manager = new PicManager();
+  assert(intr_manager);
+
+  if (smp::info->getIOAPICCount())
+  {
+    intr_manager->disable();
+    smp::IOAPICManager* ioapicm = new smp::IOAPICManager();
+    assert(ioapicm);
+
+    ioapicm->init(smp::info->getIOAPICCount());
+    // FIXME: init and configure IOAPIC here
+
+    //delete intr_manager;
+    //intr_manager = ioapicm;
+  }
 }
 
 void IRQManagerImpl<i386>::initAp()
@@ -91,12 +113,7 @@ bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  if (num >= PIC_MASTER_INTR &&
-      num < PIC_MASTER_INTR + PIC_IRQ_TABLE_SIZE &&
-      _handler_table[num])
-    pic_manager.setHandler(num - PIC_MASTER_INTR, h);
-  else
-    _handler_table[num] = h;
+  _handler_table[num] = h;
   return true;
 }
 

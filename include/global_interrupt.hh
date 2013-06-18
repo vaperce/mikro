@@ -16,6 +16,7 @@ namespace irq
   class GlobalInterruptManager
   {
     public:
+      virtual ~GlobalInterruptManager() {};
       virtual void init() = 0;
       virtual void disable() = 0;
       virtual void mask(u8 intr) = 0;

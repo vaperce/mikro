@@ -68,14 +68,11 @@ namespace irq
       void initAp();
       bool setHandler(u32 num, irq_handler h);
 
-      /* Set get */
       RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
 
-      PicManager pic_manager;
-      PitManager pit_manager;
-
     private:
+      void _initGlobalInterruptManager();
       void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
 

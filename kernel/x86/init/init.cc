@@ -34,8 +34,6 @@ int initBsp(multiboot_info_t* info)
 
   cpu::info.init();
   mem::manager.arch.initEarly();
-  irq::manager.init();
-  syscall::manager.init();
 
   if (config::options.getByName("gdb"))
     debug::gdbStub.init();
@@ -45,6 +43,8 @@ int initBsp(multiboot_info_t* info)
 
   acpi::manager.init();
   smp::info->init();
+  irq::manager.init();
+  syscall::manager.init();
   smp::manager.init();
 
   cpu::features.init();
