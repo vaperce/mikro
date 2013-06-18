@@ -263,10 +263,10 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 
@@ -327,10 +327,10 @@ bool PageTableUser::change(void *pd_vaddr, void *vaddr, size_t nrPages,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 
@@ -393,10 +393,10 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
 
   for (size_t i = 0; i < bound_pdt; i++)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 
