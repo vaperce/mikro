@@ -31,6 +31,7 @@ void SyscallManager::init()
   for (int i = 0; i < SYSCALL_NUMBER; i++)
     table[i] = 0;
   add(SYS_MMAP, (void*)sys_mmap);
+  add(SYS_MMAP_PHYS, (void*)sys_mmap_phys);
   add(SYS_MUNMAP, (void*)sys_munmap);
   add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
   add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
