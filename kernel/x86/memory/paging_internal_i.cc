@@ -259,10 +259,9 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
     if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
@@ -323,10 +322,9 @@ bool PageTableUser::change(void *pd_vaddr, void *vaddr, size_t nrPages,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
     if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
@@ -389,10 +387,9 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
     if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
