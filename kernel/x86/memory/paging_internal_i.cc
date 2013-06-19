@@ -200,6 +200,7 @@ void PageTableKernel::change(void *vaddr, size_t nrPages, u16 rights)
   for (size_t i = 0; i < nrPages; i++)
   {
     _basics.pt_change(pte, 0, rights | KERNEL | NO_CHANGE);
+    asmf::mem::invlpg(vaddr);
 
     pte++;
   }
