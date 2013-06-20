@@ -14,8 +14,6 @@
 namespace smp
 {
 
-IOAPICManager ioapic_manager;
-
 IOAPIC::IOAPIC(u8 id, uint_ptr addr, u8 irq_base)
   : _id (id),
     _first_irq (irq_base)
@@ -33,6 +31,10 @@ IOAPIC::~IOAPIC()
   mem::kernelAD.munmap((void*)_addr);
 }
 
+void IOAPIC::init()
+{
+}
+
 void IOAPIC::mask(u8 intr)
 {
   (void)intr;
@@ -45,16 +47,16 @@ void IOAPIC::unmask(u8 intr)
 
 u8 IOAPIC::_getMaxRedirectionEntry()
 {
-  return (getReg(IOAPIC_REG_IOAPICVER) >> IOAPIC_REDIR_OFFSET) & 0xff;
+  return (_getReg(IOAPIC_REG_IOAPICVER) >> IOAPIC_REDIR_OFFSET) & 0xff;
 }
 
-void IOAPIC::setReg(u32 reg, u32 value)
+void IOAPIC::_setReg(u32 reg, u32 value)
 {
   *(volatile u32*)(_addr + IOAPIC_IOREGSEL) = reg;
   *(volatile u32*)(_addr + IOAPIC_IOWIN) = value;
 }
 
-u32 IOAPIC::getReg(u32 reg)
+u32 IOAPIC::_getReg(u32 reg)
 {
   *(volatile u32*)(_addr + IOAPIC_IOREGSEL) = reg;
   return *(volatile u32*)(_addr + IOAPIC_IOWIN);
@@ -73,7 +75,19 @@ IOAPICManager::~IOAPICManager()
     delete _ioapics[i];
 }
 
-void IOAPICManager::init(u8 ioapic_number)
+void IOAPICManager::init()
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+    _ioapics[i]->init();
+}
+
+void IOAPICManager::disable()
+{
+  // FIXME: cannot disable this chip at the moment
+  assert(false);
+}
+
+void IOAPICManager::setIOAPICnumber(u8 ioapic_number)
 {
   _ioapic_nb = ioapic_number;
 

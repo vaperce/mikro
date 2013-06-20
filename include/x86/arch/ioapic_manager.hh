@@ -10,6 +10,7 @@
 # define IOAPIC_MANAGER_HH_
 
 # include <types.hh>
+# include <global_interrupt.hh>
 
 # define IOAPIC_IOREGSEL 0x0
 # define IOAPIC_IOWIN 0x10
@@ -29,6 +30,8 @@ namespace smp
       IOAPIC(u8 id, uint_ptr addr, u8 irq_base);
       ~IOAPIC();
 
+      void init();
+
       u8 getLastIRQ()
       {
         return _last_irq;
@@ -44,10 +47,11 @@ namespace smp
 
       void mask(u8 intr);
       void unmask(u8 intr);
-      void setReg(u32 reg, u32 value);
-      u32 getReg(u32 reg);
 
     private:
+      void _setReg(u32 reg, u32 value);
+      u32 _getReg(u32 reg);
+
       u8 _getMaxRedirectionEntry();
 
       u8 _id;
@@ -56,15 +60,17 @@ namespace smp
       volatile char* _addr;
   };
 
-  class IOAPICManager
+  class IOAPICManager: public irq::GlobalInterruptManager
   {
     public:
       IOAPICManager();
       ~IOAPICManager();
 
-      void init(u8 ioapic_number);
-      void mask(u8 intr);
-      void unmask(u8 intr);
+      virtual void init();
+      virtual void disable();
+      virtual void mask(u8 intr);
+      virtual void unmask(u8 intr);
+      void setIOAPICnumber(u8 nb);
       // Take ownership of the IOAPIC
       void addIOAPIC(IOAPIC* ioapic);
 
@@ -73,8 +79,6 @@ namespace smp
       u8 _ioapic_nb;
       IOAPIC** _ioapics;
   };
-
-  extern IOAPICManager ioapic_manager;
 }
 
 #endif /* !IOAPIC_MANAGER_HH_ */

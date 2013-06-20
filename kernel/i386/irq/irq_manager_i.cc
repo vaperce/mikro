@@ -96,7 +96,7 @@ void IRQManagerImpl<i386>::_initGlobalInterruptManager()
     smp::IOAPICManager* ioapicm = new smp::IOAPICManager();
     assert(ioapicm);
 
-    ioapicm->init(smp::info->getIOAPICCount());
+    ioapicm->setIOAPICnumber(smp::info->getIOAPICCount());
     // FIXME: init and configure IOAPIC here
 
     //delete intr_manager;

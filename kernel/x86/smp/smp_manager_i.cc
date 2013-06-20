@@ -80,7 +80,6 @@ void SMPManagerImpl<x86>::init()
       panic();
     }
 
-    smp::ioapic_manager.init(smp::info->getIOAPICCount());
     smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
     bsp_apic_id = smp::lapic->getAPICId();
   }
