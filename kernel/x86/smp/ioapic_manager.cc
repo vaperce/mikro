@@ -33,16 +33,22 @@ IOAPIC::~IOAPIC()
 
 void IOAPIC::init()
 {
+  for (u8 i = 0; i < _last_irq - _first_irq; i++)
+    mask(i);
 }
 
 void IOAPIC::mask(u8 intr)
 {
-  (void)intr;
+  u32 reg = _getReg(IOAPIC_REG_IOREDTBL + 2 * intr);
+  reg |= IOAPIC_MASK_IRQ;
+  _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
 }
 
 void IOAPIC::unmask(u8 intr)
 {
-  (void)intr;
+  u32 reg = _getReg(IOAPIC_REG_IOREDTBL + 2 * intr);
+  reg &= ~IOAPIC_MASK_IRQ;
+  _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
 }
 
 u8 IOAPIC::_getMaxRedirectionEntry()
@@ -100,7 +106,7 @@ void IOAPICManager::mask(u8 intr)
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      mask(intr - _ioapics[i]->getFirstIRQ());
+      _ioapics[i]->mask(intr - _ioapics[i]->getFirstIRQ());
   }
 }
 
@@ -109,7 +115,7 @@ void IOAPICManager::unmask(u8 intr)
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      unmask(intr - _ioapics[i]->getFirstIRQ());
+      _ioapics[i]->unmask(intr - _ioapics[i]->getFirstIRQ());
   }
 }
 

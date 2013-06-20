@@ -22,6 +22,8 @@
 
 # define IOAPIC_REDIR_OFFSET 16
 
+# define IOAPIC_MASK_IRQ (1 << 16)
+
 namespace smp
 {
   class IOAPIC

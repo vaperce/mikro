@@ -99,6 +99,7 @@ void IRQManagerImpl<i386>::_initGlobalInterruptManager()
 
     ioapicm->setIOAPICnumber(smp::info->getIOAPICCount());
     smp::info->configureIOAPICs(ioapicm);
+    ioapicm->init();
 
     delete intr_manager;
     intr_manager = ioapicm;
