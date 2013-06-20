@@ -7,6 +7,7 @@
  */
 
 #include <logger.hh>
+#include <errors.hh>
 #include <arch/acpi_rsdt.hh>
 
 #include <arch/acpi_madt.hh>
@@ -134,6 +135,39 @@ void MADTManager::parse()
     len -= ctrl->len;
     ctrl_ptr += ctrl->len;
   }
+}
+
+bool MADTManager::_configureIOAPIC(struct MadtIOAPICController* ctrl_ioapic,
+                                   smp::IOAPICManager* ioapic_m)
+{
+  smp::IOAPIC* ioapic = new smp::IOAPIC(ctrl_ioapic->ioapic_id,
+                                         ctrl_ioapic->ioapic_addr,
+                                         ctrl_ioapic->gsib);
+  assert(ioapic);
+  ioapic_m->addIOAPIC(ioapic);
+  return true;
+}
+
+bool MADTManager::configureIOAPICs(smp::IOAPICManager* ioapic_m)
+{
+  struct Madt* madt_ptr = getTableAddr<struct Madt*>();
+  int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
+  char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
+
+  while (len)
+  {
+    struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);
+
+    if (ctrl->type == ACPI_MADT_CTRL_IOAPIC)
+      if (!_configureIOAPIC(reinterpret_cast<struct MadtIOAPICController*>(ctrl),
+                            ioapic_m))
+        return false;
+
+    len -= ctrl->len;
+    ctrl_ptr += ctrl->len;
+  }
+
+  return true;
 }
 
 }

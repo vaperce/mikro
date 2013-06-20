@@ -10,6 +10,7 @@
 # define SMP_INFO_HH_
 
 # include <types.hh>
+# include <arch/ioapic_manager.hh>
 
 namespace smp
 {
@@ -25,6 +26,8 @@ namespace smp
       virtual u32 getCpuCount() = 0;
       virtual uint_ptr getAPICAddr() = 0;
       virtual u8 getAPICId(u8 cpu) = 0;
+
+      virtual bool configureIOAPICs(IOAPICManager* ioapic) = 0;
   };
 
   extern SMPInfo* info;

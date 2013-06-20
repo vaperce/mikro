@@ -56,6 +56,8 @@ namespace acpi
         return _apic_ids[cpu];
       }
 
+      virtual bool configureIOAPICs(smp::IOAPICManager* ioapic);
+
     private:
       struct Madt
       {
@@ -131,6 +133,9 @@ namespace acpi
       bool _parseNMI(struct MadtController* ctrl);
       bool _parseLAPICNMI(struct MadtController* ctrl);
       bool _parseLAPICOverride(struct MadtController* ctrl);
+
+      bool _configureIOAPIC(struct MadtIOAPICController* ctrl,
+                            smp::IOAPICManager*);
 
       u32 _cpu_count;
       u8 _ioapic_count;

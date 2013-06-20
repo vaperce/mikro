@@ -10,6 +10,7 @@
 # define MP_HH_
 
 # include <types.hh>
+# include <errors.hh>
 # include <arch/smp_info.hh>
 
 # define MP_FLOATING_SIGN "_MP_"
@@ -55,6 +56,13 @@ namespace smp
       virtual uint_ptr getAPICAddr()
       {
         return _lapic_addr;
+      }
+
+      virtual bool configureIOAPICs(IOAPICManager*)
+      {
+        // FIXME: not supported at the moment
+        assert(false);
+        return false;
       }
 
     private:
