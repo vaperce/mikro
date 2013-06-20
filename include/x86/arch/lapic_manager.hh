@@ -17,8 +17,33 @@
 
 # define LAPIC_ICR_LOW 0x300
 # define LAPIC_ICR_HIGH 0x310
+# define LAPIC_LVT_TIMER 0x320
+# define LAPIC_LVT_THERMAL 0x330
+# define LAPIC_LVT_PERF 0x340
+# define LAPIC_LVT_LINT0 0x350
+# define LAPIC_LVT_LINT1 0x360
+# define LAPIC_LVT_ERR 0x370
+
+# define LAPIC_SPURIOUS 0xf0
+
+# define LAPIC_TPR 0x80
+
+# define LAPIC_LDR 0xd0
+# define LAPIC_DFR 0xe0
+# define LAPIC_FLAT (0xf << 28)
+# define LAPIC_CLUSTER (0 << 28)
 
 # define LAPIC_ID 0x20
+
+# define LAPIC_MASK_IRQ (1 << 16)
+
+// FIXME: Is there standard value for that ?
+# define LAPIC_SPURIOUS_IRQ 180
+# define LAPIC_ERR_IRQ 181
+
+# define LAPIC_ENABLE 0x100
+
+# define LAPIC_EOI 0xb0
 
 namespace smp
 {
@@ -64,6 +89,7 @@ namespace smp
 
       LAPICManager(void* addr);
       ~LAPICManager();
+      void init();
       void sendIPI(u8 cpu_apic_id,
                    enum DestinationShortand destination_shorthand,
                    enum DestinationMode destination_mode,
@@ -75,6 +101,10 @@ namespace smp
       }
 
       static uint_ptr getLAPICAddr();
+      void mask(u32 reg);
+      void unmask(u32 reg);
+      void acknowledge();
+      void setLocalInterruptVector(u32 reg, u8 val);
 
     private:
       void _setReg(u32 reg, u32 value);

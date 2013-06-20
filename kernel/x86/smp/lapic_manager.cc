@@ -9,12 +9,25 @@
 #include <paging.hh>
 #include <logger.hh>
 
+#include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
 
 namespace smp
 {
 
 LAPICManager* lapic = 0;
+
+static void __noreturn spurious_interrupt_handler(struct irq::RegsDump*)
+{
+  log::fatal("LAPIC") << "Spurious interrupt - IRQ error";
+  panic();
+}
+
+static void __noreturn error_interrupt_handler(struct irq::RegsDump*)
+{
+  log::fatal("LAPIC") << "Error interrupt - IRQ error";
+  panic();
+}
 
 LAPICManager::LAPICManager(void* addr)
 {
@@ -27,6 +40,74 @@ LAPICManager::~LAPICManager()
 {
   // _addr cannot be zero at this point
   mem::kernelAD.munmap((void*)_addr);
+}
+
+void LAPICManager::acknowledge()
+{
+  _setReg(LAPIC_EOI, 0);
+}
+
+void LAPICManager::mask(u32 reg)
+{
+  u32 val = _getReg(reg);
+  val |= LAPIC_MASK_IRQ;
+  _setReg(reg, val);
+}
+
+void LAPICManager::unmask(u32 reg)
+{
+  u32 val = _getReg(reg);
+  val &= ~LAPIC_MASK_IRQ;
+  _setReg(reg, val);
+}
+
+void LAPICManager::setLocalInterruptVector(u32 reg, u8 val)
+{
+  u32 prev = _getReg(reg);
+  prev = (prev & 0xffffff00) | val;
+  _setReg(reg, prev);
+}
+
+void LAPICManager::init()
+{
+  u32 val;
+
+  // First we make sure that all local interrupts are masked and inactive
+  mask(LAPIC_LVT_TIMER);
+  setLocalInterruptVector(LAPIC_LVT_TIMER, 0);
+  mask(LAPIC_LVT_THERMAL);
+  setLocalInterruptVector(LAPIC_LVT_THERMAL, 0);
+  mask(LAPIC_LVT_PERF);
+  setLocalInterruptVector(LAPIC_LVT_PERF, 0);
+  mask(LAPIC_LVT_LINT0);
+  setLocalInterruptVector(LAPIC_LVT_LINT0, 0);
+  mask(LAPIC_LVT_LINT1);
+  setLocalInterruptVector(LAPIC_LVT_LINT1, 0);
+  mask(LAPIC_LVT_ERR);
+  setLocalInterruptVector(LAPIC_LVT_ERR, 0);
+
+  // Set Destinations registers
+  _setReg(LAPIC_DFR, LAPIC_FLAT | 0x0fffffff);
+  val = _getReg(LAPIC_LDR);
+  // FIXME: find a clever value here
+  val = (1 << 24) | (val & 0x00ffffff);
+  _setReg(LAPIC_LDR, val);
+
+  // Accept all interrupts
+  _setReg(LAPIC_TPR, 0);
+
+  // Add error handler
+  irq::manager.setHandler(LAPIC_ERR_IRQ, error_interrupt_handler);
+  setLocalInterruptVector(LAPIC_LVT_ERR, LAPIC_ERR_IRQ);
+
+  irq::manager.setHandler(LAPIC_SPURIOUS_IRQ, spurious_interrupt_handler);
+  setLocalInterruptVector(LAPIC_SPURIOUS, LAPIC_SPURIOUS_IRQ);
+
+  // Enable the local apic
+  val = _getReg(LAPIC_SPURIOUS);
+  val = LAPIC_ENABLE | val;
+  _setReg(LAPIC_SPURIOUS, val);
+  log::info("LAPIC") << "init";
 }
 
 void LAPICManager::sendIPI(u8 cpu_apic_id,

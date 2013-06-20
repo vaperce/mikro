@@ -59,6 +59,7 @@ int initAp(u32 id)
   irq::manager.initAp();
   mem::manager.init();
   smp::initCpuVar(id);
+  smp::lapic->init();
   cpu::features.init();
   task::manager.init();
 
