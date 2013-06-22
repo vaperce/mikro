@@ -28,6 +28,7 @@ namespace smp
       virtual u8 getAPICId(u8 cpu) = 0;
 
       virtual bool configureIOAPICs(IOAPICManager* ioapic) = 0;
+      virtual bool configureIOAPICsLines(IOAPICManager* ioapic) = 0;
   };
 
   extern SMPInfo* info;

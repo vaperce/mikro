@@ -57,6 +57,7 @@ namespace acpi
       }
 
       virtual bool configureIOAPICs(smp::IOAPICManager* ioapic);
+      virtual bool configureIOAPICsLines(smp::IOAPICManager* ioapic);
 
     private:
       struct Madt
@@ -89,6 +90,14 @@ namespace acpi
         u32 ioapic_addr;
         u32 gsib;
       }__attribute__((packed));
+
+      #define ISO_POLARITY_CONFORM 0
+      #define ISO_POLARITY_HIGH 1
+      #define ISO_POLARITY_LOW 3
+
+      #define ISO_TRIGGER_CONFORM 0
+      #define ISO_TRIGGER_EDGE 1
+      #define ISO_TRIGGER_LEVEL 3
 
       struct MadtISOController
       {
@@ -136,6 +145,10 @@ namespace acpi
 
       bool _configureIOAPIC(struct MadtIOAPICController* ctrl,
                             smp::IOAPICManager*);
+      bool _configureISO(struct MadtISOController* iso,
+                         smp::IOAPICManager* ioapic_m);
+      bool _configureNMI(struct MadtNMIController* nmi,
+                         smp::IOAPICManager* ioapic_m);
 
       u32 _cpu_count;
       u8 _ioapic_count;

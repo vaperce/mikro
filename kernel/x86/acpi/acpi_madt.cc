@@ -148,6 +148,77 @@ bool MADTManager::_configureIOAPIC(struct MadtIOAPICController* ctrl_ioapic,
   return true;
 }
 
+enum smp::IOAPIC::Polarity convertPolarity(u16 polarity)
+{
+  switch (polarity)
+  {
+    case ISO_POLARITY_HIGH:
+      return smp::IOAPIC::HighActive;
+    case ISO_POLARITY_LOW:
+      return smp::IOAPIC::LowActive;
+    default:
+      log::err("MADT") << "Unknown polarity, default to HIGH";
+      return smp::IOAPIC::HighActive;
+  }
+}
+
+enum smp::IOAPIC::TriggerMode convertTriggerMode(u16 trigger)
+{
+  switch (trigger)
+  {
+    case ISO_TRIGGER_EDGE:
+      return smp::IOAPIC::Edge;
+    case ISO_TRIGGER_LEVEL:
+      return smp::IOAPIC::Level;
+    default:
+      log::err("MADT") << "Unknown Trigger Mode, default to edge";
+      return smp::IOAPIC::Edge;
+  }
+}
+
+bool MADTManager::_configureISO(struct MadtISOController* iso,
+                                smp::IOAPICManager* ioapic_m)
+{
+  u16 polarity = iso->polarity;
+  u16 trigger = iso->trigger;
+
+  // Default settings for ISA
+  if (polarity == ISO_POLARITY_CONFORM)
+    polarity = ISO_POLARITY_HIGH;
+  if (trigger == ISO_TRIGGER_CONFORM)
+    trigger = ISO_TRIGGER_EDGE;
+
+  ioapic_m->configureLine(iso->gsi,
+                          smp::IOAPIC::Fixed,
+                          convertPolarity(polarity),
+                          convertTriggerMode(trigger));
+  return true;
+}
+
+bool MADTManager::_configureNMI(struct MadtNMIController* nmi,
+                                smp::IOAPICManager* ioapic_m)
+{
+  u16 polarity = nmi->polarity;
+  u16 trigger = nmi->trigger;
+
+  if (polarity == ISO_POLARITY_CONFORM)
+  {
+    log::err("MADT") << "Unknown polarity for NMI, default to HIGH";
+    polarity = ISO_POLARITY_HIGH;
+  }
+  if (trigger == ISO_TRIGGER_CONFORM)
+  {
+    log::err("MADT") << "Unknown trigger mode for NMI, default to EDGE";
+    trigger = ISO_TRIGGER_EDGE;
+  }
+
+  ioapic_m->configureLine(nmi->gsi,
+                          smp::IOAPIC::NMI,
+                          convertPolarity(polarity),
+                          convertTriggerMode(trigger));
+  return true;
+}
+
 bool MADTManager::configureIOAPICs(smp::IOAPICManager* ioapic_m)
 {
   struct Madt* madt_ptr = getTableAddr<struct Madt*>();
@@ -162,6 +233,36 @@ bool MADTManager::configureIOAPICs(smp::IOAPICManager* ioapic_m)
       if (!_configureIOAPIC(reinterpret_cast<struct MadtIOAPICController*>(ctrl),
                             ioapic_m))
         return false;
+
+    len -= ctrl->len;
+    ctrl_ptr += ctrl->len;
+  }
+
+  return true;
+}
+
+bool MADTManager::configureIOAPICsLines(smp::IOAPICManager* ioapic_m)
+{
+  struct Madt* madt_ptr = getTableAddr<struct Madt*>();
+  int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
+  char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
+
+  while (len)
+  {
+    struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);
+
+    if (ctrl->type == ACPI_MADT_CTRL_ISO)
+    {
+      if (!_configureISO(reinterpret_cast<struct MadtISOController*>(ctrl),
+                         ioapic_m))
+        return false;
+    }
+    else if (ctrl->type == ACPI_MADT_CTRL_NMI)
+    {
+      if (!_configureNMI(reinterpret_cast<struct MadtNMIController*>(ctrl),
+                         ioapic_m))
+        return false;
+    }
 
     len -= ctrl->len;
     ctrl_ptr += ctrl->len;
