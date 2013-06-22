@@ -10,6 +10,7 @@
 # define LAPIC_MANAGER_HH_
 
 # include <types.hh>
+# include <arch/irq_manager_i.hh>
 
 # define IA32_APIC_BASE_MSR 0x1b
 
@@ -37,8 +38,7 @@
 
 # define LAPIC_MASK_IRQ (1 << 16)
 
-// FIXME: Is there standard value for that ?
-# define LAPIC_VECTOR_IRQ_BASE 180
+# define LAPIC_VECTOR_IRQ_BASE IRQ_VECTOR_LAPIC_BASE
 # define LAPIC_VECTOR_TIMER (LAPIC_VECTOR_IRQ_BASE + 0)
 # define LAPIC_VECTOR_THERM (LAPIC_VECTOR_IRQ_BASE + 1)
 # define LAPIC_VECTOR_PERF (LAPIC_VECTOR_IRQ_BASE + 2)

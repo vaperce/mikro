@@ -15,49 +15,14 @@
 namespace irq
 {
 
-static irq_handler _irq_handler_table[PIC_IRQ_TABLE_SIZE];
-
-static void picIrqHandler(struct RegsDump *regsd)
-{
-  struct RegsDumpI386* regs = reinterpret_cast<struct RegsDumpI386*>(regsd);
-
-  if (regs->int_num < PIC_SLAVE_INTR)
-  {
-    if (_irq_handler_table[regs->int_num - PIC_MASTER_INTR])
-      _irq_handler_table[regs->int_num - PIC_MASTER_INTR](regs);
-
-    PicManager::acknowledge(PIC_MASTER_PA);
-  }
-  else
-  {
-    if (_irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8])
-      _irq_handler_table[regs->int_num - PIC_SLAVE_INTR + 8](regs);
-
-    PicManager::acknowledge(PIC_SLAVE_PA);
-  }
-}
-
-static void picSetHandlers()
-{
-  unsigned int i = 0;
-
-  for (; i < (PIC_IRQ_TABLE_SIZE / 2); i++)
-  {
-    irq::manager.setHandler(PIC_MASTER_INTR + i, picIrqHandler);
-    irq::manager.setHandler(PIC_SLAVE_INTR + i, picIrqHandler);
-  }
-}
-
 void PicManager::init()
 {
-  picSetHandlers();
-
   /* ICW1 */
   asmf::io::outb(PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
   asmf::io::outb(PIC_SLAVE_PA, (char)0x11);
   /* ICW2 */
-  asmf::io::outb(PIC_MASTER_PB, (char)PIC_MASTER_INTR); /* 0x40 for the first intr */
-  asmf::io::outb(PIC_SLAVE_PB, (char)PIC_SLAVE_INTR);
+  asmf::io::outb(PIC_MASTER_PB, (char)IRQ_VECTOR_PIC_MASTER_BASE);
+  asmf::io::outb(PIC_SLAVE_PB, (char)IRQ_VECTOR_PIC_SLAVE_BASE);
   /* ICW3 */
   asmf::io::outb(PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
   asmf::io::outb(PIC_SLAVE_PB, (char)0x02);
@@ -106,15 +71,6 @@ void PicManager::mask(u8 num)
   {
     actual = asmf::io::inb(PIC_SLAVE_PB);
     asmf::io::outb(PIC_SLAVE_PB, (char)(actual | (1 << (num - 8))));
-  }
-}
-
-void PicManager::setHandler(unsigned char num, irq_handler f)
-{
-  if (num < PIC_IRQ_TABLE_SIZE)
-  {
-    _irq_handler_table[num] = f;
-    unmask(num);
   }
 }
 

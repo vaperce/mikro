@@ -11,6 +11,7 @@
 
 # include <types.hh>
 # include <global_interrupt.hh>
+# include <arch/irq_manager_i.hh>
 
 # define MAX_ISA_IRQ 16
 # define IOAPIC_MAX_IRQ 24
@@ -27,7 +28,7 @@
 
 # define IOAPIC_MASK_IRQ (1 << 16)
 
-# define IOAPIC_IRQ_VECTOR_0 0x40
+# define IOAPIC_IRQ_VECTOR_0 IRQ_VECTOR_IOAPIC_BASE
 
 namespace smp
 {

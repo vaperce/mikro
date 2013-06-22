@@ -18,11 +18,6 @@
 # define PIC_SLAVE_PA 0xA0
 # define PIC_SLAVE_PB 0xA1
 
-# define PIC_MASTER_INTR 0x40
-# define PIC_SLAVE_INTR 0x50
-
-# define PIC_IRQ_TABLE_SIZE 16
-
 namespace irq
 {
   class PicManager: public GlobalInterruptManager
@@ -32,7 +27,6 @@ namespace irq
       virtual void mask(u8 num);
       virtual void unmask(u8 num);
       virtual void disable();
-      void setHandler(unsigned char num, irq_handler f);
       static void acknowledge(u8 pic);
   };
 }
