@@ -24,6 +24,8 @@
 
 # define IOAPIC_MASK_IRQ (1 << 16)
 
+# define IOAPIC_IRQ_VECTOR_0 0x40
+
 namespace smp
 {
   class IOAPIC
@@ -50,6 +52,41 @@ namespace smp
       void mask(u8 intr);
       void unmask(u8 intr);
 
+      enum DeliveryMode
+      {
+        Fixed = 0,
+        Low = 1,
+        SMI = 2,
+        // Reserved
+        NMI = 4,
+        INIT = 5,
+        // Reserved
+        ExtINT = 7
+      };
+
+      enum DestinationMode
+      {
+        Physical = 0,
+        Logical = 1,
+      };
+
+      enum Polarity
+      {
+        HighActive = 0,
+        LowActive = 1
+      };
+
+      enum TriggerMode
+      {
+        Edge = 0,
+        Level = 1
+      };
+
+      void configureLine(u8 intr,
+                         enum IOAPIC::DeliveryMode,
+                         enum IOAPIC::Polarity,
+                         enum IOAPIC::TriggerMode);
+
     private:
       void _setReg(u32 reg, u32 value);
       u32 _getReg(u32 reg);
@@ -75,6 +112,10 @@ namespace smp
       void setIOAPICnumber(u8 nb);
       // Take ownership of the IOAPIC
       void addIOAPIC(IOAPIC* ioapic);
+      void configureLine(u8 intr,
+                         enum IOAPIC::DeliveryMode,
+                         enum IOAPIC::Polarity,
+                         enum IOAPIC::TriggerMode);
 
     private:
       u8 _max_irq;

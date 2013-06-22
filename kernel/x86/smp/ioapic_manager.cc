@@ -51,6 +51,23 @@ void IOAPIC::unmask(u8 intr)
   _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
 }
 
+void IOAPIC::configureLine(u8 intr,
+                           enum DeliveryMode d,
+                           enum Polarity p,
+                           enum TriggerMode t)
+{
+  u64 reg = 0;
+  u8 vect = _first_irq + intr + IOAPIC_IRQ_VECTOR_0;
+
+  // FIXME: Change default behavior ?
+  reg = vect | (d << 8) | (Logical << 11) | (p << 13)
+             | IOAPIC_MASK_IRQ | (t << 15) | (0x1LL << 56);
+
+  _setReg(IOAPIC_REG_IOREDTBL + intr * 2, (u32)reg);
+  _setReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1, (u32)(reg >> 32));
+  unmask(intr);
+}
+
 u8 IOAPIC::_getMaxRedirectionEntry()
 {
   return (_getReg(IOAPIC_REG_IOAPICVER) >> IOAPIC_REDIR_OFFSET) & 0xff;
@@ -129,6 +146,18 @@ void IOAPICManager::addIOAPIC(IOAPIC* ioapic)
 
   _max_irq += ioapic->getLastIRQ() + 1;
   _ioapics[ioapic->getId()] = ioapic;
+}
+
+void IOAPICManager::configureLine(u8 intr,
+                                  enum IOAPIC::DeliveryMode d,
+                                  enum IOAPIC::Polarity p,
+                                  enum IOAPIC::TriggerMode t)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (intr <= _ioapics[i]->getLastIRQ())
+      _ioapics[i]->configureLine(intr, d, p, t);
+  }
 }
 
 }
