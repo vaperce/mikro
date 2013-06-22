@@ -14,6 +14,8 @@
 namespace smp
 {
 
+static u8* _interrupt_redirection = 0;
+
 IOAPIC::IOAPIC(u8 id, uint_ptr addr, u8 irq_base)
   : _id (id),
     _first_irq (irq_base)
@@ -57,7 +59,7 @@ void IOAPIC::configureLine(u8 intr,
                            enum TriggerMode t)
 {
   u64 reg = 0;
-  u8 vect = _first_irq + intr + IOAPIC_IRQ_VECTOR_0;
+  u8 vect = _interrupt_redirection[_first_irq + intr] + IOAPIC_IRQ_VECTOR_0;
 
   if (d == SMI || d == NMI)
     // Must be set to zero according to the spec
@@ -140,6 +142,10 @@ void IOAPICManager::setIOAPICnumber(u8 ioapic_number)
 
   _ioapics = new IOAPIC*[ioapic_number];
   assert(_ioapics);
+  _interrupt_redirection = new u8[IOAPIC_MASK_IRQ * ioapic_number];
+  assert(_interrupt_redirection);
+  for (u32 i = 0; i < IOAPIC_MASK_IRQ * ioapic_number; i++)
+    _interrupt_redirection[i] = i;
 }
 
 void IOAPICManager::mask(u8 intr)
@@ -193,6 +199,13 @@ void IOAPICManager::redirectIRQtoCPU(u8 intr,
     if (intr <= _ioapics[i]->getLastIRQ())
       _ioapics[i]->redirectIRQtoCPU(intr - _ioapics[i]->getFirstIRQ(), mode, dest);
   }
+}
+
+void IOAPICManager::addInterruptRedirection(u32 line, u8 redir)
+{
+  assert(redir < MAX_ISA_IRQ);
+  assert(line < IOAPIC_MAX_IRQ * _ioapic_nb);
+  _interrupt_redirection[line] = redir;
 }
 
 }

@@ -12,6 +12,9 @@
 # include <types.hh>
 # include <global_interrupt.hh>
 
+# define MAX_ISA_IRQ 16
+# define IOAPIC_MAX_IRQ 24
+
 # define IOAPIC_IOREGSEL 0x0
 # define IOAPIC_IOWIN 0x10
 
@@ -118,6 +121,7 @@ namespace smp
                          enum IOAPIC::Polarity,
                          enum IOAPIC::TriggerMode);
       void redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode, u8 dest);
+      void addInterruptRedirection(u32 line, u8 redir);
 
     private:
       u8 _max_irq;
