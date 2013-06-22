@@ -38,8 +38,14 @@
 # define LAPIC_MASK_IRQ (1 << 16)
 
 // FIXME: Is there standard value for that ?
-# define LAPIC_SPURIOUS_IRQ 180
-# define LAPIC_ERR_IRQ 181
+# define LAPIC_VECTOR_IRQ_BASE 180
+# define LAPIC_VECTOR_TIMER (LAPIC_VECTOR_IRQ_BASE + 0)
+# define LAPIC_VECTOR_THERM (LAPIC_VECTOR_IRQ_BASE + 1)
+# define LAPIC_VECTOR_PERF (LAPIC_VECTOR_IRQ_BASE + 2)
+# define LAPIC_VECTOR_LINT0 (LAPIC_VECTOR_IRQ_BASE + 3)
+# define LAPIC_VECTOR_LINT1 (LAPIC_VECTOR_IRQ_BASE + 4)
+# define LAPIC_VECTOR_ERR (LAPIC_VECTOR_IRQ_BASE + 5)
+# define LAPIC_VECTOR_SPURIOUS (LAPIC_VECTOR_IRQ_BASE + 6)
 
 # define LAPIC_ENABLE 0x100
 
@@ -58,7 +64,8 @@ namespace smp
         // Entry 3 is reserved
         NMI = 4,
         INIT = 5,
-        StartUP = 6
+        StartUP = 6,
+        ExtINT = 7
       };
 
       enum DestinationMode
@@ -71,6 +78,12 @@ namespace smp
       {
         Deassert = 0,
         Assert = 1
+      };
+
+      enum Polarity
+      {
+        HighActive = 0,
+        LowActive = 1
       };
 
       enum TriggerMode
@@ -105,6 +118,8 @@ namespace smp
       void unmask(u32 reg);
       void acknowledge();
       void setLocalInterruptVector(u32 reg, u8 val);
+      void configureLine(u8 line, enum DeliveryMode,
+                         enum Polarity, enum TriggerMode);
 
     private:
       void _setReg(u32 reg, u32 value);

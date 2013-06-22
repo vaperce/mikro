@@ -61,6 +61,22 @@ void LAPICManager::unmask(u32 reg)
   _setReg(reg, val);
 }
 
+void LAPICManager::configureLine(u8 line, enum DeliveryMode d,
+                                 enum Polarity p, enum TriggerMode t)
+{
+  // You can only configure LINT0 and LINT1
+  assert(line < 2);
+
+  u8 vect = LAPIC_VECTOR_LINT0 + line;
+
+  if (d == SMI || d == NMI || d == INIT)
+    vect = 0;
+
+  u32 val = vect | (d << 8) | (p << 13) | (t << 15) | LAPIC_MASK_IRQ;
+  _setReg(LAPIC_LVT_LINT0 + line, val);
+  unmask(LAPIC_LVT_LINT0 + line);
+}
+
 void LAPICManager::setLocalInterruptVector(u32 reg, u8 val)
 {
   u32 prev = _getReg(reg);
@@ -97,11 +113,11 @@ void LAPICManager::init()
   _setReg(LAPIC_TPR, 0);
 
   // Add error handler
-  irq::manager.setHandler(LAPIC_ERR_IRQ, error_interrupt_handler);
-  setLocalInterruptVector(LAPIC_LVT_ERR, LAPIC_ERR_IRQ);
+  irq::manager.setHandler(LAPIC_VECTOR_ERR, error_interrupt_handler);
+  setLocalInterruptVector(LAPIC_LVT_ERR, LAPIC_VECTOR_ERR);
 
-  irq::manager.setHandler(LAPIC_SPURIOUS_IRQ, spurious_interrupt_handler);
-  setLocalInterruptVector(LAPIC_SPURIOUS, LAPIC_SPURIOUS_IRQ);
+  irq::manager.setHandler(LAPIC_VECTOR_SPURIOUS, spurious_interrupt_handler);
+  setLocalInterruptVector(LAPIC_SPURIOUS, LAPIC_VECTOR_SPURIOUS);
 
   // Enable the local apic
   val = _getReg(LAPIC_SPURIOUS);
