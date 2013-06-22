@@ -332,9 +332,7 @@ bool MADTManager::configureLAPICLines()
   char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
 
   // Retrieve acpi id of the cpu
-  u8 apic_id = smp::lapic->getAPICId();
-  log::debug("MADT") << "Apic id is : " << apic_id;
-  u8 cpu_acpi_id = _cpu_acpi_ids[apic_id];
+  u8 cpu_acpi_id = _cpu_acpi_ids[smp::lapic->getAPICId()];
 
   while (len)
   {

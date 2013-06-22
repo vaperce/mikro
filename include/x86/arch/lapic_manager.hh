@@ -108,9 +108,9 @@ namespace smp
                    enum DestinationMode destination_mode,
                    enum DeliveryMode delivery_mode,
                    u8 vector);
-      u32 getAPICId()
+      u8 getAPICId()
       {
-        return _getReg(LAPIC_ID);
+        return (_getReg(LAPIC_ID) >> 24);
       }
 
       static uint_ptr getLAPICAddr();
