@@ -68,6 +68,17 @@ void IOAPIC::configureLine(u8 intr,
   unmask(intr);
 }
 
+void IOAPIC::redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode d, u8 dest)
+{
+  u32 low = _getReg(IOAPIC_REG_IOREDTBL + intr * 2);
+  u32 high = _getReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1);
+
+  low = (low & ~(1 << 11)) | d;
+  high = (high & ~(0xff << (56 - 32))) | dest;
+  _setReg(IOAPIC_REG_IOREDTBL + intr * 2, low);
+  _setReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1, high);
+}
+
 u8 IOAPIC::_getMaxRedirectionEntry()
 {
   return (_getReg(IOAPIC_REG_IOAPICVER) >> IOAPIC_REDIR_OFFSET) & 0xff;
@@ -157,6 +168,17 @@ void IOAPICManager::configureLine(u8 intr,
   {
     if (intr <= _ioapics[i]->getLastIRQ())
       _ioapics[i]->configureLine(intr, d, p, t);
+  }
+}
+
+void IOAPICManager::redirectIRQtoCPU(u8 intr,
+                                     enum IOAPIC::DestinationMode mode,
+                                     u8 dest)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (intr <= _ioapics[i]->getLastIRQ())
+      _ioapics[i]->redirectIRQtoCPU(intr, mode, dest);
   }
 }
 

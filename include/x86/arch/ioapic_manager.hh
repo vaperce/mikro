@@ -86,6 +86,7 @@ namespace smp
                          enum IOAPIC::DeliveryMode,
                          enum IOAPIC::Polarity,
                          enum IOAPIC::TriggerMode);
+      void redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode, u8 dest);
 
     private:
       void _setReg(u32 reg, u32 value);
@@ -116,6 +117,7 @@ namespace smp
                          enum IOAPIC::DeliveryMode,
                          enum IOAPIC::Polarity,
                          enum IOAPIC::TriggerMode);
+      void redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode, u8 dest);
 
     private:
       u8 _max_irq;
