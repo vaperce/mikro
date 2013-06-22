@@ -208,12 +208,12 @@ bool MADTManager::_configureNMI(struct MadtNMIController* nmi,
 
   if (polarity == ISO_POLARITY_CONFORM)
   {
-    log::err("MADT") << "Unknown polarity for NMI, default to HIGH";
+    log::warn("MADT") << "Unknown polarity for NMI, default to HIGH";
     polarity = ISO_POLARITY_HIGH;
   }
   if (trigger == ISO_TRIGGER_CONFORM)
   {
-    log::err("MADT") << "Unknown trigger mode for NMI, default to EDGE";
+    log::warn("MADT") << "Unknown trigger mode for NMI, default to EDGE";
     trigger = ISO_TRIGGER_EDGE;
   }
 

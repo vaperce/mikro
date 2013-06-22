@@ -180,7 +180,7 @@ void IOAPICManager::configureLine(u8 intr,
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->configureLine(intr, d, p, t);
+      _ioapics[i]->configureLine(intr - _ioapics[i]->getFirstIRQ(), d, p, t);
   }
 }
 
@@ -191,7 +191,7 @@ void IOAPICManager::redirectIRQtoCPU(u8 intr,
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->redirectIRQtoCPU(intr, mode, dest);
+      _ioapics[i]->redirectIRQtoCPU(intr - _ioapics[i]->getFirstIRQ(), mode, dest);
   }
 }
 
