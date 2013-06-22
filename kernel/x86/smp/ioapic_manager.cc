@@ -59,6 +59,19 @@ void IOAPIC::configureLine(u8 intr,
   u64 reg = 0;
   u8 vect = _first_irq + intr + IOAPIC_IRQ_VECTOR_0;
 
+  if (d == SMI || d == NMI)
+    // Must be set to zero according to the spec
+    vect = 0;
+
+  if (d == SMI || d == NMI || d == INIT || d == ExtINT)
+  {
+    if (t != Edge)
+    {
+      t = Edge;
+      log::warn("IOAPIC") << "Trigger mode with this delivery mode must be Edge";
+    }
+  }
+
   // FIXME: Change default behavior ?
   reg = vect | (d << 8) | (Logical << 11) | (p << 13)
              | IOAPIC_MASK_IRQ | (t << 15) | (0x1LL << 56);
