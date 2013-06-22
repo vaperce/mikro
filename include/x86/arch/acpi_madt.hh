@@ -58,6 +58,7 @@ namespace acpi
 
       virtual bool configureIOAPICs(smp::IOAPICManager* ioapic);
       virtual bool configureIOAPICsLines(smp::IOAPICManager* ioapic);
+      virtual bool configureLAPICLines();
 
     private:
       struct Madt
@@ -73,6 +74,8 @@ namespace acpi
         u8 type;
         u8 len;
       }__attribute__((packed));
+
+      #define ACPI_ALL_CPU 255
 
       struct MadtLAPICController
       {
@@ -149,10 +152,13 @@ namespace acpi
                          smp::IOAPICManager* ioapic_m);
       bool _configureNMI(struct MadtNMIController* nmi,
                          smp::IOAPICManager* ioapic_m);
+      bool _configureLAPICNMI(struct MadtLAPICNMIController* nmi,
+                              u8 cpu_acpi_id);
 
       u32 _cpu_count;
       u8 _ioapic_count;
       u8* _apic_ids;
+      u8* _cpu_acpi_ids;
       uint_ptr _lapic_addr;
 
       typedef bool (MADTManager::*parse_function)(struct MadtController*);

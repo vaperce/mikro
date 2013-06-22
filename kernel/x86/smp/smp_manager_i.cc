@@ -84,6 +84,7 @@ void SMPManagerImpl<x86>::init()
     smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
     bsp_apic_id = smp::lapic->getAPICId();
     smp::lapic->init();
+    smp::info->configureLAPICLines();
   }
 
   cpu::number = cpu_count;

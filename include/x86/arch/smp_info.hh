@@ -29,6 +29,7 @@ namespace smp
 
       virtual bool configureIOAPICs(IOAPICManager* ioapic) = 0;
       virtual bool configureIOAPICsLines(IOAPICManager* ioapic) = 0;
+      virtual bool configureLAPICLines() = 0;
   };
 
   extern SMPInfo* info;

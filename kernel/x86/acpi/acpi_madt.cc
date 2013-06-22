@@ -8,6 +8,7 @@
 
 #include <logger.hh>
 #include <errors.hh>
+#include <arch/lapic_manager.hh>
 #include <arch/acpi_rsdt.hh>
 
 #include <arch/acpi_madt.hh>
@@ -39,13 +40,16 @@ MADTManager::~MADTManager()
 {
   if (_apic_ids)
     delete[] _apic_ids;
+  if (_cpu_acpi_ids)
+    delete[] _cpu_acpi_ids;
 }
 
 bool MADTManager::init(RSDTManager* rsdp)
 {
   _apic_ids = new u8[MAX_CPU_NUMBER];
-  if (!_apic_ids)
-    return false;
+  assert(_apic_ids);
+  _cpu_acpi_ids = new u8[MAX_CPU_NUMBER];
+  assert(_cpu_acpi_ids);
   return findACPITable(rsdp, ACPI_MADT_SIGN_STR);
 }
 
@@ -61,6 +65,7 @@ bool MADTManager::_parseLAPIC(struct MadtController* ctrl)
     if (_cpu_count == MAX_CPU_NUMBER)
       return false;
     _apic_ids[_cpu_count++] = ctrl_cpu->apic_id;
+    _cpu_acpi_ids[ctrl_cpu->apic_id] = ctrl_cpu->acpi_id;
   }
 
   return true;
@@ -148,7 +153,7 @@ bool MADTManager::_configureIOAPIC(struct MadtIOAPICController* ctrl_ioapic,
   return true;
 }
 
-enum smp::IOAPIC::Polarity convertPolarity(u16 polarity)
+enum smp::IOAPIC::Polarity convertPolarityForIOAPIC(u16 polarity)
 {
   switch (polarity)
   {
@@ -162,7 +167,7 @@ enum smp::IOAPIC::Polarity convertPolarity(u16 polarity)
   }
 }
 
-enum smp::IOAPIC::TriggerMode convertTriggerMode(u16 trigger)
+enum smp::IOAPIC::TriggerMode convertTriggerModeForIOAPIC(u16 trigger)
 {
   switch (trigger)
   {
@@ -190,8 +195,8 @@ bool MADTManager::_configureISO(struct MadtISOController* iso,
 
   ioapic_m->configureLine(iso->gsi,
                           smp::IOAPIC::Fixed,
-                          convertPolarity(polarity),
-                          convertTriggerMode(trigger));
+                          convertPolarityForIOAPIC(polarity),
+                          convertTriggerModeForIOAPIC(trigger));
   return true;
 }
 
@@ -214,8 +219,8 @@ bool MADTManager::_configureNMI(struct MadtNMIController* nmi,
 
   ioapic_m->configureLine(nmi->gsi,
                           smp::IOAPIC::NMI,
-                          convertPolarity(polarity),
-                          convertTriggerMode(trigger));
+                          convertPolarityForIOAPIC(polarity),
+                          convertTriggerModeForIOAPIC(trigger));
   return true;
 }
 
@@ -261,6 +266,84 @@ bool MADTManager::configureIOAPICsLines(smp::IOAPICManager* ioapic_m)
     {
       if (!_configureNMI(reinterpret_cast<struct MadtNMIController*>(ctrl),
                          ioapic_m))
+        return false;
+    }
+
+    len -= ctrl->len;
+    ctrl_ptr += ctrl->len;
+  }
+
+  return true;
+}
+
+enum smp::LAPICManager::Polarity convertPolarityForLAPIC(u16 polarity)
+{
+  switch (polarity)
+  {
+    case ISO_POLARITY_HIGH:
+      return smp::LAPICManager::HighActive;
+    case ISO_POLARITY_LOW:
+      return smp::LAPICManager::LowActive;
+    default:
+      log::err("MADT") << "Unknown polarity, default to HIGH";
+      return smp::LAPICManager::HighActive;
+  }
+}
+
+enum smp::LAPICManager::TriggerMode convertTriggerModeForLAPIC(u16 trigger)
+{
+  switch (trigger)
+  {
+    case ISO_TRIGGER_EDGE:
+      return smp::LAPICManager::Edge;
+    case ISO_TRIGGER_LEVEL:
+      return smp::LAPICManager::Level;
+    default:
+      log::err("MADT") << "Unknown Trigger Mode, default to edge";
+      return smp::LAPICManager::Edge;
+  }
+}
+bool MADTManager::_configureLAPICNMI(struct MadtLAPICNMIController* nmi,
+                                     u8 cpu_acpi_id)
+{
+  if (nmi->acpi_proc_id != ACPI_ALL_CPU && cpu_acpi_id != nmi->acpi_proc_id)
+    return true;
+
+  u16 polarity = nmi->polarity;
+  u16 trigger = nmi->trigger;
+
+  // FIXME: Apparently this has to be treated as ISA bus ?
+  if (polarity == ISO_POLARITY_CONFORM)
+    polarity = ISO_POLARITY_HIGH;
+  if (trigger == ISO_TRIGGER_CONFORM)
+    trigger = ISO_TRIGGER_EDGE;
+
+  smp::lapic->configureLine(nmi->lapic_int,
+                            smp::LAPICManager::Fixed,
+                            convertPolarityForLAPIC(polarity),
+                            convertTriggerModeForLAPIC(trigger));
+  return true;
+}
+
+bool MADTManager::configureLAPICLines()
+{
+  struct Madt* madt_ptr = getTableAddr<struct Madt*>();
+  int len = madt_ptr->header.len - sizeof (struct ACPIHeader) - 2 * sizeof (u32);
+  char* ctrl_ptr = &(madt_ptr->interrupt_controllers[0]);
+
+  // Retrieve acpi id of the cpu
+  u8 apic_id = smp::lapic->getAPICId();
+  log::debug("MADT") << "Apic id is : " << apic_id;
+  u8 cpu_acpi_id = _cpu_acpi_ids[apic_id];
+
+  while (len)
+  {
+    struct MadtController* ctrl = (struct MadtController*)(ctrl_ptr);
+
+    if (ctrl->type == ACPI_MADT_CTRL_LAPIC_NMI)
+    {
+      if (!_configureLAPICNMI(reinterpret_cast<struct MadtLAPICNMIController*>(ctrl),
+                              cpu_acpi_id))
         return false;
     }
 

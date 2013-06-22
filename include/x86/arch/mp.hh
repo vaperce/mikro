@@ -72,6 +72,13 @@ namespace smp
         return false;
       }
 
+      virtual bool configureLAPICLines()
+      {
+        // FIXME: not supported at the moment
+        assert(false);
+        return false;
+      }
+
     private:
       struct MPFloating
       {

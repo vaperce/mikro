@@ -60,6 +60,7 @@ int initAp(u32 id)
   mem::manager.init();
   smp::initCpuVar(id);
   smp::lapic->init();
+  smp::info->configureLAPICLines();
   cpu::features.init();
   task::manager.init();
 
