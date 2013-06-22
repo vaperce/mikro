@@ -18,6 +18,10 @@
 
 # define IRQ_VECTOR_SIZE 256
 
+# define IRQ_VECTOR_DOUBLEFAULT 0x8
+# define IRQ_VECTOR_GPE 0xd
+# define IRQ_VECTOR_PAGEFAULT 0xe
+
 namespace irq
 {
 

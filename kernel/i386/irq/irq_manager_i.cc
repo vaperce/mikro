@@ -25,19 +25,19 @@ extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void __noreturn generalFault(struct irq::RegsDump*)
+void __noreturn generalFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "General Protection Fault";
   panic();
 }
 
-extern "C" void __noreturn doubleFault(struct irq::RegsDump*)
+void __noreturn doubleFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "Double Fault";
   panic();
 }
 
-extern "C" void pageFault(struct irq::RegsDump* regs)
+void pageFault(struct irq::RegsDump* regs)
 {
   irq::ErrorCodePageFault *error;
   irq::RegsDumpI386 *regsi;
@@ -75,9 +75,9 @@ void IRQManagerImpl<i386>::init()
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
 
   /* set default exceptions */
-  setHandler(0x8, doubleFault);
-  setHandler(0xD, generalFault);
-  setHandler(0xE, pageFault);
+  setHandler(IRQ_VECTOR_DOUBLEFAULT, doubleFault);
+  setHandler(IRQ_VECTOR_GPE, generalFault);
+  setHandler(IRQ_VECTOR_PAGEFAULT, pageFault);
 
   _initGlobalInterruptManager();
 
@@ -125,7 +125,7 @@ void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
     return;
 
   _idt_table[idx].off_0_15 = offset & 0xffff;
-  _idt_table[idx].seg_select = SEG_SELECTOR(1, 0, 0); // Kernel Code segment
+  _idt_table[idx].seg_select = KERNEL_CODE_SEL;
   _idt_table[idx].constant1 = 0;
   _idt_table[idx].t = 0; // Interruption
   _idt_table[idx].constant2 = 0x3;
