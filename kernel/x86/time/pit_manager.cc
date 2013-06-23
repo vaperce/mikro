@@ -1,14 +1,10 @@
 #include <arch/pit_manager.hh>
 #include <arch/irq_manager_i.hh>
-#include <irq_manager.hh>
+#include <arch/asm.hh>
 
-void default_handler(struct irq::RegsDump*)
+namespace time
 {
-}
-
-namespace irq
-{
-  void PitManager::init()
+  void PitManager::initPeriodic()
   {
     uint16_t count;
 
@@ -17,7 +13,5 @@ namespace irq
     asmf::io::outb(PIT_CMD_PORT, 0x34);
     asmf::io::outb(PIT_CNT1_PORT, count & 0x00FF);
     asmf::io::outb(PIT_CNT1_PORT, count >> 8);
-
-    irq::manager.setHandler(PIT_IRQ, &default_handler);
   }
 }
