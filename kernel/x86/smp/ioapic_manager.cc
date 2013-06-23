@@ -190,14 +190,15 @@ void IOAPICManager::unmask(u8 intr)
 
 void IOAPICManager::addIOAPIC(IOAPIC* ioapic)
 {
-  // FIXME: This case is annoying but can be handled
-  assert(ioapic->getId() < _ioapic_nb);
+  static u8 current_ioapic = 0;
+
+  assert(current_ioapic < _ioapic_nb);
   // This case seems to be impossible according to the specification
   // but IOAPIC must be added in the right order
   assert(ioapic->getFirstIRQ() == _max_irq);
 
   _max_irq += ioapic->getLastIRQ() + 1;
-  _ioapics[ioapic->getId()] = ioapic;
+  _ioapics[current_ioapic++] = ioapic;
 }
 
 void IOAPICManager::configureLine(u8 intr,
