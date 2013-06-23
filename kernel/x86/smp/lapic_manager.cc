@@ -84,6 +84,12 @@ void LAPICManager::configureLine(u8 line, enum DeliveryMode d,
   if (d == SMI || d == NMI || d == INIT)
     vect = 0;
 
+  if (d == SMI || d == NMI || d == INIT || d == ExtINT)
+  {
+    irq::InterruptFromControllerNAK* ic = new irq::InterruptFromControllerNAK(this);
+    irq::manager.setInterrupt(line + LAPIC_VECTOR_LINT0, ic);
+  }
+
   u32 val = vect | (d << 8) | (p << 13) | (t << 15) | LAPIC_MASK_IRQ;
   _setReg(LAPIC_LVT_LINT0 + line * 0x10, val);
   _unmaskReg(LAPIC_LVT_LINT0 + line * 0x10);
@@ -94,6 +100,15 @@ void LAPICManager::setLocalInterruptVector(u32 reg, u8 val)
   u32 prev = _getReg(reg);
   prev = (prev & 0xffffff00) | val;
   _setReg(reg, prev);
+}
+
+void LAPICManager::initHandlers()
+{
+  for (u32 i = LAPIC_VECTOR_TIMER; i <= LAPIC_VECTOR_SPURIOUS; i++)
+  {
+    irq::InterruptFromController* ic = new irq::InterruptFromController(this);
+    irq::manager.setInterrupt(i, ic);
+  }
 }
 
 void LAPICManager::init()

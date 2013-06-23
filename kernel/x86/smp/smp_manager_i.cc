@@ -67,6 +67,7 @@ void SMPManagerImpl<x86>::init()
     {
       uint_ptr lapic_addr = smp::LAPICManager::getLAPICAddr();
       smp::lapic = new LAPICManager((void*)lapic_addr);
+      smp::lapic->initHandlers();
       smp::lapic->init();
     }
   }
@@ -83,6 +84,7 @@ void SMPManagerImpl<x86>::init()
 
     smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
     bsp_apic_id = smp::lapic->getAPICId();
+    smp::lapic->initHandlers();
     smp::lapic->init();
     smp::info->configureLAPICLines();
   }

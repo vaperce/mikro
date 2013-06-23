@@ -104,6 +104,8 @@ namespace smp
       LAPICManager(void* addr);
       ~LAPICManager();
       virtual void init();
+      // We just need to call this method once on BSP
+      void initHandlers();
       void sendIPI(u8 cpu_apic_id,
                    enum DestinationShortand destination_shorthand,
                    enum DestinationMode destination_mode,
