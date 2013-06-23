@@ -49,14 +49,16 @@ void LAPICManager::acknowledge(u8)
 
 void LAPICManager::mask(u8 intr)
 {
-  assert(intr < 2);
-  _maskReg(LAPIC_LVT_LINT0 + intr * 0x10);
+  intr -= LAPIC_VECTOR_IRQ_BASE;
+  assert(intr < 6);
+  _maskReg(LAPIC_LVT_TIMER + intr * 0x10);
 }
 
 void LAPICManager::unmask(u8 intr)
 {
-  assert(intr < 2);
-  _unmaskReg(LAPIC_LVT_LINT0 + intr * 0x10);
+  intr -= LAPIC_VECTOR_IRQ_BASE;
+  assert(intr < 6);
+  _unmaskReg(LAPIC_LVT_TIMER + intr * 0x10);
 }
 
 void LAPICManager::_maskReg(u32 reg)

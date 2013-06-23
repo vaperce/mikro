@@ -134,6 +134,14 @@ bool IRQManagerImpl<i386>::setInterrupt(u32 num, Interrupt* i)
   }
 }
 
+Interrupt* IRQManagerImpl<i386>::getInterrupt(u32 num)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return 0;
+  else
+    return _interrupt_table[num];
+}
+
 void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
 {
   if (idx >= IRQ_VECTOR_SIZE)

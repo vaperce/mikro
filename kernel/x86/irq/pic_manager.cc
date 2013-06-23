@@ -53,6 +53,7 @@ void PicManager::unmask(u8 num)
 {
   unsigned char actual = 0;
 
+  num -= IRQ_VECTOR_PIC_MASTER_BASE;
   if (num < 8)
   {
     actual = asmf::io::inb(PIC_MASTER_PB);
@@ -63,12 +64,17 @@ void PicManager::unmask(u8 num)
     actual = asmf::io::inb(PIC_SLAVE_PB);
     asmf::io::outb(PIC_SLAVE_PB, (char)(actual & ~(1 << (num - 8))));
   }
+  else
+  {
+    log::err("PIC") << "Incorrect IRQ to mask";
+  }
 }
 
 void PicManager::mask(u8 num)
 {
   unsigned char actual = 0;
 
+  num -= IRQ_VECTOR_PIC_MASTER_BASE;
   if (num < 8)
   {
     actual = asmf::io::inb(PIC_MASTER_PB);
@@ -79,6 +85,11 @@ void PicManager::mask(u8 num)
     actual = asmf::io::inb(PIC_SLAVE_PB);
     asmf::io::outb(PIC_SLAVE_PB, (char)(actual | (1 << (num - 8))));
   }
+  else
+  {
+    log::err("PIC") << "Incorrect IRQ to mask";
+  }
+
 }
 
 void PicManager::acknowledge(u8 intr)

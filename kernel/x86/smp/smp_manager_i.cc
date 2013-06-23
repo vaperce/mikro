@@ -69,6 +69,13 @@ void SMPManagerImpl<x86>::init()
       smp::lapic = new LAPICManager((void*)lapic_addr);
       smp::lapic->initHandlers();
       smp::lapic->init();
+
+      /*
+       * In this configuration we have a PIC device connected
+       * to one of the local lines, unmask to receive interrupts
+       */
+      smp::lapic->unmask(LAPIC_VECTOR_LINT0);
+      smp::lapic->unmask(LAPIC_VECTOR_LINT1);
     }
   }
   else

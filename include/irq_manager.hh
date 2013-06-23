@@ -45,6 +45,11 @@ namespace irq
         return arch.setInterrupt(num, i);
       }
 
+      Interrupt* getInterrupt(u32 num)
+      {
+        return arch.getInterrupt(num);
+      }
+
       IRQManagerImpl<ARCH> arch;
   };
 

@@ -85,6 +85,7 @@ namespace irq
       void initAp();
       bool setHandler(u32 num, irq_handler h);
       bool setInterrupt(u32 num, Interrupt* i);
+      Interrupt* getInterrupt(u32 num);
 
       RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
