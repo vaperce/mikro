@@ -23,6 +23,7 @@
 #include <gdbstub.hh>
 #include <syscall.hh>
 #include <options.hh>
+#include <arch/timer_i.hh>
 
 #include <init.hh>
 
@@ -48,6 +49,7 @@ int initBsp(multiboot_info_t* info)
   smp::manager.init();
 
   cpu::features.init();
+  time::init();
   task::manager.init();
 
   return 1;
@@ -62,6 +64,7 @@ int initAp(u32 id)
   smp::lapic->init();
   smp::info->configureLAPICLines();
   cpu::features.init();
+  time::init();
   task::manager.init();
 
   return 1;
