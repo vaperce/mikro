@@ -12,6 +12,7 @@
 # include <types.hh>
 # include <config.hh>
 # include <irq_common.hh>
+# include <interrupt.hh>
 # include <arch/irq_manager_i.hh>
 
 namespace irq
@@ -37,6 +38,11 @@ namespace irq
       RegsDump* getCurrentRegsDump()
       {
         return arch.getCurrentRegsDump();
+      }
+
+      bool setInterrupt(u32 num, Interrupt* i)
+      {
+        return arch.setInterrupt(num, i);
       }
 
       IRQManagerImpl<ARCH> arch;

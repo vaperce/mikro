@@ -18,7 +18,7 @@
 #include <irq_manager.hh>
 #include <syscall.hh>
 
-static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
+static irq::Interrupt* _interrupt_table[IRQ_VECTOR_SIZE];
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
 extern "C" void Name (void);
@@ -63,7 +63,7 @@ static RegsDump* __percpu _cur_regs;
 void IRQManagerImpl<i386>::init()
 {
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
-    _handler_table[i] = 0;
+    _interrupt_table[i] = new Interrupt();
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
   _fillIdt(Num, (size_t)Name, Dpl);
@@ -117,8 +117,21 @@ bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  _handler_table[num] = h;
+  if (_interrupt_table[num])
+    _interrupt_table[num]->handler = h;
   return true;
+}
+
+bool IRQManagerImpl<i386>::setInterrupt(u32 num, Interrupt* i)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return false;
+  else
+  {
+    delete _interrupt_table[num];
+    _interrupt_table[num] = i;
+    return true;
+  }
 }
 
 void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
@@ -169,8 +182,9 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  if (_handler_table[dump->int_num])
-    _handler_table[dump->int_num](dump);
-  else
+  irq::Interrupt* curr = _interrupt_table[dump->int_num];
+
+  if (!curr->handle(dump))
     log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
+  curr->eoi(dump->int_num);
 }

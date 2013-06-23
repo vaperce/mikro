@@ -42,7 +42,7 @@ void TaskManagerImpl<i386>::init()
                           GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
                           GDT_GRANULARITY_PAGE);
 
-  irq::manager.setHandler(PIT_IRQ, &pit_handle);
+  irq::manager.setHandler(IRQ_VECTOR_PIT, &pit_handle);
 
   /* Set v8086 tss field */
   _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)_tss) & 0xFFFF);

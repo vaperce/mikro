@@ -12,8 +12,8 @@
 # include <compiler_tools.hh>
 # include <arch_template.hh>
 # include <arch/pic_manager.hh>
-# include <arch/pit_manager.hh>
 # include <arch/asm.hh>
+# include <interrupt.hh>
 # include <irq_common.hh>
 
 # define IRQ_VECTOR_SIZE 256
@@ -84,6 +84,7 @@ namespace irq
       void init();
       void initAp();
       bool setHandler(u32 num, irq_handler h);
+      bool setInterrupt(u32 num, Interrupt* i);
 
       RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
