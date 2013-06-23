@@ -6,6 +6,7 @@
  *
  */
 
+#include <logger.hh>
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <arch/pic_manager.hh>
@@ -17,6 +18,12 @@ namespace irq
 
 void PicManager::init()
 {
+  for (u8 i = 0; i < PIC_INPUTS * 2; i++)
+  {
+    InterruptFromController* ic = new InterruptFromController(this);
+    irq::manager.setInterrupt(IRQ_VECTOR_PIC_MASTER_BASE + i, ic);
+  }
+
   /* ICW1 */
   asmf::io::outb(PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
   asmf::io::outb(PIC_SLAVE_PA, (char)0x11);
@@ -74,9 +81,23 @@ void PicManager::mask(u8 num)
   }
 }
 
-void PicManager::acknowledge(u8 pic)
+void PicManager::acknowledge(u8 intr)
 {
-  asmf::io::outb(pic, (char)0x20);
+  intr -= IRQ_VECTOR_PIC_MASTER_BASE;
+
+  if (intr < 8)
+  {
+    asmf::io::outb(PIC_MASTER_PA, PIC_ACK);
+  }
+  else if (intr < 16)
+  {
+    asmf::io::outb(PIC_MASTER_PA, PIC_ACK);
+    asmf::io::outb(PIC_SLAVE_PA, PIC_ACK);
+  }
+  else
+  {
+    log::err("PIC") << "Bad EOI";
+  }
 }
 
 }

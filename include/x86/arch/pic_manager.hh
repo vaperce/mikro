@@ -18,6 +18,10 @@
 # define PIC_SLAVE_PA 0xA0
 # define PIC_SLAVE_PB 0xA1
 
+# define PIC_INPUTS 8
+
+# define PIC_ACK 0x20
+
 namespace irq
 {
   class PicManager: public InterruptController
