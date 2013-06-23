@@ -39,7 +39,7 @@ void IOAPIC::init()
 {
   for (u8 i = 0; i < _last_irq - _first_irq; i++)
   {
-    mask(i);
+    mask(IOAPIC_IRQ_VECTOR_0 + _first_irq + i);
     irq::InterruptFromController* ic = new irq::InterruptFromController(this);
     irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + _first_irq + i, ic);
   }
@@ -47,6 +47,9 @@ void IOAPIC::init()
 
 void IOAPIC::mask(u8 intr)
 {
+  intr -= (IOAPIC_IRQ_VECTOR_0 + _first_irq);
+  assert(intr < 24);
+
   u32 reg = _getReg(IOAPIC_REG_IOREDTBL + 2 * intr);
   reg |= IOAPIC_MASK_IRQ;
   _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
@@ -54,6 +57,9 @@ void IOAPIC::mask(u8 intr)
 
 void IOAPIC::unmask(u8 intr)
 {
+  intr -= (IOAPIC_IRQ_VECTOR_0 + _first_irq);
+  assert(intr < 24);
+
   u32 reg = _getReg(IOAPIC_REG_IOREDTBL + 2 * intr);
   reg &= ~IOAPIC_MASK_IRQ;
   _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
@@ -71,7 +77,7 @@ void IOAPIC::configureLine(u8 intr,
                            enum TriggerMode t)
 {
   u64 reg = 0;
-  u8 vect = _interrupt_redirection[_first_irq + intr] + IOAPIC_IRQ_VECTOR_0;
+  u8 vect = _interrupt_redirection[intr] + IOAPIC_IRQ_VECTOR_0;
 
   if (d == SMI || d == NMI)
     // Must be set to zero according to the spec
@@ -80,7 +86,7 @@ void IOAPIC::configureLine(u8 intr,
   if (d == SMI || d == NMI || d == INIT || d == ExtINT)
   {
     irq::InterruptFromControllerNAK* ic = new irq::InterruptFromControllerNAK(this);
-    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + _first_irq + intr, ic);
+    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + intr, ic);
 
     if (t != Edge)
     {
@@ -93,13 +99,14 @@ void IOAPIC::configureLine(u8 intr,
   reg = vect | (d << 8) | (Logical << 11) | (p << 13)
              | IOAPIC_MASK_IRQ | (t << 15) | (0x1LL << 56);
 
-  _setReg(IOAPIC_REG_IOREDTBL + intr * 2, (u32)reg);
-  _setReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1, (u32)(reg >> 32));
-  unmask(intr);
+  _setReg(IOAPIC_REG_IOREDTBL + (intr - _first_irq) * 2, (u32)reg);
+  _setReg(IOAPIC_REG_IOREDTBL + (intr - _first_irq) * 2 + 1, (u32)(reg >> 32));
+  unmask(intr + IOAPIC_IRQ_VECTOR_0);
 }
 
 void IOAPIC::redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode d, u8 dest)
 {
+  intr -= _first_irq;
   u32 low = _getReg(IOAPIC_REG_IOREDTBL + intr * 2);
   u32 high = _getReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1);
 
@@ -159,19 +166,25 @@ void IOAPICManager::setIOAPICnumber(u8 ioapic_number)
 
 void IOAPICManager::mask(u8 intr)
 {
+  u8 local_intr = intr - IOAPIC_IRQ_VECTOR_0;
+  assert(local_intr < _max_irq);
+
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
-    if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->mask(intr - _ioapics[i]->getFirstIRQ());
+    if (local_intr <= _ioapics[i]->getLastIRQ())
+      _ioapics[i]->mask(intr);
   }
 }
 
 void IOAPICManager::unmask(u8 intr)
 {
+  u8 local_intr = intr - IOAPIC_IRQ_VECTOR_0;
+  assert(local_intr < _max_irq);
+
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
-    if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->unmask(intr - _ioapics[i]->getFirstIRQ());
+    if (local_intr <= _ioapics[i]->getLastIRQ())
+      _ioapics[i]->unmask(intr);
   }
 }
 
@@ -192,10 +205,12 @@ void IOAPICManager::configureLine(u8 intr,
                                   enum IOAPIC::Polarity p,
                                   enum IOAPIC::TriggerMode t)
 {
+  assert(intr < _max_irq);
+
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->configureLine(intr - _ioapics[i]->getFirstIRQ(), d, p, t);
+      _ioapics[i]->configureLine(intr, d, p, t);
   }
 }
 
@@ -203,10 +218,12 @@ void IOAPICManager::redirectIRQtoCPU(u8 intr,
                                      enum IOAPIC::DestinationMode mode,
                                      u8 dest)
 {
+  assert(intr < _max_irq);
+
   for (u8 i = 0; i < _ioapic_nb; i++)
   {
     if (intr <= _ioapics[i]->getLastIRQ())
-      _ioapics[i]->redirectIRQtoCPU(intr - _ioapics[i]->getFirstIRQ(), mode, dest);
+      _ioapics[i]->redirectIRQtoCPU(intr, mode, dest);
   }
 }
 
