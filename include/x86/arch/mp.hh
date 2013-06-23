@@ -197,8 +197,10 @@ namespace smp
                             class IOAPIC* ioapic);
       enum smp::IOAPIC::Polarity _convertPolarityForIOAPIC(u16 polarity);
       enum smp::IOAPIC::TriggerMode _convertTriggerModeForIOAPIC(u16 trigger);
+      enum smp::IOAPIC::DeliveryMode _convertTypeForIOAPIC(u16 type);
       enum smp::LAPICManager::Polarity _convertPolarityForLAPIC(u16 polarity);
       enum smp::LAPICManager::TriggerMode _convertTriggerModeForLAPIC(u16 trigger);
+      enum smp::LAPICManager::DeliveryMode _convertTypeForLAPIC(u16 type);
       u8 _getDefaultPolarityForBus(u8 bus_id);
       u8 _getDefaultTriggerModeForBus(u8 bus_id);
 

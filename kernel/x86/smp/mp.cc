@@ -324,6 +324,24 @@ enum smp::IOAPIC::TriggerMode MPManager::_convertTriggerModeForIOAPIC(u16 trigge
   }
 }
 
+enum smp::IOAPIC::DeliveryMode MPManager::_convertTypeForIOAPIC(u16 type)
+{
+  switch (type)
+  {
+    case INT:
+      return smp::IOAPIC::Fixed;
+    case NMI:
+      return smp::IOAPIC::NMI;
+    case SMI:
+      return smp::IOAPIC::SMI;
+    case ExtINT:
+      return smp::IOAPIC::ExtINT;
+    default:
+      log::err("MP") << "Unknown type, default to fixed";
+      return smp::IOAPIC::Fixed;
+  }
+}
+
 enum smp::LAPICManager::Polarity MPManager::_convertPolarityForLAPIC(u16 polarity)
 {
   switch (polarity)
@@ -349,6 +367,24 @@ enum smp::LAPICManager::TriggerMode MPManager::_convertTriggerModeForLAPIC(u16 t
     default:
       log::err("MP") << "Unknown Trigger Mode, default to edge";
       return smp::LAPICManager::Edge;
+  }
+}
+
+enum smp::LAPICManager::DeliveryMode MPManager::_convertTypeForLAPIC(u16 type)
+{
+  switch (type)
+  {
+    case INT:
+      return smp::LAPICManager::Fixed;
+    case NMI:
+      return smp::LAPICManager::NMI;
+    case SMI:
+      return smp::LAPICManager::SMI;
+    case ExtINT:
+      return smp::LAPICManager::ExtINT;
+    default:
+      log::err("MP") << "Unknown type, default to fixed";
+      return smp::LAPICManager::Fixed;
   }
 }
 
@@ -390,7 +426,7 @@ void MPManager::_configureIOAPIC(struct MPInterrupt* intr,
     ioapicm->addInterruptRedirection(ioapic->getFirstIRQ() + intr->apic_int,
                                      intr->source_bus_irq);
   ioapic->configureLine(intr->apic_int + ioapic->getFirstIRQ(),
-                        IOAPIC::Fixed,
+                        _convertTypeForIOAPIC(intr->interrupt_type),
                         _convertPolarityForIOAPIC(polarity),
                         _convertTriggerModeForIOAPIC(trigger));
 }
@@ -447,7 +483,7 @@ void MPManager::_configureLAPICLine(struct MPInterrupt* intr, u8 apic_id)
     trigger = _getDefaultTriggerModeForBus(intr->source_bus_id);
 
   smp::lapic->configureLine(intr->apic_int,
-                            LAPICManager::Fixed,
+                            _convertTypeForLAPIC(intr->interrupt_type),
                             _convertPolarityForLAPIC(polarity),
                             _convertTriggerModeForLAPIC(trigger));
 }
