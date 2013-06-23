@@ -11,6 +11,7 @@
 
 # include <types.hh>
 # include <errors.hh>
+# include <arch/lapic_manager.hh>
 # include <arch/smp_info.hh>
 
 # define MP_FLOATING_SIGN "_MP_"
@@ -32,6 +33,8 @@ namespace smp
 # define MP_LO_INT_ENTRY_SIZE 8
 
 # define CPU_MAX 256
+# define BUS_MAX 256
+# define ALL_APIC 255
 
   class MPManager : public SMPInfo
   {
@@ -186,6 +189,18 @@ namespace smp
       bool _parseInt(struct MPInterrupt* interrupt);
       void _configureIOAPIC(struct MPIOApicEntry* ioapic_entry,
                             IOAPICManager*);
+      void _configureIOAPICLine(struct MPInterrupt* intr,
+                                IOAPICManager* ioapicm);
+      void _configureLAPICLine(struct MPInterrupt* intr, u8 apic_id);
+      void _configureIOAPIC(struct MPInterrupt* intr,
+                            IOAPICManager* ioapicm,
+                            class IOAPIC* ioapic);
+      enum smp::IOAPIC::Polarity _convertPolarityForIOAPIC(u16 polarity);
+      enum smp::IOAPIC::TriggerMode _convertTriggerModeForIOAPIC(u16 trigger);
+      enum smp::LAPICManager::Polarity _convertPolarityForLAPIC(u16 polarity);
+      enum smp::LAPICManager::TriggerMode _convertTriggerModeForLAPIC(u16 trigger);
+      u8 _getDefaultPolarityForBus(u8 bus_id);
+      u8 _getDefaultTriggerModeForBus(u8 bus_id);
 
       struct MPFloating* _mpf;
       struct MPConfigTableHeader* _mcth;
@@ -199,6 +214,7 @@ namespace smp
       u8 _ioapic_count;
 
       u8* _cpu_apic_ids;
+      char** _bus_names;
 
       struct MPEntry
       {

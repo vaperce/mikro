@@ -128,6 +128,8 @@ namespace smp
       {
         return _max_irq;
       }
+      IOAPIC* getIOAPICbyId(u8 id);
+      IOAPIC* getIOAPICbyIRQOrder(u8 id);
 
     private:
       u8 _max_irq;

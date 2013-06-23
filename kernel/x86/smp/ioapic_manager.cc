@@ -241,4 +241,26 @@ void IOAPICManager::acknowledge(u8 intr)
   smp::lapic->acknowledge(intr);
 }
 
+IOAPIC* IOAPICManager::getIOAPICbyId(u8 id)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (_ioapics[i]->getId() == id)
+      return _ioapics[i];
+  }
+
+  return 0;
+}
+
+IOAPIC* IOAPICManager::getIOAPICbyIRQOrder(u8 id)
+{
+  for (u8 i = 0; i < _ioapic_nb; i++)
+  {
+    if (_ioapics[i]->getId() == id)
+      return _ioapics[i];
+  }
+
+  return 0;
+}
+
 }

@@ -57,6 +57,8 @@ bool MPManager::init()
 {
   _cpu_apic_ids = new u8[CPU_MAX];
   assert(_cpu_apic_ids);
+  _bus_names = new char*[BUS_MAX];
+  assert(_bus_names);
 
   return (_searchFloating() && _parseConfigTableHeader());
 }
@@ -133,6 +135,7 @@ bool MPManager::_parseBUS(char* addr_ptr)
   memcpy(bus_name, bus_ent->bus_type_str, 6);
   log::debug("MP") << "Found a bus named : " << bus_name
                    << " with ID : " << (unsigned int)bus_ent->bus_id;
+  _bus_names[bus_ent->bus_id] = bus_ent->bus_type_str;
   return true;
 }
 
@@ -267,6 +270,9 @@ bool MPManager::_parseConfigTableHeader()
 void MPManager::_configureIOAPIC(struct MPIOApicEntry* ioapic_entry,
                                 IOAPICManager* ioapicm)
 {
+  if (!ioapic_entry->ioapic_enable)
+    return;
+
   class IOAPIC* ioapic = new class IOAPIC(ioapic_entry->ioapic_id,
                                           ioapic_entry->ioapic_addr,
                                           ioapicm->getMaxIRQ());
@@ -280,7 +286,7 @@ bool MPManager::configureIOAPICs(IOAPICManager* ioapicm)
 
   for (u32 i = 0; i < _mcth->entry_count; i++)
   {
-    if (addr_ptr[0] == MP_IOAPIC_ENTRY_SIZE)
+    if (addr_ptr[0] == MP_IOAPIC_ENTRY_TYPE)
       _configureIOAPIC(reinterpret_cast<struct MPIOApicEntry*>(addr_ptr),
                        ioapicm);
 
@@ -290,13 +296,175 @@ bool MPManager::configureIOAPICs(IOAPICManager* ioapicm)
   return true;
 }
 
-bool MPManager::configureIOAPICsLines(IOAPICManager*)
+enum smp::IOAPIC::Polarity MPManager::_convertPolarityForIOAPIC(u16 polarity)
 {
+  switch (polarity)
+  {
+    case HIGH:
+      return smp::IOAPIC::HighActive;
+    case LOW:
+      return smp::IOAPIC::LowActive;
+    default:
+      log::err("MP") << "Unknown polarity, default to HIGH";
+      return smp::IOAPIC::HighActive;
+  }
+}
+
+enum smp::IOAPIC::TriggerMode MPManager::_convertTriggerModeForIOAPIC(u16 trigger)
+{
+  switch (trigger)
+  {
+    case EDGE:
+      return smp::IOAPIC::Edge;
+    case LEVEL:
+      return smp::IOAPIC::Level;
+    default:
+      log::err("MP") << "Unknown Trigger Mode, default to edge";
+      return smp::IOAPIC::Edge;
+  }
+}
+
+enum smp::LAPICManager::Polarity MPManager::_convertPolarityForLAPIC(u16 polarity)
+{
+  switch (polarity)
+  {
+    case HIGH:
+      return smp::LAPICManager::HighActive;
+    case LOW:
+      return smp::LAPICManager::LowActive;
+    default:
+      log::err("MP") << "Unknown polarity, default to HIGH";
+      return smp::LAPICManager::HighActive;
+  }
+}
+
+enum smp::LAPICManager::TriggerMode MPManager::_convertTriggerModeForLAPIC(u16 trigger)
+{
+  switch (trigger)
+  {
+    case EDGE:
+      return smp::LAPICManager::Edge;
+    case LEVEL:
+      return smp::LAPICManager::Level;
+    default:
+      log::err("MP") << "Unknown Trigger Mode, default to edge";
+      return smp::LAPICManager::Edge;
+  }
+}
+
+u8 MPManager::_getDefaultPolarityForBus(u8 bus_id)
+{
+  if (!strncmp("PCI   ", _bus_names[bus_id], 6))
+    return LOW;
+  else if (!strncmp("ISA   ", _bus_names[bus_id], 6))
+    return HIGH;
+  else
+    log::err("MP") << "Unkown bus type, default polarity";
+  return HIGH;
+}
+
+u8 MPManager::_getDefaultTriggerModeForBus(u8 bus_id)
+{
+  if (!strncmp("PCI   ", _bus_names[bus_id], 6))
+    return LEVEL;
+  else if (!strncmp("ISA   ", _bus_names[bus_id], 6))
+    return EDGE;
+  else
+    log::err("MP") << "Unkown bus type, default trigger mode";
+  return EDGE;
+}
+
+void MPManager::_configureIOAPIC(struct MPInterrupt* intr,
+                                 IOAPICManager* ioapicm,
+                                 class IOAPIC* ioapic)
+
+{
+  u8 polarity = intr->polarity;
+  u8 trigger = intr->trigger_mode;
+  if (polarity == POLARITY_CONFORMS)
+    polarity = _getDefaultPolarityForBus(intr->source_bus_id);
+  if (trigger == MODE_CONFORMS)
+    trigger = _getDefaultTriggerModeForBus(intr->source_bus_id);
+
+  if (!strncmp(_bus_names[intr->source_bus_id], "ISA   ", 6))
+    ioapicm->addInterruptRedirection(ioapic->getFirstIRQ() + intr->apic_int,
+                                     intr->source_bus_irq);
+  ioapic->configureLine(intr->apic_int + ioapic->getFirstIRQ(),
+                        IOAPIC::Fixed,
+                        _convertPolarityForIOAPIC(polarity),
+                        _convertTriggerModeForIOAPIC(trigger));
+}
+
+void MPManager::_configureIOAPICLine(struct MPInterrupt* intr,
+                                     IOAPICManager* ioapicm)
+{
+  class IOAPIC* ioapic;
+
+  if (intr->apic_id == ALL_APIC)
+  {
+    for (u8 i = 0; i < _ioapic_count; i++)
+    {
+      ioapic = ioapicm->getIOAPICbyIRQOrder(intr->apic_id);
+      _configureIOAPIC(intr, ioapicm, ioapic);
+    }
+  }
+
+  ioapic = ioapicm->getIOAPICbyId(intr->apic_id);
+  if (!ioapic)
+  {
+    log::fatal("MP") << "Try to configure an invalid IOAPIC";
+    panic();
+  }
+  _configureIOAPIC(intr, ioapicm, ioapic);
+}
+
+bool MPManager::configureIOAPICsLines(IOAPICManager* ioapicm)
+{
+  char* addr_ptr = reinterpret_cast<char*>(_mcth) + sizeof (struct MPConfigTableHeader);
+
+  for (u32 i = 0; i < _mcth->entry_count; i++)
+  {
+    if (addr_ptr[0] == MP_IO_INT_ENTRY_TYPE)
+      _configureIOAPICLine(reinterpret_cast<struct MPInterrupt*>(addr_ptr),
+                           ioapicm);
+
+    addr_ptr += _parse_entry_table[(int)addr_ptr[0]].size;
+  }
+
   return true;
+}
+
+void MPManager::_configureLAPICLine(struct MPInterrupt* intr, u8 apic_id)
+{
+  if (intr->apic_id != ALL_APIC && intr->apic_id != apic_id)
+    return;
+
+  u8 polarity = intr->polarity;
+  u8 trigger = intr->trigger_mode;
+  if (polarity == POLARITY_CONFORMS)
+    polarity = _getDefaultPolarityForBus(intr->source_bus_id);
+  if (trigger == MODE_CONFORMS)
+    trigger = _getDefaultTriggerModeForBus(intr->source_bus_id);
+
+  smp::lapic->configureLine(intr->apic_int,
+                            LAPICManager::Fixed,
+                            _convertPolarityForLAPIC(polarity),
+                            _convertTriggerModeForLAPIC(trigger));
 }
 
 bool MPManager::configureLAPICLines()
 {
+  u8 apic_id = smp::lapic->getAPICId();
+  char* addr_ptr = reinterpret_cast<char*>(_mcth) + sizeof (struct MPConfigTableHeader);
+
+  for (u32 i = 0; i < _mcth->entry_count; i++)
+  {
+    if (addr_ptr[0] == MP_LO_INT_ENTRY_TYPE)
+      _configureLAPICLine(reinterpret_cast<struct MPInterrupt*>(addr_ptr),
+                          apic_id);
+
+    addr_ptr += _parse_entry_table[(int)addr_ptr[0]].size;
+  }
   return true;
 }
 
