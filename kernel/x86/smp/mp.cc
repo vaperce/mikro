@@ -264,4 +264,40 @@ bool MPManager::_parseConfigTableHeader()
   return false;
 }
 
+void MPManager::_configureIOAPIC(struct MPIOApicEntry* ioapic_entry,
+                                IOAPICManager* ioapicm)
+{
+  class IOAPIC* ioapic = new class IOAPIC(ioapic_entry->ioapic_id,
+                                          ioapic_entry->ioapic_addr,
+                                          ioapicm->getMaxIRQ());
+  assert(ioapic);
+  ioapicm->addIOAPIC(ioapic);
+}
+
+bool MPManager::configureIOAPICs(IOAPICManager* ioapicm)
+{
+  char* addr_ptr = reinterpret_cast<char*>(_mcth) + sizeof (struct MPConfigTableHeader);
+
+  for (u32 i = 0; i < _mcth->entry_count; i++)
+  {
+    if (addr_ptr[0] == MP_IOAPIC_ENTRY_SIZE)
+      _configureIOAPIC(reinterpret_cast<struct MPIOApicEntry*>(addr_ptr),
+                       ioapicm);
+
+    addr_ptr += _parse_entry_table[(int)addr_ptr[0]].size;
+  }
+
+  return true;
+}
+
+bool MPManager::configureIOAPICsLines(IOAPICManager*)
+{
+  return true;
+}
+
+bool MPManager::configureLAPICLines()
+{
+  return true;
+}
+
 }

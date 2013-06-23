@@ -124,7 +124,10 @@ namespace smp
                          enum IOAPIC::TriggerMode);
       void redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode, u8 dest);
       void addInterruptRedirection(u32 line, u8 redir);
-
+      u8 getMaxIRQ()
+      {
+        return _max_irq;
+      }
 
     private:
       u8 _max_irq;

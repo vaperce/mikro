@@ -19,6 +19,12 @@
 namespace smp
 {
 
+# define MP_CPU_ENTRY_TYPE 0
+# define MP_BUS_ENTRY_TYPE 1
+# define MP_IOAPIC_ENTRY_TYPE 2
+# define MP_IO_INT_ENTRY_TYPE 3
+# define MP_LO_INT_ENTRY_TYPE 4
+
 # define MP_CPU_ENTRY_SIZE 20
 # define MP_BUS_ENTRY_SIZE 8
 # define MP_IOAPIC_ENTRY_SIZE 8
@@ -58,26 +64,9 @@ namespace smp
         return _lapic_addr;
       }
 
-      virtual bool configureIOAPICs(IOAPICManager*)
-      {
-        // FIXME: not supported at the moment
-        assert(false);
-        return false;
-      }
-
-      virtual bool configureIOAPICsLines(IOAPICManager*)
-      {
-        // FIXME: not supported at the moment
-        assert(false);
-        return false;
-      }
-
-      virtual bool configureLAPICLines()
-      {
-        // FIXME: not supported at the moment
-        assert(false);
-        return false;
-      }
+      virtual bool configureIOAPICs(IOAPICManager*);
+      virtual bool configureIOAPICsLines(IOAPICManager*);
+      virtual bool configureLAPICLines();
 
     private:
       struct MPFloating
@@ -185,7 +174,6 @@ namespace smp
       };
 
 
-
       bool _searchFloating();
       bool _searchFloatingInZone(void* addr, size_t len);
       bool _parseConfigTableHeader();
@@ -196,6 +184,8 @@ namespace smp
       bool _parseIOInt(char*);
       bool _parseLOInt(char*);
       bool _parseInt(struct MPInterrupt* interrupt);
+      void _configureIOAPIC(struct MPIOApicEntry* ioapic_entry,
+                            IOAPICManager*);
 
       struct MPFloating* _mpf;
       struct MPConfigTableHeader* _mcth;
