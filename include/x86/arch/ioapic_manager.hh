@@ -32,13 +32,13 @@
 
 namespace smp
 {
-  class IOAPIC
+  class IOAPIC: public irq::InterruptController
   {
     public:
       IOAPIC(u8 id, uint_ptr addr, u8 irq_base);
       ~IOAPIC();
 
-      void init();
+      virtual void init();
 
       u8 getLastIRQ()
       {
@@ -53,8 +53,9 @@ namespace smp
         return _id;
       }
 
-      void mask(u8 intr);
-      void unmask(u8 intr);
+      virtual void mask(u8 intr);
+      virtual void unmask(u8 intr);
+      virtual void acknowledge(u8 intr);
 
       enum DeliveryMode
       {

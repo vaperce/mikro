@@ -8,6 +8,7 @@
 
 #include <errors.hh>
 #include <paging.hh>
+#include <irq_manager.hh>
 
 #include <arch/lapic_manager.hh>
 #include <arch/ioapic_manager.hh>
@@ -37,7 +38,11 @@ IOAPIC::~IOAPIC()
 void IOAPIC::init()
 {
   for (u8 i = 0; i < _last_irq - _first_irq; i++)
+  {
     mask(i);
+    irq::InterruptFromController* ic = new irq::InterruptFromController(this);
+    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + _first_irq + i, ic);
+  }
 }
 
 void IOAPIC::mask(u8 intr)
@@ -54,6 +59,12 @@ void IOAPIC::unmask(u8 intr)
   _setReg(IOAPIC_REG_IOREDTBL + 2 * intr, reg);
 }
 
+void IOAPIC::acknowledge(u8 intr)
+{
+  // Acknowledgment is done via lapic
+  smp::lapic->acknowledge(intr);
+}
+
 void IOAPIC::configureLine(u8 intr,
                            enum DeliveryMode d,
                            enum Polarity p,
@@ -68,6 +79,9 @@ void IOAPIC::configureLine(u8 intr,
 
   if (d == SMI || d == NMI || d == INIT || d == ExtINT)
   {
+    irq::InterruptFromControllerNAK* ic = new irq::InterruptFromControllerNAK(this);
+    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + _first_irq + intr, ic);
+
     if (t != Edge)
     {
       t = Edge;
