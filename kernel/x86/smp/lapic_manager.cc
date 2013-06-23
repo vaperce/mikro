@@ -42,19 +42,31 @@ LAPICManager::~LAPICManager()
   mem::kernelAD.munmap((void*)_addr);
 }
 
-void LAPICManager::acknowledge()
+void LAPICManager::acknowledge(u8)
 {
   _setReg(LAPIC_EOI, 0);
 }
 
-void LAPICManager::mask(u32 reg)
+void LAPICManager::mask(u8 intr)
+{
+  assert(intr < 2);
+  _maskReg(LAPIC_LVT_LINT0 + intr * 0x10);
+}
+
+void LAPICManager::unmask(u8 intr)
+{
+  assert(intr < 2);
+  _unmaskReg(LAPIC_LVT_LINT0 + intr * 0x10);
+}
+
+void LAPICManager::_maskReg(u32 reg)
 {
   u32 val = _getReg(reg);
   val |= LAPIC_MASK_IRQ;
   _setReg(reg, val);
 }
 
-void LAPICManager::unmask(u32 reg)
+void LAPICManager::_unmaskReg(u32 reg)
 {
   u32 val = _getReg(reg);
   val &= ~LAPIC_MASK_IRQ;
@@ -73,8 +85,8 @@ void LAPICManager::configureLine(u8 line, enum DeliveryMode d,
     vect = 0;
 
   u32 val = vect | (d << 8) | (p << 13) | (t << 15) | LAPIC_MASK_IRQ;
-  _setReg(LAPIC_LVT_LINT0 + line, val);
-  unmask(LAPIC_LVT_LINT0 + line);
+  _setReg(LAPIC_LVT_LINT0 + line * 0x10, val);
+  _unmaskReg(LAPIC_LVT_LINT0 + line * 0x10);
 }
 
 void LAPICManager::setLocalInterruptVector(u32 reg, u8 val)
@@ -89,17 +101,17 @@ void LAPICManager::init()
   u32 val;
 
   // First we make sure that all local interrupts are masked and inactive
-  mask(LAPIC_LVT_TIMER);
+  _maskReg(LAPIC_LVT_TIMER);
   setLocalInterruptVector(LAPIC_LVT_TIMER, 0);
-  mask(LAPIC_LVT_THERMAL);
+  _maskReg(LAPIC_LVT_THERMAL);
   setLocalInterruptVector(LAPIC_LVT_THERMAL, 0);
-  mask(LAPIC_LVT_PERF);
+  _maskReg(LAPIC_LVT_PERF);
   setLocalInterruptVector(LAPIC_LVT_PERF, 0);
-  mask(LAPIC_LVT_LINT0);
+  _maskReg(LAPIC_LVT_LINT0);
   setLocalInterruptVector(LAPIC_LVT_LINT0, 0);
-  mask(LAPIC_LVT_LINT1);
+  _maskReg(LAPIC_LVT_LINT1);
   setLocalInterruptVector(LAPIC_LVT_LINT1, 0);
-  mask(LAPIC_LVT_ERR);
+  _maskReg(LAPIC_LVT_ERR);
   setLocalInterruptVector(LAPIC_LVT_ERR, 0);
 
   // Set Destinations registers

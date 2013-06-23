@@ -87,13 +87,14 @@ void IRQManagerImpl<i386>::init()
 void IRQManagerImpl<i386>::_initGlobalInterruptManager()
 {
   // Need to init the pic before disable
-  intr_manager = new PicManager();
-  assert(intr_manager);
-  intr_manager->init();
+  PicManager* pic = new PicManager();
+  assert(pic);
+  pic->init();
+  global_controller = pic;
 
   if (smp::info && smp::info->getIOAPICCount())
   {
-    intr_manager->disable();
+    pic->disable();
     smp::IOAPICManager* ioapicm = new smp::IOAPICManager();
     assert(ioapicm);
 
@@ -102,8 +103,8 @@ void IRQManagerImpl<i386>::_initGlobalInterruptManager()
     ioapicm->init();
     smp::info->configureIOAPICsLines(ioapicm);
 
-    delete intr_manager;
-    intr_manager = ioapicm;
+    delete pic;
+    global_controller = ioapicm;
   }
 }
 

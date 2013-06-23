@@ -10,7 +10,7 @@
 # define IOAPIC_MANAGER_HH_
 
 # include <types.hh>
-# include <global_interrupt.hh>
+# include <interrupt_controller.hh>
 # include <arch/irq_manager_i.hh>
 
 # define MAX_ISA_IRQ 16
@@ -104,16 +104,16 @@ namespace smp
       volatile char* _addr;
   };
 
-  class IOAPICManager: public irq::GlobalInterruptManager
+  class IOAPICManager: public irq::InterruptController
   {
     public:
       IOAPICManager();
       ~IOAPICManager();
 
       virtual void init();
-      virtual void disable();
       virtual void mask(u8 intr);
       virtual void unmask(u8 intr);
+      virtual void acknowledge(u8 intr);
       void setIOAPICnumber(u8 nb);
       // Take ownership of the IOAPIC
       void addIOAPIC(IOAPIC* ioapic);
@@ -123,6 +123,7 @@ namespace smp
                          enum IOAPIC::TriggerMode);
       void redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode, u8 dest);
       void addInterruptRedirection(u32 line, u8 redir);
+
 
     private:
       u8 _max_irq;

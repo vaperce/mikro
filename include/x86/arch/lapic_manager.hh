@@ -10,6 +10,7 @@
 # define LAPIC_MANAGER_HH_
 
 # include <types.hh>
+# include <interrupt_controller.hh>
 # include <arch/irq_manager_i.hh>
 
 # define IA32_APIC_BASE_MSR 0x1b
@@ -53,7 +54,7 @@
 
 namespace smp
 {
-  class LAPICManager
+  class LAPICManager: public irq::InterruptController
   {
     public:
       enum DeliveryMode
@@ -102,7 +103,7 @@ namespace smp
 
       LAPICManager(void* addr);
       ~LAPICManager();
-      void init();
+      virtual void init();
       void sendIPI(u8 cpu_apic_id,
                    enum DestinationShortand destination_shorthand,
                    enum DestinationMode destination_mode,
@@ -114,14 +115,16 @@ namespace smp
       }
 
       static uint_ptr getLAPICAddr();
-      void mask(u32 reg);
-      void unmask(u32 reg);
-      void acknowledge();
+      virtual void mask(u8 reg);
+      virtual void unmask(u8 reg);
+      virtual void acknowledge(u8 intr);
       void setLocalInterruptVector(u32 reg, u8 val);
       void configureLine(u8 line, enum DeliveryMode,
                          enum Polarity, enum TriggerMode);
 
     private:
+      void _maskReg(u32 reg);
+      void _unmaskReg(u32 reg);
       void _setReg(u32 reg, u32 value);
       u32 _getReg(u32 reg);
 

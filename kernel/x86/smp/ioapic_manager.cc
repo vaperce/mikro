@@ -9,6 +9,7 @@
 #include <errors.hh>
 #include <paging.hh>
 
+#include <arch/lapic_manager.hh>
 #include <arch/ioapic_manager.hh>
 
 namespace smp
@@ -130,12 +131,6 @@ void IOAPICManager::init()
     _ioapics[i]->init();
 }
 
-void IOAPICManager::disable()
-{
-  // FIXME: cannot disable this chip at the moment
-  assert(false);
-}
-
 void IOAPICManager::setIOAPICnumber(u8 ioapic_number)
 {
   _ioapic_nb = ioapic_number;
@@ -206,6 +201,12 @@ void IOAPICManager::addInterruptRedirection(u32 line, u8 redir)
   assert(redir < MAX_ISA_IRQ);
   assert(line < IOAPIC_MAX_IRQ * _ioapic_nb);
   _interrupt_redirection[line] = redir;
+}
+
+void IOAPICManager::acknowledge(u8 intr)
+{
+  // Acknowledgment is done via lapic
+  smp::lapic->acknowledge(intr);
 }
 
 }
