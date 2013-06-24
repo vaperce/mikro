@@ -57,8 +57,6 @@ namespace smp
 
       u8 getAPICId(u8 cpu)
       {
-        if (cpu >= CPU_MAX)
-          return 0;
         return _cpu_apic_ids[cpu];
       }
 
