@@ -11,7 +11,8 @@ namespace time
 
     count = PIT_ORG_FREQ / 100;
 
-    asmf::io::outb(PIT_CMD_PORT, 0x34);
+    asmf::io::outb(PIT_CMD_PORT, PIT_CNT_BINARY | PIT_MODE_RATE_GEN
+                                 | PIT_CNT_SET_LSB_MSB | PIT_CNT1);
     asmf::io::outb(PIT_CNT1_PORT, count & 0x00FF);
     asmf::io::outb(PIT_CNT1_PORT, count >> 8);
 
