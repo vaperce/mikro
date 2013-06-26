@@ -25,28 +25,32 @@ void PicManager::init()
   }
 
   /* ICW1 */
-  asmf::io::outb(PIC_MASTER_PA, (char)0x11); /* Cascade mode, edge triggered, ICW4 on */
-  asmf::io::outb(PIC_SLAVE_PA, (char)0x11);
+  asmf::io::outb(PIC_MASTER_PA, PIC_ICW1 | PIC_ICW1_ICW4_PRESENT
+                                | PIC_ICW1_CASCADE_MODE
+                                | PIC_ICW1_EDGE_TRIGGER);
+  asmf::io::outb(PIC_SLAVE_PA, PIC_ICW1 | PIC_ICW1_ICW4_PRESENT
+                                | PIC_ICW1_CASCADE_MODE
+                                | PIC_ICW1_EDGE_TRIGGER);
   /* ICW2 */
-  asmf::io::outb(PIC_MASTER_PB, (char)IRQ_VECTOR_PIC_MASTER_BASE);
-  asmf::io::outb(PIC_SLAVE_PB, (char)IRQ_VECTOR_PIC_SLAVE_BASE);
+  asmf::io::outb(PIC_MASTER_PB, IRQ_VECTOR_PIC_MASTER_BASE);
+  asmf::io::outb(PIC_SLAVE_PB, IRQ_VECTOR_PIC_SLAVE_BASE);
   /* ICW3 */
-  asmf::io::outb(PIC_MASTER_PB, (char)0x04); /* PIC slave is on port 2 of the master*/
-  asmf::io::outb(PIC_SLAVE_PB, (char)0x02);
+  asmf::io::outb(PIC_MASTER_PB, PIC_ICW3_MASTER_SLAVE_INPUT);
+  asmf::io::outb(PIC_SLAVE_PB, PIC_ICW3_SLAVE_ID);
   /* ICW4 */
-  asmf::io::outb(PIC_MASTER_PB, (char)0x01); /* Basic configuration */
-  asmf::io::outb(PIC_SLAVE_PB, (char)0x01);
+  asmf::io::outb(PIC_MASTER_PB, PIC_ICW4_MODE_8086 | PIC_ICW4_MASTER);
+  asmf::io::outb(PIC_SLAVE_PB, PIC_ICW4_MODE_8086 | PIC_ICW4_SLAVE);
 
   /* Mask all IRQs */
-  asmf::io::outb(PIC_MASTER_PB, (char)0xff);
-  asmf::io::outb(PIC_SLAVE_PB, (char)0xff);
+  asmf::io::outb(PIC_MASTER_PB, 0xff);
+  asmf::io::outb(PIC_SLAVE_PB, 0xff);
 }
 
 void PicManager::disable()
 {
   /* Mask all IRQs */
-  asmf::io::outb(PIC_MASTER_PB, (char)0xff);
-  asmf::io::outb(PIC_SLAVE_PB, (char)0xff);
+  asmf::io::outb(PIC_MASTER_PB, 0xff);
+  asmf::io::outb(PIC_SLAVE_PB, 0xff);
 }
 
 void PicManager::unmask(u8 num)
@@ -57,12 +61,12 @@ void PicManager::unmask(u8 num)
   if (num < 8)
   {
     actual = asmf::io::inb(PIC_MASTER_PB);
-    asmf::io::outb(PIC_MASTER_PB, (char)(actual & ~(1 << num)));
+    asmf::io::outb(PIC_MASTER_PB, actual & ~(1 << num));
   }
   else if (num < 16)
   {
     actual = asmf::io::inb(PIC_SLAVE_PB);
-    asmf::io::outb(PIC_SLAVE_PB, (char)(actual & ~(1 << (num - 8))));
+    asmf::io::outb(PIC_SLAVE_PB, actual & ~(1 << (num - 8)));
   }
   else
   {
@@ -78,12 +82,12 @@ void PicManager::mask(u8 num)
   if (num < 8)
   {
     actual = asmf::io::inb(PIC_MASTER_PB);
-    asmf::io::outb(PIC_MASTER_PB, (char)(actual | (1 << num)));
+    asmf::io::outb(PIC_MASTER_PB, actual | (1 << num));
   }
   else if (num < 16)
   {
     actual = asmf::io::inb(PIC_SLAVE_PB);
-    asmf::io::outb(PIC_SLAVE_PB, (char)(actual | (1 << (num - 8))));
+    asmf::io::outb(PIC_SLAVE_PB, actual | (1 << (num - 8)));
   }
   else
   {
