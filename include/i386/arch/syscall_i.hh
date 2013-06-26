@@ -9,7 +9,9 @@
 #ifndef SYSCALL_ARCH_HH_
 # define SYSCALL_ARCH_HH_
 
-# define SYSCALL_GATE 0x80
+# include <arch/irq_manager_i.hh>
+
+# define SYSCALL_GATE IRQ_VECTOR_SYSCALL
 
 # define SYS_IN (SYSCALL_COMMON_LAST + 1)
 # define SYS_OUT (SYSCALL_COMMON_LAST + 2)

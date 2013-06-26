@@ -23,6 +23,8 @@
 
 # define CPUID_FEATURE_HTT (1 << 28)
 # define CPUID_FEATURE_SSE (1 << 25)
+# define CPUID_FEATURE_LAPIC (1 << 9)
+# define CPUID_FEATURE_MSR (1 << 5)
 
 # include <arch_template.hh>
 
@@ -57,6 +59,8 @@ namespace cpu
       }
 
       bool hasSSE();
+      bool hasAPIC();
+      bool hasMSR();
       void printInfos();
 
     private:
