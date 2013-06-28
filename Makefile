@@ -2,8 +2,6 @@
 
 -include Makefile.rules
 
-STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH_GENERIC)/stage1.bin
-STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
 build_daemon_list=$(foreach d, $1, $(addprefix $(BUILD_PATH)$(USERLAND_PATH)$(d)/, $d))
 DAEMONS = $(call build_daemon_list, $(BOOT_DAEMONS))
 
@@ -110,8 +108,7 @@ mikrob-vdisk:
 	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
 		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
 	fi
-	dd if=$(STAGE1_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc bs=1 count=440
-	dd if=$(STAGE2_BIN) of=$(BUILD_PATH)$(VDISK) conv=notrunc seek=1 obs=512
+	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
 
 extlinux-vdisk:
 	$(MKDIR) -p $(MNT_POINT)
