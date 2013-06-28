@@ -1,6 +1,6 @@
 # Makefile
 
-include ../../../Makefile.rules
+include Makefile.rules
 
 SRC = logger.c entry.c utils.c ata_pio_48.c abort.c mbr.c ext2.c \
 			multiboot_info.c elf_loader.c allocator.c memory_map.c
@@ -12,7 +12,7 @@ DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 CFLAGS += -I$(INCLUDE_PATH)
 LDFLAGS += -T stage2.ld --oformat binary 
 
-include ../../../Makefile.common
+include $(MK)Makefile.common
 -include $(DEPS)
 
 # EOF

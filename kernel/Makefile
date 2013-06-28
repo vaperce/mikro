@@ -1,6 +1,6 @@
 # Makefile
 
-include ../Makefile.rules
+include Makefile.rules
 
 # Define useful function
 rwildcard=$(foreach d,$(wildcard $1*),$(call rwildcard,$d/,$2) $(filter $(subst *,%,$2),$d))
@@ -30,7 +30,7 @@ CPPFLAGS += $(INCLUDE_FLAGS)
 LINK_SCRIPT = link/kernel-$(ARCH).ld
 LDFLAGS += -T $(LINK_SCRIPT)
 
-include ../Makefile.common
+include $(MK)Makefile.common
 -include $(DEPS)
 
 # EOF

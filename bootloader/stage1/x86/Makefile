@@ -1,6 +1,6 @@
 # Makefile
 
-include ../../../Makefile.rules
+include Makefile.rules
 
 SRC = stage1.s
 
@@ -9,6 +9,6 @@ OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.s=.o))
 
 LDFLAGS += -Ttext 0x7c00 --oformat binary
 
-include ../../../Makefile.common
+include $(MK)Makefile.common
 
 # EOF

@@ -6,7 +6,6 @@ KERNEL_NAME = mikro
 KERNEL_IMG 	= $(BUILD_PATH)$(KERNEL_PATH)$(KERNEL_NAME)
 STAGE1_BIN = $(BUILD_PATH)bootloader/stage1/$(ARCH_GENERIC)/stage1.bin
 STAGE2_BIN = $(BUILD_PATH)bootloader/stage2/$(ARCH_GENERIC)/stage2.bin
-FLOPPY = mikro-bootloader-$(ARCH)-floppy.img
 VDISK = mikro-$(ARCH)-hdd.img
 MNT_POINT = vdisk
 EMUL?=qemu
@@ -21,28 +20,40 @@ endif
 build_daemon_list=$(foreach d, $1, $(addprefix $(BUILD_PATH)$(USERLAND_PATH)$(d)/, $d))
 DAEMONS = $(call build_daemon_list, $(BOOT_DAEMONS))
 
-SUBDIRS	= $(BOOTLOADER_PATH) $(KERNEL_PATH) $(USERLAND_PATH)
+all: 
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(KERNEL_PATH) BUILD_PATH=$(BUILD_PATH)$(KERNEL_PATH)
+ifdef BOOTLOADER_PATH
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(BOOTLOADER_PATH) BUILD_PATH=$(BUILD_PATH)$(BOOTLOADER_PATH)
+endif
+ifdef USERLAND_PATH
+	$(MAKE) -C $(USERLAND_PATH) BUILD_PATH=$(BUILD_PATH)$(USERLAND_PATH)
+endif
 
-.PHONY: kernel bootloader vdisk
+clean:
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(KERNEL_PATH) BUILD_PATH=$(BUILD_PATH)$(KERNEL_PATH) clean
+ifdef BOOTLOADER_PATH
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(BOOTLOADER_PATH) BUILD_PATH=$(BUILD_PATH)$(BOOTLOADER_PATH) clean
+endif
+ifdef USERLAND_PATH
+	$(MAKE) -C $(USERLAND_PATH) BUILD_PATH=$(BUILD_PATH)$(USERLAND_PATH) clean
+endif
 
-include Makefile.subdirs
-
-kernel:
-	$(MAKE) -C $(KERNEL_PATH) BUILD_PATH=$(BUILD_PATH)kernel/
-
-bootloader:
-	$(MAKE) -C ./bootloader/ BUILD_PATH=$(BUILD_PATH)bootloader/
-
-userland:
-	$(MAKE) -C $(USERLAND_PATH)
+distclean:
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(KERNEL_PATH) BUILD_PATH=$(BUILD_PATH)$(KERNEL_PATH) distclean
+ifdef BOOTLOADER_PATH
+	$(MAKE) -I $(MIKRO_ROOT_PATH) -C $(BOOTLOADER_PATH) BUILD_PATH=$(BUILD_PATH)$(BOOTLOADER_PATH) distclean
+endif
+ifdef USERLAND_PATH
+	$(MAKE) -C $(USERLAND_PATH) BUILD_PATH=$(BUILD_PATH)$(USERLAND_PATH) distclean
+endif
+	$(RM) -R build-* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)
+	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
 
 boot: all vdisk $(EMUL)
 
 boot-test: all vdisk $(EMUL)-test
 
 boot-kernel: kernel $(EMUL)-kernel
-
-boot-bootloader: $(BUILD_PATH)$(FLOPPY) $(EMUL)-bootloader
 
 boot-debug: all vdisk $(EMUL)-debug
 
@@ -58,9 +69,6 @@ qemu-test:
 
 qemu-kernel:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -monitor stdio -kernel $(KERNEL_IMG)
-
-qemu-bootloader:
-	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -monitor stdio -fda $(BUILD_PATH)$(FLOPPY)
 
 qemu-debug:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
@@ -84,9 +92,6 @@ bochs-kernel:
 bochs-debug-monitor:
 	$(ECHO) "Not implemented with bochs"
 
-bochs-bootloader:
-	$(ECHO) 6 | $(BOCHS)  -q 'megs:256' 'boot:floppy' 'floppya: 1_44=$(BUILD_PATH)$(FLOPPY), status=inserted'
-
 vbox:
 	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
 
@@ -97,23 +102,12 @@ vbox-debug:
 
 ## Files managment
 
-$(BUILD_PATH)$(FLOPPY): bootloader
-	cat $(STAGE1_BIN) $(STAGE2_BIN) /dev/zero | dd of=$@ bs=512 count=2880
-
 vdisk: kernel $(BOOTLOADER)-vdisk
 	./$(TOOL_PATH)generate-bootloader-conf.sh $(BOOTLOADER) $(BOOTLOADER_CONFIG_FILE) --args="$(KERNEL_ARGS)" --daemons="$(BOOT_DAEMONS)"
 	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_IMG) $(BOOTLOADER_CONFIG_FILE) $(DAEMONS) $(EXTRA_FILES)
 
 stackdump:
 	$(PYTHON2) tools/stack.py $(ADDR2LINE) $(KERNEL_IMG)_debug serial.out
-
-clean::
-	$(RM) $(BUILD_PATH)$(FLOPPY)
-
-distclean::
-	$(RM) -R build-* $(MNT_POINT) Makefile.rules $(MIKROB_CONFIG)
-	@$(ECHO) "\t[RM] build-* $(MNT_POINT) Makefile.rules"
-
 
 ## Bootloader rules
 
