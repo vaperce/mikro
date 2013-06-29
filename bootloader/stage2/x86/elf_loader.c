@@ -14,11 +14,15 @@
 
 #include "elf_loader.h"
 
+
 static int elfValidateLoadAddr(size_t begin_addr,
                                size_t end_addr,
                                struct e820entry* mem_map,
                                u32 entry_number)
 {
+  if (begin_addr < MEM_UPPER)
+    abort("Loading of kernel in low mem is not supported");
+
   for (u32 i = 0; i < entry_number; i++)
   {
     if (mem_map[i].type == E820_FREE)
