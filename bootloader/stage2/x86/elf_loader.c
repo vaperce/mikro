@@ -14,7 +14,6 @@
 
 #include "elf_loader.h"
 
-
 static int elfValidateLoadAddr(size_t begin_addr,
                                size_t end_addr,
                                struct e820entry* mem_map,
@@ -32,17 +31,22 @@ static int elfValidateLoadAddr(size_t begin_addr,
   return 0;
 }
 
-ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
-                      void** kernel_end_addr,
-                      struct e820entry* mem_map, u32 entry_number)
+ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
+                  void** kernel_end_addr,
+                  struct e820entry* mem_map, u32 entry_number)
 {
-  char buff[k_ino->i_size];
+  /* Load only the first block, it is probably enough for header and PH */
+  char buff[1024 << info->spb->s_log_block_size];
+  ext2ReadFileContent(info, k_ino, buff, 0, 1024 << info->spb->s_log_block_size);
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
-  log_display_number((u32)buff, 16);
-  ext2ReadFileContent(info, k_ino, buff, 0, k_ino->i_size);
+  if (strncmp((const char*)header->e_ident, ELFMAG, SELFMAG))
+    abort("Kernel Image is not a valid ELF");
 
   uint16_t entries = header->e_phnum;
+  if (header->e_phoff + entries * header->e_phentsize > (1024u << info->spb->s_log_block_size))
+    // FIXME: This case is unlikely but can be handled
+    abort("Program Header is not in the first page");
 
   for (uint16_t i = 0; i < entries; i++)
   {
@@ -54,70 +58,20 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
       if (!elfValidateLoadAddr(ph->p_paddr, ph->p_memsz, mem_map, entry_number))
         abort("Kernel cannot be loaded in a reserved area");
 
-      memcpy((void*)ph->p_paddr, buff + ph->p_offset, ph->p_filesz);
+      ext2ReadFileContent(info, k_ino, (void*)ph->p_paddr, ph->p_offset,
+                          ph->p_filesz);
       memset((char*)ph->p_paddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
-
       *kernel_end_addr = MAX(*kernel_end_addr, (void*)(ph->p_paddr + ph->p_memsz));
     }
   }
 
+  // Copy the header just behind the kernel
+  if (!elfValidateLoadAddr((size_t)*kernel_end_addr, header->e_ehsize, mem_map, entry_number))
+    // FIXME: This case is very unlikely but can be handled
+    abort("Kernel header cannot be loaded at this addr");
+
+  memcpy(*kernel_end_addr, buff, header->e_ehsize);
+  header = *kernel_end_addr;
+  *kernel_end_addr = (char*)(*kernel_end_addr) + header->e_ehsize;
   return header;
-}
-
-ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
-                  void** kernel_end_addr,
-                  struct e820entry* mem_map, u32 entry_number)
-{
-  /* Load only the first block, it is probably enough for header and PH */
-  char buff[1024 << info->spb->s_log_block_size];
-  ext2ReadFileContent(info, k_ino, buff, 0, 1024 << info->spb->s_log_block_size);
-  ELF_EHDR* header = (ELF_EHDR*)buff;
-
-
-  if (strncmp((const char*)header->e_ident, ELFMAG, SELFMAG))
-    abort("Kernel Image is not a valid ELF");
-
-  if (header->e_phoff > (1024u << info->spb->s_log_block_size))
-    // FIXME: This case is unlikely but can be handled
-    abort("Program Header is not in the first page");
-
-  uint16_t entries = header->e_phnum;
-  u8 count_load = 0;
-  ELF_PHDR* ph_to_load = 0;
-
-  for (uint16_t i = 0; i < entries; i++)
-  {
-    ELF_PHDR* ph = (ELF_PHDR*)(buff + header->e_phoff
-                                    + i * header->e_phentsize);
-
-    if (ph->p_type == PT_LOAD)
-    {
-      size_t begin_addr = ph->p_paddr - ph->p_offset;
-
-      if (elfValidateLoadAddr(begin_addr,
-                              begin_addr + k_ino->i_size,
-                              mem_map, entry_number))
-        ph_to_load = ph;
-      count_load++;
-    }
-  }
-
-  /* We can safely load the whole elf file at the requested area directly */
-  if (count_load == 1 && ph_to_load)
-  {
-    ext2ReadFileContent(info, k_ino,
-                        (char*)(ph_to_load->p_paddr - ph_to_load->p_offset),
-                        0,
-                        k_ino->i_size);
-    if (ph_to_load->p_memsz > ph_to_load->p_filesz)
-      memset((char*)ph_to_load->p_paddr + ph_to_load->p_filesz, 0,
-             ph_to_load->p_memsz - ph_to_load->p_filesz);
-
-    *kernel_end_addr = (void*)(ph_to_load->p_paddr + ph_to_load->p_memsz);
-
-    /* Kernel should be loaded by now */
-    return (ELF_EHDR*)(ph_to_load->p_paddr - ph_to_load->p_offset);
-  }
-
-  return elfLoadCopy(info, k_ino, kernel_end_addr, mem_map, entry_number);
 }
