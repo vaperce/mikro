@@ -40,7 +40,7 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
   log_display_number((u32)buff, 16);
-  ext2ReadFileContent(info, k_ino, buff, k_ino->i_size);
+  ext2ReadFileContent(info, k_ino, buff, 0, k_ino->i_size);
 
   uint16_t entries = header->e_phnum;
 
@@ -70,7 +70,7 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
 {
   /* Load only the first block, it is probably enough for header and PH */
   char buff[1024 << info->spb->s_log_block_size];
-  ext2ReadFileContent(info, k_ino, buff, 1024 << info->spb->s_log_block_size);
+  ext2ReadFileContent(info, k_ino, buff, 0, 1024 << info->spb->s_log_block_size);
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
 
@@ -107,6 +107,7 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
   {
     ext2ReadFileContent(info, k_ino,
                         (char*)(ph_to_load->p_paddr - ph_to_load->p_offset),
+                        0,
                         k_ino->i_size);
     if (ph_to_load->p_memsz > ph_to_load->p_filesz)
       memset((char*)ph_to_load->p_paddr + ph_to_load->p_filesz, 0,

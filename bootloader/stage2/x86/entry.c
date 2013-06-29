@@ -59,7 +59,7 @@ static void* loadModuleOnExt2(struct Ext2Infos* infos,
   char* data = malloc_page_aligned(len);
   *end_addr = (u64)(data + len);
 
-  ext2ReadFileContent(infos, module_ino, data, module_ino->i_size);
+  ext2ReadFileContent(infos, module_ino, data, 0, module_ino->i_size);
 
   return data;
 }
@@ -104,7 +104,10 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
 
   char config_buff[CONFIG_FILE_SIZE_MAX];
   char* config_file = config_buff;
-  ext2ReadFileContent(&infos, config_ino, config_file, config_ino->i_size);
+
+  if (config_ino->i_size > CONFIG_FILE_SIZE_MAX)
+    abort("Config file is too big");
+  ext2ReadFileContent(&infos, config_ino, config_file, 0, config_ino->i_size);
 
   multiboot_info_t info;
   struct multiboot_header* multi_h = 0;
