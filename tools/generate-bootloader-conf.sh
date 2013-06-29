@@ -37,11 +37,11 @@ done
 case $BOOTLOADER in
   "mikrob")
     rm -f $BOOTLOADER_CONFIG_FILE
+    echo "k mikro $KERNEL_ARGS" >> $BOOTLOADER_CONFIG_FILE
     for d in $BOOT_DAEMONS
     do
       echo "m $d" >> $BOOTLOADER_CONFIG_FILE
     done
-    echo "k mikro $KERNEL_ARGS" >> $BOOTLOADER_CONFIG_FILE
     echo "b" >> $BOOTLOADER_CONFIG_FILE
     ;;
   "extlinux")

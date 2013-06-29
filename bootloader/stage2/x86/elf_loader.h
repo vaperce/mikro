@@ -24,6 +24,7 @@
 # endif
 
 ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
+                  void** kernel_end_addr,
                   struct e820entry* mem_map, u32 entry_number);
 
 #endif /* !ELF_H_ */

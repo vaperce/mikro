@@ -24,23 +24,16 @@ static int elfValidateLoadAddr(size_t begin_addr,
     abort("Loading of kernel in low mem is not supported");
 
   for (u32 i = 0; i < entry_number; i++)
-  {
     if (mem_map[i].type == E820_FREE)
-    {
       if (begin_addr >= mem_map[i].addr &&
           end_addr <= (mem_map[i].addr + mem_map[i].len))
-      {
-          if (end_addr >= (size_t)get_mem_limit())
-            return 0;
           return 1;
-      }
-    }
-  }
 
   return 0;
 }
 
 ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
+                      void** kernel_end_addr,
                       struct e820entry* mem_map, u32 entry_number)
 {
   char buff[k_ino->i_size];
@@ -63,6 +56,8 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
 
       memcpy((void*)ph->p_paddr, buff + ph->p_offset, ph->p_filesz);
       memset((char*)ph->p_paddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
+
+      *kernel_end_addr = MAX(*kernel_end_addr, (void*)(ph->p_paddr + ph->p_memsz));
     }
   }
 
@@ -70,6 +65,7 @@ ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
 }
 
 ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
+                  void** kernel_end_addr,
                   struct e820entry* mem_map, u32 entry_number)
 {
   /* Load only the first block, it is probably enough for header and PH */
@@ -116,9 +112,11 @@ ELF_EHDR* elfLoad(struct Ext2Infos* info, struct Ext2Inode* k_ino,
       memset((char*)ph_to_load->p_paddr + ph_to_load->p_filesz, 0,
              ph_to_load->p_memsz - ph_to_load->p_filesz);
 
+    *kernel_end_addr = (void*)(ph_to_load->p_paddr + ph_to_load->p_memsz);
+
     /* Kernel should be loaded by now */
     return (ELF_EHDR*)(ph_to_load->p_paddr - ph_to_load->p_offset);
   }
 
-  return elfLoadCopy(info, k_ino, mem_map, entry_number);
+  return elfLoadCopy(info, k_ino, kernel_end_addr, mem_map, entry_number);
 }

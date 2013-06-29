@@ -29,6 +29,7 @@
 static ELF_EHDR* loadKernelOnExt2(struct Ext2Infos* infos,
                                   struct Ext2Inode* root_ino,
                                   const char* k_name,
+                                  void** kernel_end_addr,
                                   struct e820entry* mem_map,
                                   u32 entry_number)
 {
@@ -39,7 +40,7 @@ static ELF_EHDR* loadKernelOnExt2(struct Ext2Infos* infos,
   if (kernel_ino == 0)
     abort("Kernel image not found.");
 
-  return elfLoad(infos, kernel_ino, mem_map, entry_number);
+  return elfLoad(infos, kernel_ino, kernel_end_addr, mem_map, entry_number);
 }
 
 static void* loadModuleOnExt2(struct Ext2Infos* infos,
@@ -105,13 +106,10 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
   char* config_file = config_buff;
   ext2ReadFileContent(&infos, config_ino, config_file, config_ino->i_size);
 
-  ELF_EHDR* elf_h = 0;
-
-  /* Add infos to the multiboot header */
   multiboot_info_t info;
-  struct multiboot_header* multi_h =
-                           findMultibootHeader((char*)elf_h);
-  fillMultibootInfo(multi_h, &info, mem_map, entry_number);
+  struct multiboot_header* multi_h = 0;
+  ELF_EHDR* elf_h = 0;
+  void* kernel_end_addr = 0;
 
   while (1)
   {
@@ -137,11 +135,15 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
           config_file[0] = 0;
           config_file++;
 
-          addMultibootCommandLine(&info, cmd_line);
           log_display_string("=> Load kernel ");
           log_display_string(k_name);
-          elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
+          elf_h = loadKernelOnExt2(&infos, root_ino, k_name,
+                                   &kernel_end_addr, mem_map, entry_number);
           log_display_string(" - OK\n");
+          allocator_init(kernel_end_addr);
+          multi_h = findMultibootHeader((char*)elf_h);
+          fillMultibootInfo(multi_h, &info, mem_map, entry_number);
+          addMultibootCommandLine(&info, cmd_line);
           break;
         }
       case ('b'):
@@ -152,6 +154,9 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
         }
       case ('m'):
         {
+          if (!elf_h)
+            abort("Kernel must be loaded before modules\n");
+
           char* m_name = &(config_file[2]);
 
           while (config_file[0] != '\n')
@@ -183,9 +188,6 @@ void entry(struct e820entry* mem_map, u32 entry_number)
 
   log_init();
   log_display_string("mikrob - Stage 2\n\n");
-
-  if (allocator_init(mem_map, entry_number) != 0)
-    abort("Could not init the early allocator");
 
   /* Save the memory map to a safe location */
   memcpy(saved_mem_map, mem_map, sizeof (struct e820entry) * entry_number);

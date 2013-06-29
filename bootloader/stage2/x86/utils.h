@@ -11,6 +11,8 @@
 
 # include <types.hh>
 
+# define MAX(A,B) ((A) > (B) ? (A) : (B))
+
 void* memcpy(void* s1, void* s2, unsigned int n);
 
 void* memset(void* s1, u8 c, unsigned int n);
