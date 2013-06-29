@@ -6,9 +6,10 @@
  *
  */
 
+#include "abort.h"
 #include "allocator.h"
 
-static void* mem_limit;
+static void* mem_limit = 0;
 
 int allocator_init(struct e820entry* mem_map, u32 entry_number)
 {
@@ -36,12 +37,18 @@ int allocator_init(struct e820entry* mem_map, u32 entry_number)
 
 void* malloc(size_t sz)
 {
+  if (!mem_limit)
+    abort("Trying to allocate data before allocator init");
+
   mem_limit = (char*)mem_limit - sz;
   return mem_limit;
 }
 
 void* malloc_page_aligned(size_t sz)
 {
+  if (!mem_limit)
+    abort("Trying to allocate data before allocator init");
+
   mem_limit = (char*)mem_limit - sz;
   mem_limit = (void*)(~0xfff & (size_t)mem_limit);
   return mem_limit;
