@@ -39,7 +39,7 @@ static int elfValidateLoadAddr(size_t begin_addr,
 ELF_EHDR* elfLoadCopy(struct Ext2Infos* info, struct Ext2Inode* k_ino,
                       struct e820entry* mem_map, u32 entry_number)
 {
-  char* buff = malloc(k_ino->i_size);
+  char buff[k_ino->i_size];
   ELF_EHDR* header = (ELF_EHDR*)buff;
 
   log_display_number((u32)buff, 16);

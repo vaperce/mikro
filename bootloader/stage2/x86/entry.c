@@ -24,7 +24,7 @@
 #include "entry.h"
 
 #define CONFIG_FILE_NAME "mikrob.conf"
-#define CONFIG_FILE_SIZE_MAX 4096
+#define CONFIG_FILE_SIZE_MAX 2048
 
 static ELF_EHDR* loadKernelOnExt2(struct Ext2Infos* infos,
                                   struct Ext2Inode* root_ino,
@@ -101,7 +101,8 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
                                                     config_ino_buff,
                                                     CONFIG_FILE_NAME);
 
-  char* config_file = malloc(CONFIG_FILE_SIZE_MAX);
+  char config_buff[CONFIG_FILE_SIZE_MAX];
+  char* config_file = config_buff;
   ext2ReadFileContent(&infos, config_ino, config_file, config_ino->i_size);
 
   ELF_EHDR* elf_h = 0;
@@ -136,6 +137,7 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
           config_file[0] = 0;
           config_file++;
 
+          dump_memory_map(mem_map, entry_number);
           addMultibootCommandLine(&info, cmd_line);
           elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
           break;
@@ -170,6 +172,9 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
 
 void entry(struct e820entry* mem_map, u32 entry_number)
 {
+  char* buff[512];
+  struct e820entry saved_mem_map[entry_number];
+
   log_init();
   log_display_string("Mikro-bootloader - Stage 2\n\n");
 
@@ -177,13 +182,11 @@ void entry(struct e820entry* mem_map, u32 entry_number)
     abort("Could not init the early allocator");
 
   /* Save the memory map to a safe location */
-  struct e820entry* saved_mem_map = malloc(sizeof (struct e820entry) * entry_number);
   memcpy(saved_mem_map, mem_map, sizeof (struct e820entry) * entry_number);
   mem_map = saved_mem_map;
 
   dump_memory_map(mem_map, entry_number);
 
-  char* buff = malloc(sizeof (char) * 512);
   enum Drive drv = Master;
   struct BootSector* bsector = (struct BootSector*)buff;
   u32 lba_start = 0;
