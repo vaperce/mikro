@@ -137,13 +137,16 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
           config_file[0] = 0;
           config_file++;
 
-          dump_memory_map(mem_map, entry_number);
           addMultibootCommandLine(&info, cmd_line);
+          log_display_string("=> Load kernel ");
+          log_display_string(k_name);
           elf_h = loadKernelOnExt2(&infos, root_ino, k_name, mem_map, entry_number);
+          log_display_string(" - OK\n");
           break;
         }
       case ('b'):
         {
+          log_display_string("=> Booting the kernel...\n");
           boot(elf_h, &info);
           break;
         }
@@ -157,7 +160,10 @@ static void parse_config_file(u64 lba_start, struct e820entry* mem_map,
           config_file++;
 
           u64 end = 0;
+          log_display_string("=> Load module ");
+          log_display_string(m_name);
           void* start = loadModuleOnExt2(&infos, root_ino, m_name, &end);
+          log_display_string(" - OK\n");
           addMultibootModule(&info, start, (void*)end, m_name);
           break;
         }
@@ -176,7 +182,7 @@ void entry(struct e820entry* mem_map, u32 entry_number)
   struct e820entry saved_mem_map[entry_number];
 
   log_init();
-  log_display_string("Mikro-bootloader - Stage 2\n\n");
+  log_display_string("mikrob - Stage 2\n\n");
 
   if (allocator_init(mem_map, entry_number) != 0)
     abort("Could not init the early allocator");
