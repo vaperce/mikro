@@ -51,6 +51,7 @@ Mapping maps[] = {
     (size_t) &_bootstack - 0x1000
   },
 
+#if 0
   /* Video Memory */
   {
     KERNEL_VIDEO_MEM,
@@ -58,6 +59,7 @@ Mapping maps[] = {
     Mapping::NONE,
     KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM
   },
+#endif
 
   /* Kernel Binary */
   {
@@ -484,9 +486,9 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   }
 
   /* Init mappings */
-  maps[3].paddr = kmap.paddr;
-  maps[3].nrPages = kmap.binSize >> 12;
-  for (int i = 4; i < 8; i++)
+  maps[2].paddr = kmap.paddr;
+  maps[2].nrPages = kmap.binSize >> 12;
+  for (int i = 3; i < 8; i++)
     maps[i].paddr += kmap.paddr + kmap.binSize;
 
   PagingInit pagingInit(maps, 8, KERNEL_ZONE_NORMAL_START);
@@ -514,6 +516,11 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   Mapping *preallocMap = pagingInit.prealloc4PhysAllocator();
   preallocMap->paddr = (size_t) _tools.bestArea(info,
       kmap.paddr + kmap.binSize + kmap.dataSize, preallocMap->nrPages << 12);
+  if (!preallocMap->paddr)
+  {
+    log::fatal("Paging") << "No room for paging medatas";
+    panic();
+  }
   preallocMap->vaddr = KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM_END +
     ((KERNEL_NR_PT + KRESERVE_START + KERNEL_START_NR_PAGES + 1) << 12);
 
