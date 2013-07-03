@@ -19,9 +19,8 @@ namespace mem
       NONE = 0x0,
       FREEABLE = 0x1,
       SYS_RESERVED = 0x2,
-      ZONE_DMA = 0x4,
-      KERNEL_RESERVE = 0x8,
-      START_ALLOCATOR = 0x10
+      KERNEL_RESERVE = 0x4,
+      START_ALLOCATOR = 0x8
     };
 
     size_t paddr;

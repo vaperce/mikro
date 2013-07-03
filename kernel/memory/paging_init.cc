@@ -152,6 +152,10 @@ bool PagingInit::initPhysAllocators()
         _zoneNormalBegin, _maxAddr))
     return false;
 
+  if (!pi.physAllocator.realNrPages() > _preallocMapping.nrPages *
+      (0x1000 / sizeof(void *)))
+    return false;
+
   for (u32 i = 0; i < _nrMappings; i++)
     if (!(_mappings[i].flags & Mapping::KERNEL_RESERVE) &&
         !(_mappings[i].flags & Mapping::START_ALLOCATOR))
@@ -170,9 +174,7 @@ bool PagingInit::mapModules(multiboot_info_t *info)
 
   Mapping map_temp;
   map_temp.vaddr = _preallocMapping.vaddr + (_preallocMapping.nrPages << 12);
-#ifndef MIKRO_ZONE_DMA
   map_temp.flags = Mapping::FREEABLE;
-#endif /* !MIKRO_ZONE_DMA */
 
   for (u32 i = 0; i < info->mods_count; i++)
   {
@@ -188,13 +190,6 @@ bool PagingInit::mapModules(multiboot_info_t *info)
         (void *) map_temp.vaddr,
         map_temp.nrPages,
         READ);
-
-#ifdef MIKRO_ZONE_DMA
-    if (map_temp.paddr < _zoneNormalBegin)
-      map_temp.flags = Mapping::FREEABLE | Mapping::ZONE_DMA;
-    else
-      map_temp.flags = Mapping::FREEABLE;
-#endif /* MIKRO_ZONE_DMA */
 
     if (!doAllocation(&map_temp))
       return false;
@@ -281,8 +276,7 @@ bool PagingInit::doAllocation(Mapping *mapping)
     {
       pmas = pi.physAllocator.earlyAllocate(
           mapping->paddr,
-          mapping->nrPages,
-          mapping->flags & Mapping::ZONE_DMA
+          mapping->nrPages
           );
 
       if (!pmas)

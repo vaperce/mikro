@@ -124,6 +124,16 @@ namespace mem
       static u8 computeOrder(size_t nrPage);
 
     private:
+      class AllocItem;
+
+      struct Area
+      {
+        size_t begin;
+        AllocItem **itemRefs;
+        size_t maxRefs;
+      };
+
+
       class AllocItem
         : public PMemArea, public ListEmbeddedItem<AllocItem>
       {
@@ -141,11 +151,20 @@ namespace mem
           void setOrder(u8 order)
           {
             _order = order;
+            _paddr_end = (void *) ((size_t) _paddr_begin +
+                ((1 << order) << 12));
           }
 
           size_t areaID()
           {
             return _areaID;
+          }
+
+          void check(Area *areas)
+          {
+            assert((size_t) _paddr_begin >= areas[_areaID].begin);
+            assert((size_t) _paddr_end < areas[_areaID].begin +
+                (areas[_areaID].maxRefs << 12));
           }
 
           AllocItem *split();
@@ -154,13 +173,6 @@ namespace mem
         private:
           u8 _order;
           size_t _areaID;
-      };
-
-      struct Area
-      {
-        size_t begin;
-        AllocItem **itemRefs;
-        size_t maxRefs;
       };
 
       /*
@@ -197,8 +209,7 @@ namespace mem
       bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
           size_t zoneNormalBegin, size_t maxAddr);
 
-      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages,
-          bool zoneDMA = false);
+      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages);
       List<PMemArea *> *allocate(size_t nrPages, u16 flags);
       void deallocate(List<PMemArea *> *pmas);
 
@@ -217,6 +228,15 @@ namespace mem
         return _zoneReserved.deallocate(pma);
       }
 #endif
+
+      size_t realNrPages()
+      {
+        return _zoneNormal.realNrPages()
+#ifdef MIKRO_ZONE_DMA
+          + _zoneDMA.realNrPages()
+#endif /* MIKRO_ZONE_DMA */
+        ;
+      }
 
     private:
 #ifdef MIKRO_ZONE_DMA

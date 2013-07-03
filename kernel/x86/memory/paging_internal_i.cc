@@ -39,7 +39,7 @@ Mapping maps[] = {
   {
     KERNEL_SMP_PAGE,
     1,
-    Mapping::ZONE_DMA | Mapping::FREEABLE | Mapping::SYS_RESERVED,
+    Mapping::FREEABLE | Mapping::SYS_RESERVED,
     0x0
   },
 
@@ -47,7 +47,7 @@ Mapping maps[] = {
   {
     VIRT2PHYS((size_t) &_bootstack) - 0x1000,
     1,
-    Mapping::FREEABLE | Mapping::ZONE_DMA,
+    Mapping::FREEABLE,
     (size_t) &_bootstack - 0x1000
   },
 
@@ -488,10 +488,10 @@ void PagingInternalImpl<x86>::init(multiboot_info_t *info)
   /* Init mappings */
   maps[2].paddr = kmap.paddr;
   maps[2].nrPages = kmap.binSize >> 12;
-  for (int i = 3; i < 8; i++)
+  for (int i = 3; i < 7; i++)
     maps[i].paddr += kmap.paddr + kmap.binSize;
 
-  PagingInit pagingInit(maps, 8, KERNEL_ZONE_NORMAL_START);
+  PagingInit pagingInit(maps, 7, KERNEL_ZONE_NORMAL_START);
 
   /* Other init */
   if (!pagingInit.initStartAllocator())

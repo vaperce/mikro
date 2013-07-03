@@ -223,10 +223,14 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
       splitedAAddr = curAAddr + (1 << curOrder);
 
       if (splitedAAddr >= area->maxRefs)
+      {
         item->setOrder(curOrder);
+        item->check(_areas);
+      }
       else
       {
         AllocItem *splited = item->split();
+        splited->check(_areas);
         area->itemRefs[splitedAAddr] = splited;
         _buckets[curOrder + 1].erase(item);
 
@@ -289,6 +293,7 @@ PMemArea *StdAllocator::allocate(int order)
           AllocItem *splited = _buckets[curOrder].pop_front();
 
           res = splited->split();
+          res->check(_areas);
           assert(res);
 
           _buckets[order].push_front(splited);
@@ -298,6 +303,7 @@ PMemArea *StdAllocator::allocate(int order)
         {
           AllocItem *splited1 = _buckets[curOrder].pop_front();
           AllocItem *splited2 = splited1->split();
+          splited2->check(_areas);
 
           assert(splited2);
 
@@ -342,6 +348,7 @@ void StdAllocator::deallocate(PMemArea *pma)
 
   while (curOrder < PALLOC_MAXBUCKET - 1)
   {
+    item->check(_areas);
     buddy = findBuddy(item, buddyFirst);
 
     if (!buddy || buddy->order() != curOrder)
@@ -355,6 +362,7 @@ void StdAllocator::deallocate(PMemArea *pma)
       if (buddyFirst)
       {
         buddy->merge();
+        buddy->check(_areas);
         delete item;
 
         item = buddy;
@@ -362,6 +370,7 @@ void StdAllocator::deallocate(PMemArea *pma)
       else
       {
         item->merge();
+        item->check(_areas);
         delete buddy;
       }
 
@@ -401,6 +410,7 @@ StdAllocator::AllocItem *StdAllocator::findBuddy(StdAllocator::AllocItem *item,
   assert((size_t) item->begin() >= area->begin);
 
   size_t itemAAddr = ((size_t) item->begin() - area->begin) >> 12;
+  assert(itemAAddr < area->maxRefs);
   size_t buddyAAddr = itemAAddr ^ (1 << item->order());
 
   if (buddyAAddr >= area->maxRefs)
@@ -433,7 +443,7 @@ bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
   if (!_zoneDMA.init(0x0, (zoneNormalBegin >> 12), allocatableAreas, prealloc))
     return false;
 
-  prealloc = (size_t *) prealloc + _zoneDMA.realNrPages();
+  prealloc = ((size_t *) prealloc) + _zoneDMA.realNrPages();
 #endif /* MIKRO_ZONE_DMA */
 
   if (!_zoneNormal.init(zoneNormalBegin, (maxAddr >> 12) + 1, allocatableAreas,
@@ -442,8 +452,7 @@ bool PhysAllocator::init(Set<PMemArea> &allocatableAreas, void *prealloc,
 
   return true;
 }
-List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
-    bool zoneDMA)
+List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages)
 {
   // FIXME
   List<PMemArea *> *res = new List<PMemArea*>(CRITICAL);
@@ -454,11 +463,9 @@ List<PMemArea *> *PhysAllocator::earlyAllocate(size_t paddr, size_t nrPages,
   PMemArea *pma = 0;
 
 #ifdef MIKRO_ZONE_DMA
-  if (zoneDMA)
+  if (paddr < pi.impl.dmaEnd)
     pma = _zoneDMA.earlyAllocate(paddr, nrPages);
   else
-#else /* MIKRO_ZONE_DMA */
-  (void) zoneDMA;
 #endif /* MIKRO_ZONE_DMA */
     pma = _zoneNormal.earlyAllocate(paddr, nrPages);
 
