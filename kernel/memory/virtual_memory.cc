@@ -37,7 +37,7 @@ bool VMemAreas::fitIn(unsigned long addr, size_t nrPages, bool kernel)
   {
     if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
     {
-      if (addr >= beginAddr &&
+      if (addr >= beginAddr && itNext != end() &&
           addr + (nrPages << 12) <= (unsigned long) (*itNext).begin())
         return true;
     }
@@ -74,7 +74,7 @@ void *VMemAreas::findRoom(size_t nrPages, bool kernel)
   }
   else
   {
-    beginAddr = USER_AS_BEGIN;
+    beginAddr = USER_AS_ANON_BEGIN;
     endAddr = USER_AS_END;
   }
 
@@ -87,7 +87,7 @@ void *VMemAreas::findRoom(size_t nrPages, bool kernel)
   for (Set<VMemArea>::Iterator it = begin(); it != end(); ++it,
       ++itNext)
   {
-    if (it == begin() && (unsigned long) (*it).begin() != beginAddr)
+    if (it == begin() && (unsigned long) (*it).begin() > beginAddr)
     {
       if (((unsigned long) (*it).begin() - beginAddr) >> 12 >= nrPages)
         return (void *) beginAddr;

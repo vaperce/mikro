@@ -52,7 +52,7 @@ bool RSDPManager::init()
       return false;
 
     _rsdp_ptr = _searchRSDPinZone(_rsdp_page_addr, 0x400);
-    if (_rsdp_ptr && _checksum_acpi1())
+    if (_rsdp_ptr)
       return true;
 
     mem::kernelAD.munmap(_rsdp_page_addr);
@@ -63,7 +63,7 @@ bool RSDPManager::init()
     return false;
 
   _rsdp_ptr = _searchRSDPinZone(_rsdp_page_addr, 0x20000);
-  if (_rsdp_ptr && _checksum_acpi1())
+  if (_rsdp_ptr)
   {
     void* phys_rsdp = (void*)((char*)_rsdp_ptr - (char*)_rsdp_page_addr + 0xe0000);
     void* phys_aligned_addr = mem::tools::alignOnPage(phys_rsdp);
@@ -79,20 +79,17 @@ bool RSDPManager::init()
   return false;
 }
 
-bool RSDPManager::_checksum_acpi1()
-{
-  return (acpi::checksum(_rsdp_ptr, 20) == 0);
-}
-
 struct Rsdp* RSDPManager::_searchRSDPinZone(void* addr, size_t len)
 {
   char* addr_ptr = (char*)addr;
+  char* limit = addr_ptr + len;
 
-  for ( ; len; len--, addr_ptr++)
+  for ( ; addr_ptr < limit; addr_ptr += 16)
   {
     if (addr_ptr[0] == ACPI_RSDP_SIGN_STR[0])
     {
-      if (strncmp(addr_ptr, ACPI_RSDP_SIGN_STR, ACPI_RSDP_SIGN_STR_LEN ) == 0)
+      if (strncmp(addr_ptr, ACPI_RSDP_SIGN_STR, ACPI_RSDP_SIGN_STR_LEN) == 0
+          && acpi::checksum(addr_ptr, 20) == 0)
         return (struct Rsdp*)addr_ptr;
     }
   }

@@ -10,10 +10,11 @@
 # define SYSCALL_HH_
 
 # define SYS_MMAP 0
-# define SYS_MUNMAP 1
-# define SYS_MAP_CHANGE_RIGHTS 2
-# define SYS_RECEIVE 3
-# define SYS_SEND 4
+# define SYS_MMAP_PHYS 1
+# define SYS_MUNMAP 2
+# define SYS_MAP_CHANGE_RIGHTS 3
+# define SYS_RECEIVE 4
+# define SYS_SEND 5
 
 # define SYSCALL_COMMON_LAST SYS_SEND
 
@@ -48,12 +49,13 @@ namespace syscall
 
 /* Begin common syscall list */
 void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
+void* sys_mmap_phys(void* vaddr, void *paddr, const size_t nrPages, u16 flags);
 int sys_munmap(void* vaddr);
 int sys_map_change_rights(void* vaddr, u16 flags);
 int sys_receive(void* vaddr, size_t size);
 int sys_send(size_t pid, void* vaddr, size_t size);
 # ifdef DEBUG_SYSCALL
-int sys_debug(char *str);
+int sys_debug(const char *str);
 # endif /* DEBUG_SYSCALL */
 
 #endif /* !SYSCALL_HH_ */

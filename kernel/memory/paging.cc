@@ -183,12 +183,11 @@ bool AddressSpace::munmap(void *vaddr)
   _lock.lock();
   Set<VMemArea>::Iterator it = _vmas.find(VMemArea(0, vaddr, 1));
 
-  if (it == _vmas.end() || !(*it).getPMAS())
+  if (it == _vmas.end())
+  {
+    _lock.unlock();
     return false;
-
-  List<PMemArea *> *pmas = (*it).getPMAS();
-
-  _vmas.erase(it);
+  }
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
@@ -196,14 +195,40 @@ bool AddressSpace::munmap(void *vaddr)
   }
   else
   {
+    List<PMemArea *> *pmas = (*it).getPMAS();
+    if (!pmas)
+    {
+      _lock.unlock();
+      return false;
+    }
+
     pi.physAllocator.deallocate(pmas);
     // TODO: fix this issue
-    delete pmas;
+    //delete pmas;
   }
 
+  pi.impl.pageTableUser.free(_vaddr_pdt, vaddr, (*it).nrPages());
+  _vmas.erase(it);
   _lock.unlock();
 
   return true;
+}
+
+void AddressSpace::mmapVM86()
+{
+  _lock.lock();
+
+  assert(pi.impl.pageTableUser.add(_vaddr_pdt, (void *) 0x0, (void *) 0x0, 1,
+        READ | WRITE | EXEC));
+
+  _lock.unlock();
+}
+
+void AddressSpace::munmapVM86()
+{
+  _lock.lock();
+  assert(pi.impl.pageTableUser.free(_vaddr_pdt, (void *) 0x0, 1));
+  _lock.unlock();
 }
 
 void *AddressSpace::mmapHandleVirtual(void *vaddr, const size_t nrPages,
@@ -455,16 +480,11 @@ bool KernelAddressSpace::munmap(void *vaddr)
   Set<VMemArea>::Iterator it = pi.kASInternal.kernelVMAS.find(
       VMemArea(0, vaddr, 1));
 
-  if (it == pi.kASInternal.kernelVMAS.end() || !(*it).getPMAS())
+  if (it == pi.kASInternal.kernelVMAS.end())
   {
     pi.kASInternal.lock.unlock();
     return false;
   }
-
-  pi.impl.pageTableKernel.free(vaddr, (*it).nrPages());
-  pi.kASInternal.kernelVMAS.erase(it);
-
-  List<PMemArea *> *pmas = (*it).getPMAS();
 
   if ((*it).getFlag(VMemArea::ZONE_RESERVED))
   {
@@ -472,10 +492,20 @@ bool KernelAddressSpace::munmap(void *vaddr)
   }
   else
   {
+    List<PMemArea *> *pmas = (*it).getPMAS();
+    if (!pmas)
+    {
+      pi.kASInternal.lock.unlock();
+      return false;
+    }
+
     pi.physAllocator.deallocate(pmas);
+    // TODO: fix this issue
     //delete pmas;
   }
 
+  pi.impl.pageTableKernel.free(vaddr, (*it).nrPages());
+  pi.kASInternal.kernelVMAS.erase(it);
   pi.kASInternal.lock.unlock();
 
   return true;

@@ -24,7 +24,6 @@ namespace acpi
 
       RSDPManager* rsdp;
       RSDTManager* rsdt;
-      MADTManager* madt;
   };
 
   extern ACPIManager manager;

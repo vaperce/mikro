@@ -14,6 +14,7 @@
 #define KERNEL_AS_END             0xFFFFFFFF
 
 #define USER_AS_BEGIN             0x1000
+#define USER_AS_ANON_BEGIN        0x10000
 #define USER_AS_END               0xFFFFFFFF
 
 #endif /* !MIKRO64 */

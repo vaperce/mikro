@@ -12,11 +12,28 @@
 # include <compiler_tools.hh>
 # include <arch_template.hh>
 # include <arch/pic_manager.hh>
-# include <arch/pit_manager.hh>
 # include <arch/asm.hh>
+# include <interrupt.hh>
 # include <irq_common.hh>
 
 # define IRQ_VECTOR_SIZE 256
+
+# define IRQ_VECTOR_DOUBLEFAULT 0x8
+# define IRQ_VECTOR_GPE 0xd
+# define IRQ_VECTOR_PAGEFAULT 0xe
+
+# define IRQ_VECTOR_PIC_BASE 0x40
+# define IRQ_VECTOR_PIC_MASTER_BASE IRQ_VECTOR_PIC_BASE
+# define IRQ_VECTOR_PIC_SLAVE_BASE (IRQ_VECTOR_PIC_BASE + 8)
+# define IRQ_VECTOR_IOAPIC_BASE (IRQ_VECTOR_PIC_BASE)
+
+# define IRQ_VECTOR_PIT (IRQ_VECTOR_IOAPIC_BASE + 0)
+# define IRQ_VECTOR_KEYBOARD (IRQ_VECTOR_IOAPIC_BASE + 1)
+
+# define IRQ_VECTOR_SYSCALL 0x80
+
+# define IRQ_VECTOR_LAPIC_BASE 0x90
+
 
 namespace irq
 {
@@ -67,18 +84,16 @@ namespace irq
       void init();
       void initAp();
       bool setHandler(u32 num, irq_handler h);
+      bool setInterrupt(u32 num, Interrupt* i);
+      Interrupt* getInterrupt(u32 num);
 
-      /* Set get */
       RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
 
-      PicManager pic_manager;
-      PitManager pit_manager;
-
     private:
+      void _initGlobalInterruptManager();
       void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
-      RegsDump* __percpu _cur_regs;
 
       struct Idt
       {

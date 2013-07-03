@@ -200,6 +200,7 @@ void PageTableKernel::change(void *vaddr, size_t nrPages, u16 rights)
   for (size_t i = 0; i < nrPages; i++)
   {
     _basics.pt_change(pte, 0, rights | KERNEL | NO_CHANGE);
+    asmf::mem::invlpg(vaddr);
 
     pte++;
   }
@@ -258,15 +259,14 @@ bool PageTableUser::add(void *pd_vaddr, void *paddr, void *vaddr,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 
@@ -322,15 +322,14 @@ bool PageTableUser::change(void *pd_vaddr, void *vaddr, size_t nrPages,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 
@@ -388,15 +387,14 @@ bool PageTableUser::free(void *pd_vaddr, void *vaddr,
   Pde *pde = (Pde *) pd_vaddr;
   pde += _basics.pdt_offset(vaddr);
 
-  u32 bound_pdt = PagingTools::divUp(nrPages, 0x400);
   u32 bound_pt;
 
-  for (size_t i = 0; i < bound_pdt; i++)
+  while (nrPages)
   {
-    if (nrPages > 0x400 + off_tab)
-      bound_pt = 0x400 - off_tab;
-    else
+    if (nrPages + off_tab <= 0x400)
       bound_pt = nrPages;
+    else
+      bound_pt = 0x400 - off_tab;
 
     nrPages -= bound_pt;
 

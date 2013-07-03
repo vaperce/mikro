@@ -137,6 +137,20 @@ namespace mem
         return _paddr_pdt;
       }
 
+      /**
+       * \fn mmapVM86
+       * \brief map needed page for VM86
+       *
+       */
+      void mmapVM86();
+
+      /**
+       * \fn munmapVM86
+       * \brief unmap needed page for VM86
+       *
+       */
+      void munmapVM86();
+
     private:
       AddressSpace()
       { }

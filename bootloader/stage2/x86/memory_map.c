@@ -31,5 +31,5 @@ void dump_memory_map(struct e820entry* mmap, u32 entry_number)
       log_display_string("Reserved");
     log_display_string("\n");
   }
-
+  log_display_string("\n");
 }

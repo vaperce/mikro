@@ -23,6 +23,7 @@
 #include <gdbstub.hh>
 #include <syscall.hh>
 #include <options.hh>
+#include <arch/timer_i.hh>
 
 #include <init.hh>
 
@@ -34,8 +35,6 @@ int initBsp(multiboot_info_t* info)
 
   cpu::info.init();
   mem::manager.arch.initEarly();
-  irq::manager.init();
-  syscall::manager.init();
 
   if (config::options.getByName("gdb"))
     debug::gdbStub.init();
@@ -43,17 +42,14 @@ int initBsp(multiboot_info_t* info)
   mem::initPaging(info);
   mem::manager.init();
 
-  if (acpi::manager.init())
-  {
-    smp::manager.init();
-    acpi::manager.release();
-  }
-  else
-  {
-    log::warn("SMP") << "Unable to find infos about CPU(s)";
-  }
+  acpi::manager.init();
+  smp::info->init();
+  irq::manager.init();
+  syscall::manager.init();
+  smp::manager.init();
 
   cpu::features.init();
+  time::init();
   task::manager.init();
 
   return 1;
@@ -64,17 +60,11 @@ int initAp(u32 id)
   cpu::info.init();
   irq::manager.initAp();
   mem::manager.init();
-  smp::initCpuVar();
-
-  cpu::myself = new cpu::CPU(id);
-  if (!cpu::myself)
-  {
-    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
-    panic();
-  }
-
-  cpu::cpus[id] = cpu::myself;
+  smp::initCpuVar(id);
+  smp::lapic->init();
+  smp::info->configureLAPICLines();
   cpu::features.init();
+  time::init();
   task::manager.init();
 
   return 1;

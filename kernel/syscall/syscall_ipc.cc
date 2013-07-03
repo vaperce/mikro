@@ -17,9 +17,8 @@ int sys_receive(void* vaddr, size_t size)
 {
   task::Task* task = cpu::myself->current_task;
 
-  if ((size_t) vaddr >= KERNEL_AS_BEGIN)
-    return -1;
-  if (size > 0x1000)
+  if ((size_t) vaddr >= KERNEL_AS_BEGIN ||
+      (size_t) vaddr + size >= KERNEL_AS_BEGIN)
     return -1;
 
   if (!task->unsetAndCheckStatus(task::RUNNING))
@@ -54,7 +53,6 @@ int sys_send(size_t pid, void* vaddr, size_t size)
   if (!taskReceive || taskReceive == taskSend)
     return -1;
 
-  // TODO: handle more than one page size
   if (taskReceive->getReceiveSize() < size + sizeof(size_t))
     return -1;
 

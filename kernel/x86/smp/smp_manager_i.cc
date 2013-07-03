@@ -10,15 +10,17 @@
 #include <logger.hh>
 #include <paging.hh>
 #include <arch/trampoline.hh>
-#include <arch/acpi.hh>
 #include <arch/asm.hh>
 #include <arch/percpu.hh>
 #include <cpu.hh>
+#include <cpu_info.hh>
 #include <init.hh>
 #include <scheduler.hh>
 #include <algorithm.hh>
 
+#include <arch/smp_info.hh>
 #include <arch/smp_manager_i.hh>
+#include <arch/ioapic_manager.hh>
 
 extern "C" char trampoline_start[];
 extern "C" char trampoline_end[];
@@ -37,9 +39,7 @@ extern "C" __asmcall void startAPKernel()
   wakeCPUCount++;
 
   log::debug("AP") << "Up!";
-
   initAp(myId);
-
   log::debug("AP") << "Init done";
 
   scheduler::scheduler.init();
@@ -49,47 +49,68 @@ namespace smp
 {
 
 SMPManagerImpl<x86>::SMPManagerImpl()
-  : lapic_manager(0)
+{
+}
+
+
+SMPManagerImpl<x86>::~SMPManagerImpl()
 {
 }
 
 void SMPManagerImpl<x86>::init()
 {
-  MPManager mp_manager;
-  u32 cpu_count = max(acpi::manager.madt->getCPUCount(), 1U);
+  u32 bsp_apic_id = 0;
+  u32 cpu_count = 0;
 
-  if (! mp_manager.init())
-    log::err("SMP") << "SMP init fail, continue in mono-processor mode";
-  else
-    log::info("SMP") << cpu_count << " logical CPU(s) found";
-
-  lapic_manager = LAPICManager((void*)mp_manager.getLocalApicAddr());
-
-  // FIXME: Time to perform some IOAPIC and LAPIC init
-
-  initCpuVar();
-
-  cpu::myself = new cpu::CPU(currentCpuId++);
-  cpu::cpus = new cpu::CPU*[cpu_count];
-
-  if (!cpu::cpus || !cpu::myself)
+  if (!smp::info)
   {
-    log::fatal("PANIC") << "Could not allocate memory for Cpu(s) objects.";
-    panic();
+    /* In this case, we have no IOAPIC */
+    /* But the CPU can have a local APIC ! */
+    cpu_count = 1;
+
+    if (cpu::info.arch.hasAPIC())
+    {
+      uint_ptr lapic_addr = smp::LAPICManager::getLAPICAddr();
+      smp::lapic = new LAPICManager((void*)lapic_addr);
+      smp::lapic->initHandlers();
+      smp::lapic->init();
+
+      /*
+       * In this configuration we have a PIC device connected
+       * to one of the local lines, unmask to receive interrupts
+       */
+      smp::lapic->unmask(LAPIC_VECTOR_LINT0);
+      smp::lapic->unmask(LAPIC_VECTOR_LINT1);
+    }
+  }
+  else
+  {
+    cpu_count = smp::info->getCpuCount();
+
+    if (!smp::info->getIOAPICCount() || !cpu::info.arch.hasAPIC())
+    {
+      // This case should be impossible...
+      log::fatal("SMP") << "SMP System with no IOAPIC or Local APIC";
+      panic();
+    }
+
+    smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
+    bsp_apic_id = smp::lapic->getAPICId();
+    smp::lapic->initHandlers();
+    smp::lapic->init();
+    smp::info->configureLAPICLines();
   }
 
-  cpu::cpus[currentCpuId - 1] = cpu::myself;
+  cpu::number = cpu_count;
+  log::info("SMP") << cpu_count << " logical CPU(s) found";
+  smp::initCpuVar(currentCpuId++);
 
   if (cpu_count > 1)
-  {
-    cpu::number = cpu_count;
-    _wakeAllAPs(mp_manager.getBSPApicID());
-  }
+    _wakeAllAPs(cpu_count, bsp_apic_id);
 }
 
-void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
+void SMPManagerImpl<x86>::_wakeAllAPs(u32 cpu_count, u8 bsp_id)
 {
-  u32 cpu_count = acpi::manager.madt->getCPUCount();
   wakeCPUCount = 1;
 
   // Prepare the trampoline
@@ -99,7 +120,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
 
   for (u32 i = 0; i < cpu_count; i++)
   {
-    u8 apic_id = acpi::manager.madt->getAPICid(i);
+    u8 apic_id = smp::info->getAPICId(i);
 
     /* Do not wake the current processor */
     if (apic_id == bsp_id)
@@ -109,7 +130,7 @@ void SMPManagerImpl<x86>::_wakeAllAPs(u8 bsp_id)
   }
 }
 
-void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
+void SMPManagerImpl<x86>::_wakeAP(u8 local_apic_id)
 {
   u32 currentCpuCount = wakeCPUCount;
   u32* trampoline_cr3 = (u32*)(TR_START_AP_ADDR + (trampolineCR3 - trampoline_start));
@@ -128,14 +149,14 @@ void SMPManagerImpl<x86>::_wakeAP(u32 local_apic_id)
   trampoline_jmp_addr[0] = (u32)startAPKernel;
 
   // INIT-SIPI-SIPI sequence
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::INIT, 0x0);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::StartUP,
-                        TR_START_AP_VECTOR);
-  lapic_manager.sendIPI(local_apic_id, LAPICManager::NoShorthand,
-                        LAPICManager::Physical, LAPICManager::StartUP,
-                        TR_START_AP_VECTOR);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::INIT, 0x0);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::StartUP,
+                      TR_START_AP_VECTOR);
+  smp::lapic->sendIPI(local_apic_id, LAPICManager::NoShorthand,
+                      LAPICManager::Physical, LAPICManager::StartUP,
+                      TR_START_AP_VECTOR);
 
   /* Wait for the AP */
   while (currentCpuCount == wakeCPUCount)

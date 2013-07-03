@@ -18,6 +18,14 @@ void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags)
   return task->getAS()->mmap(vaddr, nrPages, flags);
 }
 
+void* sys_mmap_phys(void* vaddr, void *paddr, const size_t nrPages, u16 flags)
+{
+  task::Task* task = cpu::myself->current_task;
+
+  assert(task != 0);
+  return task->getAS()->mmap(vaddr, paddr, nrPages, flags);
+}
+
 int sys_munmap(void* vaddr)
 {
   task::Task* task = cpu::myself->current_task;

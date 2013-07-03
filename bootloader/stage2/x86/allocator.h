@@ -11,8 +11,9 @@
 
 # include "memory_map.h"
 
-int allocator_init(struct e820entry* mem_map, u32 entry_number);
+# define PAGE_SIZE 4096
 
+void allocator_init(void* kernel_end_addr);
 void* malloc(size_t sz);
 void* malloc_page_aligned(size_t sz);
 void* get_mem_limit();

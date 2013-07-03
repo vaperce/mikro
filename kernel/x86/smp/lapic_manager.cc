@@ -9,23 +9,150 @@
 #include <paging.hh>
 #include <logger.hh>
 
+#include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
 
 namespace smp
 {
 
-LAPICManager::LAPICManager(void* addr)
-  : _addr (reinterpret_cast<volatile char*>(addr))
+LAPICManager* lapic = 0;
+
+static void __noreturn spurious_interrupt_handler(struct irq::RegsDump*)
 {
-  // consider the addr 0 as invalid
-  if (addr)
-    _addr = (volatile char*)mem::kernelAD.mmap(0, addr, 1, mem::READ | mem::WRITE);
+  log::fatal("LAPIC") << "Spurious interrupt - IRQ error";
+  panic();
+}
+
+static void __noreturn error_interrupt_handler(struct irq::RegsDump*)
+{
+  log::fatal("LAPIC") << "Error interrupt - IRQ error";
+  panic();
+}
+
+LAPICManager::LAPICManager(void* addr)
+{
+  assert(addr);
+  _addr = (volatile char*)mem::kernelAD.mmap(0, addr, 1, mem::READ | mem::WRITE);
+  assert(_addr);
 }
 
 LAPICManager::~LAPICManager()
 {
-  if (_addr)
-    mem::kernelAD.munmap((void*)_addr);
+  // _addr cannot be zero at this point
+  mem::kernelAD.munmap((void*)_addr);
+}
+
+void LAPICManager::acknowledge(u8)
+{
+  _setReg(LAPIC_EOI, 0);
+}
+
+void LAPICManager::mask(u8 intr)
+{
+  intr -= LAPIC_VECTOR_IRQ_BASE;
+  assert(intr < 6);
+  _maskReg(LAPIC_LVT_TIMER + intr * 0x10);
+}
+
+void LAPICManager::unmask(u8 intr)
+{
+  intr -= LAPIC_VECTOR_IRQ_BASE;
+  assert(intr < 6);
+  _unmaskReg(LAPIC_LVT_TIMER + intr * 0x10);
+}
+
+void LAPICManager::_maskReg(u32 reg)
+{
+  u32 val = _getReg(reg);
+  val |= LAPIC_MASK_IRQ;
+  _setReg(reg, val);
+}
+
+void LAPICManager::_unmaskReg(u32 reg)
+{
+  u32 val = _getReg(reg);
+  val &= ~LAPIC_MASK_IRQ;
+  _setReg(reg, val);
+}
+
+void LAPICManager::configureLine(u8 line, enum DeliveryMode d,
+                                 enum Polarity p, enum TriggerMode t)
+{
+  // You can only configure LINT0 and LINT1
+  assert(line < 2);
+
+  u8 vect = LAPIC_VECTOR_LINT0 + line;
+
+  if (d == SMI || d == NMI || d == INIT)
+    vect = 0;
+
+  if (d == SMI || d == NMI || d == INIT || d == ExtINT)
+  {
+    irq::InterruptFromControllerNAK* ic = new irq::InterruptFromControllerNAK(this);
+    irq::manager.setInterrupt(line + LAPIC_VECTOR_LINT0, ic);
+  }
+
+  u32 val = vect | (d << 8) | (p << 13) | (t << 15) | LAPIC_MASK_IRQ;
+  _setReg(LAPIC_LVT_LINT0 + line * 0x10, val);
+  _unmaskReg(LAPIC_LVT_LINT0 + line * 0x10);
+}
+
+void LAPICManager::setLocalInterruptVector(u32 reg, u8 val)
+{
+  u32 prev = _getReg(reg);
+  prev = (prev & 0xffffff00) | val;
+  _setReg(reg, prev);
+}
+
+void LAPICManager::initHandlers()
+{
+  for (u32 i = LAPIC_VECTOR_TIMER; i <= LAPIC_VECTOR_SPURIOUS; i++)
+  {
+    irq::InterruptFromController* ic = new irq::InterruptFromController(this);
+    irq::manager.setInterrupt(i, ic);
+  }
+}
+
+void LAPICManager::init()
+{
+  u32 val;
+
+  // First we make sure that all local interrupts are masked and inactive
+  _maskReg(LAPIC_LVT_TIMER);
+  setLocalInterruptVector(LAPIC_LVT_TIMER, 0);
+  _maskReg(LAPIC_LVT_THERMAL);
+  setLocalInterruptVector(LAPIC_LVT_THERMAL, 0);
+  _maskReg(LAPIC_LVT_PERF);
+  setLocalInterruptVector(LAPIC_LVT_PERF, 0);
+  _maskReg(LAPIC_LVT_LINT0);
+  setLocalInterruptVector(LAPIC_LVT_LINT0, 0);
+  _maskReg(LAPIC_LVT_LINT1);
+  setLocalInterruptVector(LAPIC_LVT_LINT1, 0);
+  _maskReg(LAPIC_LVT_ERR);
+  setLocalInterruptVector(LAPIC_LVT_ERR, 0);
+
+  // Set Destinations registers
+  _setReg(LAPIC_DFR, LAPIC_FLAT | 0x0fffffff);
+  val = _getReg(LAPIC_LDR);
+  // FIXME: find a clever value here
+  val = (1 << 24) | (val & 0x00ffffff);
+  _setReg(LAPIC_LDR, val);
+
+  // Accept all interrupts
+  _setReg(LAPIC_TPR, 0);
+
+  // Add error handler
+  irq::manager.setHandler(LAPIC_VECTOR_ERR, error_interrupt_handler);
+  setLocalInterruptVector(LAPIC_LVT_ERR, LAPIC_VECTOR_ERR);
+
+  irq::manager.setHandler(LAPIC_VECTOR_SPURIOUS, spurious_interrupt_handler);
+  setLocalInterruptVector(LAPIC_SPURIOUS, LAPIC_VECTOR_SPURIOUS);
+
+  // Enable the local apic
+  val = _getReg(LAPIC_SPURIOUS);
+  val = LAPIC_ENABLE | val;
+  _setReg(LAPIC_SPURIOUS, val);
+  log::info("LAPIC") << "init";
 }
 
 void LAPICManager::sendIPI(u8 cpu_apic_id,
@@ -57,6 +184,14 @@ void LAPICManager::_setReg(u32 reg, u32 value)
 u32 LAPICManager::_getReg(u32 reg)
 {
   return *(volatile u32*)(_addr + reg);
+}
+
+uint_ptr LAPICManager::getLAPICAddr()
+{
+  u32 eax, edx;
+
+  asmf::cpu::getMSR(IA32_APIC_BASE_MSR, &eax, &edx);
+  return (eax & 0xfffff000);
 }
 
 }

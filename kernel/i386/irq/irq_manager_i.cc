@@ -10,32 +10,34 @@
 #include <logger.hh>
 #include <errors.hh>
 #include <arch/gdt_manager.hh>
+#include <arch/smp_info.hh>
+#include <arch/ioapic_manager.hh>
 
 #include <arch/asm.hh>
 #include <arch/irq_manager_i.hh>
 #include <irq_manager.hh>
 #include <syscall.hh>
 
-static irq::irq_handler _handler_table[IRQ_VECTOR_SIZE];
+static irq::Interrupt* _interrupt_table[IRQ_VECTOR_SIZE];
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
 extern "C" void Name (void);
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER
 
-extern "C" void __noreturn generalFault(struct irq::RegsDump*)
+void __noreturn generalFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "General Protection Fault";
   panic();
 }
 
-extern "C" void __noreturn doubleFault(struct irq::RegsDump*)
+void __noreturn doubleFault(struct irq::RegsDump*)
 {
   log::fatal("IRQ") << "Double Fault";
   panic();
 }
 
-extern "C" void pageFault(struct irq::RegsDump* regs)
+void pageFault(struct irq::RegsDump* regs)
 {
   irq::ErrorCodePageFault *error;
   irq::RegsDumpI386 *regsi;
@@ -56,11 +58,12 @@ extern "C" void pageFault(struct irq::RegsDump* regs)
 namespace irq
 {
 
+static RegsDump* __percpu _cur_regs;
+
 void IRQManagerImpl<i386>::init()
 {
-  log::info("IRQ") << "init";
   for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
-    _handler_table[i] = 0;
+    _interrupt_table[i] = new Interrupt();
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
   _fillIdt(Num, (size_t)Name, Dpl);
@@ -71,33 +74,72 @@ void IRQManagerImpl<i386>::init()
   _idt_ptr.base = (u32)&_idt_table;
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
 
-  pic_manager.init();
-  pit_manager.init();
-
   /* set default exceptions */
-  setHandler(0x8, doubleFault);
-  setHandler(0xD, generalFault);
-  setHandler(0xE, pageFault);
+  setHandler(IRQ_VECTOR_DOUBLEFAULT, doubleFault);
+  setHandler(IRQ_VECTOR_GPE, generalFault);
+  setHandler(IRQ_VECTOR_PAGEFAULT, pageFault);
+
+  _initGlobalInterruptManager();
+
+  log::info("IRQ") << "init";
+}
+
+void IRQManagerImpl<i386>::_initGlobalInterruptManager()
+{
+  // Need to init the pic before disable
+  PicManager* pic = new PicManager();
+  assert(pic);
+  pic->init();
+  global_controller = pic;
+
+  if (smp::info && smp::info->getIOAPICCount())
+  {
+    pic->disable();
+    smp::IOAPICManager* ioapicm = new smp::IOAPICManager();
+    assert(ioapicm);
+
+    ioapicm->setIOAPICnumber(smp::info->getIOAPICCount());
+    smp::info->configureIOAPICs(ioapicm);
+    ioapicm->init();
+    smp::info->configureIOAPICsLines(ioapicm);
+
+    delete pic;
+    global_controller = ioapicm;
+  }
 }
 
 void IRQManagerImpl<i386>::initAp()
 {
   asmf::irq::lidt(reinterpret_cast<void*>(&_idt_ptr));
-  pic_manager.init();
-  pit_manager.init();
 }
 
 bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  if (num >= PIC_MASTER_INTR &&
-      num < PIC_MASTER_INTR + PIC_IRQ_TABLE_SIZE &&
-      _handler_table[num])
-    pic_manager.setHandler(num - PIC_MASTER_INTR, h);
-  else
-    _handler_table[num] = h;
+  if (_interrupt_table[num])
+    _interrupt_table[num]->handler = h;
   return true;
+}
+
+bool IRQManagerImpl<i386>::setInterrupt(u32 num, Interrupt* i)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return false;
+  else
+  {
+    delete _interrupt_table[num];
+    _interrupt_table[num] = i;
+    return true;
+  }
+}
+
+Interrupt* IRQManagerImpl<i386>::getInterrupt(u32 num)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return 0;
+  else
+    return _interrupt_table[num];
 }
 
 void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
@@ -106,7 +148,7 @@ void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
     return;
 
   _idt_table[idx].off_0_15 = offset & 0xffff;
-  _idt_table[idx].seg_select = SEG_SELECTOR(1, 0, 0); // Kernel Code segment
+  _idt_table[idx].seg_select = KERNEL_CODE_SEL;
   _idt_table[idx].constant1 = 0;
   _idt_table[idx].t = 0; // Interruption
   _idt_table[idx].constant2 = 0x3;
@@ -148,8 +190,9 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  if (_handler_table[dump->int_num])
-    _handler_table[dump->int_num](dump);
-  else
+  irq::Interrupt* curr = _interrupt_table[dump->int_num];
+
+  if (!curr->handle(dump))
     log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
+  curr->eoi(dump->int_num);
 }
