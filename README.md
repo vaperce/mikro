@@ -3,7 +3,7 @@ mikro
 
 mikro is an experimental Microkernel written in C++.
 It aims to be lightweight and flexible.
-Default compiler for mikro is clang++.
+The default compiler for mikro is clang.
 
 Features:
 ---------
@@ -18,7 +18,7 @@ Currently only i386 is supported but we aim to support x86_64 and armv7.
 
 Bootloader:
 -----------
-mikro can be booted using any multiboot compliant bootloader. As default,
+mikro can be booted using any multiboot compliant bootloader. By default,
 it comes with a lightweight bootloader called mikrob.
 
 Getting started:
