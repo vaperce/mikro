@@ -1,5 +1,5 @@
-README
-======
+mikro
+=====
 
 mikro is an experimental Microkernel written in C++.
 It aims to be lightweight and flexible.
@@ -24,10 +24,12 @@ it comes with a lightweight bootloader called mikrob.
 Getting started:
 ----------------
 To build and test the project for the default architecture (i386):
-./configure && make
+
+	./configure && make
 
 To boot the kernel with the default emulator (qemu):
-make boot
+
+	make boot
 
 Emulators:
 ----------
@@ -35,5 +37,4 @@ VirtualBox, Qemu or Bochs
 
 Founders:
 ---------
-Julien Freche
-Victor Apercé
+Julien Freche, Victor Apercé
