@@ -30,24 +30,39 @@ namespace irq
         arch.initAp();
       }
 
+      inline void initGlobalController()
+      {
+        arch.initGlobalController();
+      }
+
       inline bool setHandler(u32 num, irq_handler h)
       {
         return arch.setHandler(num, h);
       }
 
-      RegsDump* getCurrentRegsDump()
+      inline RegsDump* getCurrentRegsDump()
       {
         return arch.getCurrentRegsDump();
       }
 
-      bool setInterrupt(u32 num, Interrupt* i)
+      inline bool setInterruptController(u32 num, InterruptController* c)
       {
-        return arch.setInterrupt(num, i);
+        return arch.setInterruptController(num, c);
       }
 
-      Interrupt* getInterrupt(u32 num)
+      inline InterruptController* getInterrupt(u32 num)
       {
-        return arch.getInterrupt(num);
+        return arch.getInterruptController(num);
+      }
+
+      inline void maskInterrupt(u32 num)
+      {
+        arch.maskInterrupt(num);
+      }
+
+      inline void unmaskInterrupt(u32 num)
+      {
+        arch.unmaskInterrupt(num);
       }
 
       IRQManagerImpl<ARCH> arch;

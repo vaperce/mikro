@@ -18,7 +18,7 @@
 #include <irq_manager.hh>
 #include <syscall.hh>
 
-static irq::Interrupt* _interrupt_table[IRQ_VECTOR_SIZE];
+static irq::Interrupt _interrupt_table[IRQ_VECTOR_SIZE];
 
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
 extern "C" void Name (void);
@@ -62,9 +62,6 @@ static RegsDump* __percpu _cur_regs;
 
 void IRQManagerImpl<i386>::init()
 {
-  for (unsigned int i = 0; i < IRQ_VECTOR_SIZE; i++)
-    _interrupt_table[i] = new Interrupt();
-
 #define IRQ_ASM_HANDLER(Name, Num, Instr, Dpl) \
   _fillIdt(Num, (size_t)Name, Dpl);
 #include "irq_asm_handler.def"
@@ -79,12 +76,10 @@ void IRQManagerImpl<i386>::init()
   setHandler(IRQ_VECTOR_GPE, generalFault);
   setHandler(IRQ_VECTOR_PAGEFAULT, pageFault);
 
-  _initGlobalInterruptManager();
-
   log::info("IRQ") << "init";
 }
 
-void IRQManagerImpl<i386>::_initGlobalInterruptManager()
+void IRQManagerImpl<i386>::initGlobalController()
 {
   // Need to init the pic before disable
   PicManager* pic = new PicManager();
@@ -117,29 +112,41 @@ bool IRQManagerImpl<i386>::setHandler(u32 num, irq_handler h)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
-  if (_interrupt_table[num])
-    _interrupt_table[num]->handler = h;
+  _interrupt_table[num].handler = h;
   return true;
 }
 
-bool IRQManagerImpl<i386>::setInterrupt(u32 num, Interrupt* i)
+void IRQManagerImpl<i386>::maskInterrupt(u32 num)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return;
+  _interrupt_table[num].mask(num);
+}
+
+void IRQManagerImpl<i386>::unmaskInterrupt(u32 num)
+{
+  if (num >= IRQ_VECTOR_SIZE)
+    return;
+  _interrupt_table[num].unmask(num);
+}
+
+bool IRQManagerImpl<i386>::setInterruptController(u32 num, InterruptController* c)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return false;
   else
   {
-    delete _interrupt_table[num];
-    _interrupt_table[num] = i;
+    _interrupt_table[num].controller = c;
     return true;
   }
 }
 
-Interrupt* IRQManagerImpl<i386>::getInterrupt(u32 num)
+InterruptController* IRQManagerImpl<i386>::getInterruptController(u32 num)
 {
   if (num >= IRQ_VECTOR_SIZE)
     return 0;
   else
-    return _interrupt_table[num];
+    return _interrupt_table[num].controller;
 }
 
 void IRQManagerImpl<i386>::_fillIdt(u32 idx, size_t offset, u8 dpl)
@@ -190,9 +197,7 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  irq::Interrupt* curr = _interrupt_table[dump->int_num];
-
-  if (!curr->handle(dump))
+  if (!_interrupt_table[dump->int_num].handle(dump))
     log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
-  curr->eoi(dump->int_num);
+  _interrupt_table[dump->int_num].eoi(dump->int_num);
 }
