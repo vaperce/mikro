@@ -184,13 +184,14 @@ PMemArea *StdAllocator::earlyAllocate(size_t paddr, size_t nrPages)
     }
 
     /* Determine max number of allocatable pages */
-    int targetOrder = 0;
-    size_t targetNrPages = 1;
-    while (nrPages > targetNrPages && targetOrder < maxOrder)
+    int targetOrder = PALLOC_MAXBUCKET;
+    size_t targetNrPages = 1 << PALLOC_MAXBUCKET;
+    do
     {
-      targetOrder++;
-      targetNrPages = targetNrPages << 1;
+      targetOrder--;
+      targetNrPages >>= 1;
     }
+    while (nrPages < targetNrPages || targetOrder > maxOrder);
 
     /* Walk bucket tree until finding a bucket item */
     int curOrder = targetOrder;
