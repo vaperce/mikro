@@ -31,7 +31,7 @@ FILES=$@
 
 # Add the offset to the ext2 partition
 sudo mount -oloop,offset=32256 $IMG $MNT
-cp -R $FILES $MNT
+sudo cp -R $FILES $MNT
 sleep 1
 sudo umount $MNT
 
