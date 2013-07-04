@@ -20,8 +20,7 @@ void PicManager::init()
 {
   for (u8 i = 0; i < PIC_INPUTS * 2; i++)
   {
-    InterruptFromController* ic = new InterruptFromController(this);
-    irq::manager.setInterrupt(IRQ_VECTOR_PIC_MASTER_BASE + i, ic);
+    irq::manager.setInterruptController(IRQ_VECTOR_PIC_MASTER_BASE + i, this);
   }
 
   /* ICW1 */

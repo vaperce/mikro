@@ -40,8 +40,7 @@ void IOAPIC::init()
   for (u8 i = 0; i < _last_irq - _first_irq; i++)
   {
     mask(IOAPIC_IRQ_VECTOR_0 + _first_irq + i);
-    irq::InterruptFromController* ic = new irq::InterruptFromController(this);
-    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + _first_irq + i, ic);
+    irq::manager.setInterruptController(IOAPIC_IRQ_VECTOR_0 + _first_irq + i, this);
   }
 }
 
@@ -85,9 +84,6 @@ void IOAPIC::configureLine(u8 intr,
 
   if (d == SMI || d == NMI || d == INIT || d == ExtINT)
   {
-    irq::InterruptFromControllerNAK* ic = new irq::InterruptFromControllerNAK(this);
-    irq::manager.setInterrupt(IOAPIC_IRQ_VECTOR_0 + intr, ic);
-
     if (t != Edge)
     {
       t = Edge;

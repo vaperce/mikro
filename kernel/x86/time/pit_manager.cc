@@ -17,9 +17,6 @@ namespace time
     asmf::io::outb(PIT_CNT1_PORT, count >> 8);
 
     // Unmask related IRQ, this should not be necessary for IOAPIC
-    // but it is required for the PIC
-    irq::InterruptFromController* ic = static_cast<irq::InterruptFromController*>
-                                        (irq::manager.getInterrupt(IRQ_VECTOR_PIT));
-    ic->controller->unmask(IRQ_VECTOR_PIT);
+    irq::manager.unmaskInterrupt(IRQ_VECTOR_PIT);
   }
 }

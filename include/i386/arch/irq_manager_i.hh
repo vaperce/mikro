@@ -83,15 +83,18 @@ namespace irq
     public:
       void init();
       void initAp();
+      void initGlobalController();
       bool setHandler(u32 num, irq_handler h);
-      bool setInterrupt(u32 num, Interrupt* i);
-      Interrupt* getInterrupt(u32 num);
+      bool setInterruptController(u32 num, InterruptController* c);
+      InterruptController* getInterruptController(u32 num);
 
       RegsDump* getCurrentRegsDump();
       void setCurrentRegsDump(RegsDump *regs);
 
+      void maskInterrupt(u32 num);
+      void unmaskInterrupt(u32 num);
+
     private:
-      void _initGlobalInterruptManager();
       void _fillIdt(u32 idx, size_t function_addr, u8 dpl);
       void _zeroIdt(u32 idx);
 
