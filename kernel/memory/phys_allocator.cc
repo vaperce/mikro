@@ -318,9 +318,9 @@ PMemArea *StdAllocator::allocateOrder(int order)
   }
   else
   {
-    u8 curOrder = order + 1;
+    int curOrder = order + 1;
 
-    while (_buckets[curOrder].empty() && curOrder < PALLOC_MAXBUCKET)
+    while (curOrder < PALLOC_MAXBUCKET && _buckets[curOrder].empty())
       curOrder++;
 
     if (curOrder >= PALLOC_MAXBUCKET)
@@ -329,39 +329,25 @@ PMemArea *StdAllocator::allocateOrder(int order)
       return 0;
     }
 
-    while (curOrder > order + 1)
-    {
-      AllocItem *splited1 = _buckets[curOrder].pop_front();
-      AllocItem *splited2 = splited1->split();
-      splited2->check(_areas);
-
-      if (!splited2)
-      {
-        splited1->merge();
-        _lock.unlock();
-        return 0;
-      }
-
-      itemRef = getItemRef(splited2);
-      *itemRef = splited2;
-
-      curOrder--;
-
-      _buckets[curOrder].push_front(splited1);
-      _buckets[curOrder].push_front(splited2);
-    }
-
-    AllocItem *splited = _buckets[curOrder].pop_front();
-    res = splited->split();
-    if (!res)
-    {
-      splited->merge();
-      _lock.unlock();
-      return 0;
-    }
-
+    res = _buckets[curOrder].pop_front();
     res->check(_areas);
-    _buckets[order].push_front(splited);
+    curOrder--;
+
+    while (curOrder >= order)
+    {
+      AllocItem *splited = res->split();
+      assert(splited);
+      splited->check(_areas);
+
+      itemRef = getItemRef(splited);
+      *itemRef = splited;
+
+      _buckets[curOrder].push_front(splited);
+      curOrder--;
+    }
+
+    itemRef = getItemRef(res);
+    *itemRef = 0;
   }
 
   // FIXME: check lock or atomic?
