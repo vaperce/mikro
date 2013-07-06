@@ -81,7 +81,7 @@ class KernelAllocator
     {
       public:
         PageHandlerKernel()
-          : PageHandler(false)
+          : PageHandler(true)
         { }
 
         virtual void *getPage();
