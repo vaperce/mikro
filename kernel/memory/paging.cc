@@ -275,9 +275,13 @@ bool AddressSpace::mmapHandlePhysical(VMemArea *vma, u16 flags)
 
   for (List<PMemArea *>::Iterator it = vma->pmas.begin();
       it != vma->pmas.end(); ++it)
+  {
     if (!pi.impl.pageTableUser.add(_vaddr_pdt, (*it)->begin(),
           (void *) curVaddr, (*it)->nrPages(), flags))
       return false;
+
+    curVaddr += ((*it)->nrPages() << 12);
+  }
 
   return true;
 }
@@ -550,8 +554,12 @@ void KernelAddressSpace::mmapHandlePhysical(VMemArea *vma, u16 flags)
 
   for (List<PMemArea *>::Iterator it = vma->pmas.begin();
       it != vma->pmas.end(); ++it)
+  {
     pi.impl.pageTableKernel.add((*it)->begin(), (void *) curVaddr,
         (*it)->nrPages(), flags);
+
+    curVaddr += ((*it)->nrPages() << 12);
+  }
 }
 
 void tools::clearPage(void *page)
