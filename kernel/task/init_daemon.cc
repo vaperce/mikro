@@ -58,10 +58,10 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
                                    mem::tools::length2nrPages(ph->p_memsz),
                                    mem::READ | mem::WRITE);
 
-  kaddr = (char *) kaddr + ((size_t) ph->p_vaddr & 0xFFF);
+  void *kaddr_ph = (char *) kaddr + ((size_t) ph->p_vaddr & 0xFFF);
 
-  memcpy(kaddr, (char*)elf + ph->p_offset, ph->p_filesz);
-  memset((char*)kaddr + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
+  memcpy(kaddr_ph, (char*)elf + ph->p_offset, ph->p_filesz);
+  memset((char*)kaddr_ph + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
   mem::kernelAD.munmap(kaddr);
 
   return 0;
@@ -72,6 +72,7 @@ void* InitDaemon::load(mem::AddressSpace* as)
   // FIXME: do better assertions
   assert(_nrPages);
   ElfN_Ehdr* header = reinterpret_cast<ElfN_Ehdr*>(_vaddr);
+  void *res;
 
   if (!checkElfValid(header))
   {
@@ -93,9 +94,13 @@ void* InitDaemon::load(mem::AddressSpace* as)
     }
   }
 
+  res = (void *) header->e_entry;
+  mem::kernelAD.munmap(_vaddr);
+
   log::debug("Loader") << "Sucessfull load, entry point is: " << dsp::hex
-                       << header->e_entry << dsp::dec;
-  return (void*)(header->e_entry);
+                       << res << dsp::dec;
+
+  return res;
 }
 
 }

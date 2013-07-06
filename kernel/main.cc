@@ -51,6 +51,7 @@ extern "C" __asmcall void k_main(unsigned long magic,
     scheduler::scheduler.add(task);
     i++;
   }
+  task::initDaemons.clear();
 
   test::TestManager().run();
 
