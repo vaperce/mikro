@@ -11,9 +11,9 @@
 
 enum NewFlags
 {
-  CRITICAL        = 0x10,
-  ZONE_DMA        = 0x20,
-  ZONE_NORMAL     = 0x40
+  STANDARD        = 0x0,
+  CRITICAL        = 0x1,
+  ZONE_DMA        = 0x8,
 };
 
 /**

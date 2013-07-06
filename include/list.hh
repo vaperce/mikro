@@ -33,7 +33,7 @@ class List
 
   public:
     List()
-      : Container(ZONE_NORMAL), _head(0), _tail(0)
+      : Container(STANDARD), _head(0), _tail(0)
     { }
 
     List(u16 newFlags)

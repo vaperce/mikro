@@ -140,7 +140,7 @@ void SMPManagerImpl<x86>::_wakeAP(u8 local_apic_id)
   log::debug("SMP") << "Wake AP : " << local_apic_id;
 
   // FIXME: Unmap this page later ?
-  void* stack = mem::kernelAD.mmap(0, 1, mem::ZONE_NORMAL | mem::READ | mem::WRITE);
+  void* stack = mem::kernelAD.mmap(0, 1, mem::READ | mem::WRITE);
 
   trampoline_cr3[0] = asmf::regs::get_cr3();
 

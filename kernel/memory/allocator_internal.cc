@@ -281,12 +281,12 @@ void *operator new(size_t size, u16 flags)
 
 void *operator new(size_t size)
 {
-  return kAllocator.allocate(size, mem::ZONE_NORMAL);
+  return kAllocator.allocate(size, STANDARD);
 }
 
 void *operator new[](size_t size)
 {
-  return kAllocator.allocate(size, mem::ZONE_NORMAL);
+  return kAllocator.allocate(size, STANDARD);
 }
 
 void operator delete(void *p)

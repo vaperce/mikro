@@ -19,7 +19,7 @@ class Map
 {
   public:
     Map()
-      : RbTree<Pair<A, B> >(ZONE_NORMAL)
+      : RbTree<Pair<A, B> >(STANDARD)
     { }
 
     Map(u16 newFlags)

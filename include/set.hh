@@ -18,7 +18,7 @@ class Set
 {
   public:
     Set()
-      : RbTree<A>::RbTree(ZONE_NORMAL)
+      : RbTree<A>::RbTree(STANDARD)
     { }
 
     Set(u16 newFlags)
