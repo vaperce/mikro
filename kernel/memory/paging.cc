@@ -132,7 +132,7 @@ void *AddressSpace::mmap(void *vaddr, AddressSpace &ad, void *vaddrInAD,
 
   for (List<PMemArea *>::Iterator pma_it = (*vma_it)->pmas.begin();
       pma_it != (*vma_it)->pmas.end(); ++pma_it)
-    if (!vma->pmas.push_front(*pma_it))
+    if (!vma->pmas.push_back(*pma_it))
     {
       delete vma;
       goto error;
@@ -391,7 +391,7 @@ void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
 
   for (List<PMemArea *>::Iterator pma_it = (*vma_it)->pmas.begin();
       pma_it != (*vma_it)->pmas.end(); ++pma_it)
-    if (!vma->pmas.push_front(*pma_it))
+    if (!vma->pmas.push_back(*pma_it))
     {
       delete vma;
       goto error;
