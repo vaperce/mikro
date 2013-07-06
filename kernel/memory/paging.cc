@@ -429,39 +429,56 @@ void *KernelAddressSpace::mmap(AddressSpace &ad, void *vaddr,
   if (!size)
     return 0;
 
+  void *realVaddr;
+  VMemArea *vma;
   pi.kReserve.check();
 
   ad._lock.lock();
   pi.kASInternal.lock.lock();
-  Set<VMemArea *>::Iterator it = ad._vmas.insideVMA((size_t) vaddr, size);
+  Set<VMemArea *>::Iterator vma_it = ad._vmas.insideVMA((size_t) vaddr, size);
 
-  if (it == ad._vmas.end())
-  {
-    pi.kASInternal.lock.unlock();
-    ad._lock.unlock();
+  if (vma_it == ad._vmas.end())
+    goto error;
 
-    return 0;
-  }
-
-  VMemArea *vma = mmapHandleVirtual(0, (*it)->nrPages(), 0);
+  vma = mmapHandleVirtual(0, (*vma_it)->nrPages(), 0);
   if (!vma)
-  {
-    pi.kASInternal.lock.unlock();
-    ad._lock.unlock();
+    goto error;
 
-    return 0;
+  for (List<PMemArea *>::Iterator pma_it = (*vma_it)->pmas.begin();
+      pma_it != (*vma_it)->pmas.end(); ++pma_it)
+    if (!vma->pmas.push_back(*pma_it))
+    {
+      delete vma;
+      goto error;
+    }
+
+  if (pi.kASInternal.kernelVMAS.insert(vma).first ==
+      pi.kASInternal.kernelVMAS.end())
+  {
+    delete vma;
+    goto error;
   }
+
+  for (List<PMemArea *>::Iterator pma_it = vma->pmas.begin();
+      pma_it != vma->pmas.end(); ++pma_it)
+    (*pma_it)->up();
 
   mmapHandlePhysical(vma, flags);
 
   *munmapVaddr = vma->begin();
-  void *realVaddr = (void *) ((size_t) vaddr - (size_t) (*it)->begin() +
+  realVaddr = (void *) ((size_t) vaddr - (size_t) (*vma_it)->begin() +
       (size_t) vma->begin());
 
   pi.kASInternal.lock.unlock();
   ad._lock.unlock();
 
   return realVaddr;
+
+error:
+  pi.kASInternal.lock.unlock();
+  ad._lock.unlock();
+
+  return 0;
 }
 
 bool KernelAddressSpace::changeRights(void *vaddr, u16 flags)
