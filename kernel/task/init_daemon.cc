@@ -58,6 +58,8 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
                                    mem::tools::length2nrPages(ph->p_memsz),
                                    mem::READ | mem::WRITE);
 
+  assert(kaddr);
+
   void *kaddr_ph = (char *) kaddr + ((size_t) ph->p_vaddr & 0xFFF);
 
   memcpy(kaddr_ph, (char*)elf + ph->p_offset, ph->p_filesz);
