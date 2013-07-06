@@ -193,7 +193,7 @@ class Map
 
         if (inf(key, nit->_item))
         {
-          if (!res || !inf(nit->_item, res->_item))
+          if (!res || inf(nit->_item, res->_item))
             res = nit;
 
           nit = nit->_left;
@@ -213,14 +213,14 @@ class Map
       while (nit)
       {
         if (inf(key, nit->_item))
-          nit = nit->_left;
-        else
         {
-          if (!eq(key, nit->_item) && (!res || inf(nit->_item, res->_item)))
+          if (!res || inf(nit->_item, res->_item))
             res = nit;
 
-          nit = nit->_right;
+          nit = nit->_left;
         }
+        else
+          nit = nit->_right;
       }
 
       return res;

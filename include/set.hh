@@ -172,7 +172,7 @@ class Set
 
         if (inf(item, nit->_item))
         {
-          if (!res || !inf(nit->_item, res->_item))
+          if (!res || inf(nit->_item, res->_item))
             res = nit;
 
           nit = nit->_left;
@@ -192,14 +192,14 @@ class Set
       while (nit)
       {
         if (inf(item, nit->_item))
-          nit = nit->_left;
-        else
         {
-          if (!eq(nit->_item, item) && (!res || inf(nit->_item, res->_item)))
+          if (!res || inf(nit->_item, res->_item))
             res = nit;
 
-          nit = nit->_right;
+          nit = nit->_left;
         }
+        else
+          nit = nit->_right;
       }
 
       return res;
