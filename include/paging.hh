@@ -157,10 +157,9 @@ namespace mem
       void *_paddr_pdt;
       void *_vaddr_pdt;
 
-      void *mmapHandleVirtual(void *vaddr, const size_t nrPages,
-          List<PMemArea *> *pmas, u16 flags);
-      bool mmapHandlePhysical(void *vaddr, const size_t nrPages,
-          List<PMemArea *> *pmas, u16 flags);
+      VMemArea *mmapHandleVirtual(void *vaddr, const size_t nrPages,
+          u16 flags);
+      bool mmapHandlePhysical(VMemArea *vma, u16 flags);
 
       Spinlock _lock;
       VMemAreas _vmas;
@@ -270,10 +269,9 @@ namespace mem
       }
 
     private:
-      void *mmapHandleVirtual(void *vaddr, const size_t nrPages,
-          List<PMemArea *> *pmas, u16 flags);
-      void mmapHandlePhysical(void *vaddr, const size_t nrPages,
-          List<PMemArea *> *pmas, u16 flags);
+      VMemArea *mmapHandleVirtual(void *vaddr, const size_t nrPages,
+          u16 flags);
+      void mmapHandlePhysical(VMemArea *vma, u16 flags);
   };
 
   /*

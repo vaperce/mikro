@@ -8,6 +8,7 @@
 #define PHYS_ALLOCATOR_HH_
 
 #include "arch/asm.hh"
+#include "arch/paging_macro_i.hh"
 #include "config.hh"
 #include "list_embedded.hh"
 #include "set.hh"
@@ -81,13 +82,20 @@ namespace mem
       bool init(size_t start, size_t nrPages, Set<PMemArea> &allocatableAreas,
           void *preAlloc);
 
-      PMemArea *allocate(int order);
-      PMemArea *earlyAllocate(size_t paddr, size_t nrPages);
+      bool earlyAllocate(size_t paddr, size_t nrPages, List<PMemArea *> &pmas);
+      bool allocate(size_t nrPages, u16 flags, List<PMemArea *> &pmas);
+      void deallocate(List<PMemArea *> &pmas)
+      {
+        for (List<PMemArea *>::Iterator it = pmas.begin(); it != pmas.end();
+            ++it)
+          deallocateOrder(*it);
+      }
 
-      void deallocate(PMemArea *pma);
+      PMemArea *allocateOrder(int order);
+      void deallocateOrder(PMemArea *pma);
       void deallocateOne(size_t paddr)
       {
-        deallocate(new AllocItem((void *) paddr, 1, getAreaID(paddr, 1)));
+        deallocateOrder(new AllocItem((void *) paddr, 1, getAreaID(paddr, 1)));
       }
 
       void *begin()
@@ -120,7 +128,6 @@ namespace mem
         return _realNrPages;
       }
 
-      static unsigned int bucketSize[];
       static u8 computeOrder(size_t nrPage);
 
     private:
@@ -139,8 +146,7 @@ namespace mem
       {
         public:
           AllocItem(void *paddr_begin, u8 order, size_t areaID)
-            : PMemArea(paddr_begin, StdAllocator::bucketSize[order]),
-              _order(order), _areaID(areaID)
+            : PMemArea(paddr_begin, 1 << order), _order(order), _areaID(areaID)
           { }
 
           u8 order()
@@ -209,13 +215,69 @@ namespace mem
       bool init(Set<PMemArea> &allocatableAreas, void *prealloc,
           size_t zoneNormalBegin, size_t maxAddr);
 
-      List<PMemArea *> *earlyAllocate(size_t paddr, size_t nrPages);
-      List<PMemArea *> *allocate(size_t nrPages, u16 flags);
-      void deallocate(List<PMemArea *> *pmas);
+      bool earlyAllocate(size_t paddr, size_t nrPages, List<PMemArea *> &pmas)
+      {
+#ifdef MIKRO_ZONE_DMA
+        if (paddr < KERNEL_ZONE_NORMAL_START)
+          return _zoneDMA.earlyAllocate(paddr, nrPages, pmas);
+#endif /* MIKRO_ZONE_DMA */
+        return _zoneNormal.earlyAllocate(paddr, nrPages, pmas);
+      }
 
-      PMemArea *allocateOrder(u8 order, u16 flags);
-      void deallocateOrder(PMemArea *pma);
-      void deallocateOne(size_t paddr);
+      bool allocate(size_t nrPages, u16 flags, List<PMemArea *> &pmas)
+      {
+#ifdef MIKRO_ZONE_DMA
+        if ((flags & ZONE_DMA))
+          return _zoneDMA.allocate(nrPages, flags, pmas);
+#endif /* MIKRO_ZONE_DMA */
+        return _zoneNormal.allocate(nrPages, flags, pmas);
+      }
+
+      void deallocate(List<PMemArea *> &pmas)
+      {
+        if (pmas.empty())
+          return;
+
+#ifdef MIKRO_ZONE_DMA
+        PMemArea *pma = *pmas.begin();
+
+        if ((size_t) pma->begin() < KERNEL_ZONE_NORMAL_START)
+          _zoneDMA.deallocate(pmas);
+        else
+#endif /* MIKRO_ZONE_DMA */
+          _zoneNormal.deallocate(pmas);
+      }
+
+      PMemArea *allocateOrder(u8 order, u16 flags)
+      {
+#ifdef MIKRO_ZONE_DMA
+        if ((flags & ZONE_DMA))
+          return _zoneDMA.allocateOrder(order);
+#endif /* MIKRO_ZONE_DMA */
+        return _zoneNormal.allocateOrder(order);
+      }
+
+      void deallocateOrder(PMemArea *pma)
+      {
+#ifdef MIKRO_ZONE_DMA
+        assert(pma);
+
+        if ((size_t) pma->begin() < KERNEL_ZONE_NORMAL_START)
+          _zoneDMA.deallocateOrder(pma);
+        else
+#endif /* MIKRO_ZONE_DMA */
+          _zoneNormal.deallocateOrder(pma);
+      }
+
+      void deallocateOne(size_t paddr)
+      {
+#ifdef MIKRO_ZONE_DMA
+        if (paddr < KERNEL_ZONE_NORMAL_START)
+          _zoneDMA.deallocateOne(paddr);
+        else
+#endif /* MIKRO_ZONE_DMA */
+          _zoneNormal.deallocateOne(paddr);
+      }
 
 #if 0
       PMemArea *getReserved(void *paddr, size_t nrPages)

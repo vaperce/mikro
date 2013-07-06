@@ -13,43 +13,47 @@ namespace mem
 
 bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
 {
-  PMemArea *pma = pi.physAllocator.allocateOrder(0, ZONE_NORMAL);
-
-  if (!pma)
-    return false;
-
-  *paddr = pma->begin();
+  PMemArea *pma;
 
   if (!(flags & KMAP_NOLOCK))
     lock.lock();
 
   *vaddr = kernelVMAS.findRoom(1, true);
   if (!*vaddr)
-  {
-    if (!(flags & KMAP_NOLOCK))
-      lock.unlock();
-    return false;
-  }
+    goto error;
 
-  pi.impl.pageTableKernel.add(*paddr, *vaddr, 1, READ | WRITE);
+  pma = pi.physAllocator.allocateOrder(0, STANDARD);
+  if (!pma)
+    goto error;
+  *paddr = pma->begin();
 
   if (!(flags & KMAP_TEMPORARY))
   {
-    List<PMemArea*> *pmas = new(CRITICAL) List<PMemArea*>(CRITICAL);
-    assert(pmas);
-    assert(pmas->push_front(pma));
-    pma->up();
+    VMemArea *vma = new VMemArea(*vaddr, 1);
+    if (!vma)
+    {
+      pi.physAllocator.deallocateOrder(pma);
+      goto error;
+    }
 
-    Pair<Set<VMemArea>::Iterator, bool> ins_res =
-      kernelVMAS.insert(VMemArea(pmas, *vaddr, 1));
+    assert(vma->pmas.push_front(pma));
+
+    Pair<Set<VMemArea *>::Iterator, bool> ins_res = kernelVMAS.insert(vma);
 
     assert(ins_res.first != kernelVMAS.end());
   }
+
+  pi.impl.pageTableKernel.add(*paddr, *vaddr, 1, READ | WRITE);
 
   if (!(flags & KMAP_NOLOCK))
     lock.unlock();
 
   return true;
+
+error:
+  if (!(flags & KMAP_NOLOCK))
+    lock.unlock();
+  return false;
 }
 
 void KernelASInternal::kunmap(void *vaddr)
@@ -57,18 +61,19 @@ void KernelASInternal::kunmap(void *vaddr)
   if (!vaddr)
     return;
 
+  VMemArea findVMA(vaddr, 0x1000);
+
   lock.lock();
-  Set<VMemArea>::Iterator it = kernelVMAS.find(VMemArea(0, vaddr, 0x1000));
+  Set<VMemArea *>::Iterator it = kernelVMAS.find(&findVMA);
 
   assert(it != kernelVMAS.end());
-  assert((*it).getPMAS());
-  assert(!(*it).getFlag(VMemArea::ZONE_RESERVED));
-  assert((*it).getPMAS()->size() == 1);
-  assert((*(*it).getPMAS()->begin())->nrPages() == 1);
+  assert(!(*it)->getFlag(VMemArea::ZONE_RESERVED));
+  assert(!(*it)->pmas.empty());
+  assert((*(*it)->pmas.begin())->nrPages() == 1);
 
   pi.impl.pageTableKernel.free(vaddr, 1);
 
-  PMemArea *pma = *(*it).getPMAS()->begin();
+  PMemArea *pma = *(*it)->pmas.begin();
   kernelVMAS.erase(it);
 
   pi.physAllocator.deallocateOrder(pma);

@@ -23,17 +23,16 @@ namespace mem
         SWAPPED         = 0x4
       };
 
-      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin,
-          unsigned long nrPages)
-        : _flags(0), _vaddr_begin(vaddr_begin), _pmas(pmas)
+      VMemArea(void *vaddr_begin, unsigned long nrPages)
+        : pmas(CRITICAL), _flags(0), _vaddr_begin(vaddr_begin)
       {
         _vaddr_end = (void *)
           ((unsigned long) vaddr_begin + (nrPages << 12) - 1);
       }
 
-      VMemArea(List<PMemArea *> *pmas, void *vaddr_begin, void *vaddr_end)
-        : _flags(0), _vaddr_begin(vaddr_begin), _vaddr_end(vaddr_end),
-          _pmas(pmas)
+      VMemArea(void *vaddr_begin, void *vaddr_end)
+        : pmas(CRITICAL), _flags(0), _vaddr_begin(vaddr_begin),
+        _vaddr_end(vaddr_end)
       { }
 
       bool operator <(const VMemArea &vma) const
@@ -71,22 +70,27 @@ namespace mem
         return ((size_t) _vaddr_end - (size_t) _vaddr_begin + 1) >> 12;
       }
 
-      List<PMemArea *> *getPMAS()
-      {
-        return _pmas;
-      }
+      List<PMemArea *> pmas;
 
     private:
       unsigned int _flags;
 
       void *_vaddr_begin;
       void *_vaddr_end;
+  };
 
-      List<PMemArea *> *_pmas;
+  struct LessVMA
+  {
+    bool operator ()(const VMemArea *a, const VMemArea *b) const
+    {
+      assert(a && b);
+
+      return *a < *b;
+    }
   };
 
   class VMemAreas
-    : public Set<VMemArea>
+    : public Set<VMemArea *, LessVMA>
   {
     public:
       VMemAreas()
@@ -96,7 +100,7 @@ namespace mem
       bool fitIn(unsigned long addr, size_t nrPages, bool kernel);
       void *findRoom(size_t nrPages, bool kernel);
 
-      Set<VMemArea>::Iterator insideVMA(size_t vaddr, size_t size);
+      Set<VMemArea *>::Iterator insideVMA(size_t vaddr, size_t size);
   };
 }
 

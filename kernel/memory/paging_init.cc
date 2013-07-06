@@ -268,18 +268,22 @@ void PagingInit::nrFreePages()
 
 bool PagingInit::doAllocation(Mapping *mapping)
 {
-  List<PMemArea *> *pmas;
+  VMemArea *vma;
 
   if (!(mapping->flags & Mapping::SYS_RESERVED))
   {
+    vma = new VMemArea((void *) mapping->vaddr, mapping->nrPages);
+
+    if (!vma)
+      return false;
+
     if (mapping->flags & Mapping::FREEABLE)
     {
-      pmas = pi.physAllocator.earlyAllocate(
+      if (!pi.physAllocator.earlyAllocate(
           mapping->paddr,
-          mapping->nrPages
-          );
-
-      if (!pmas)
+          mapping->nrPages,
+          vma->pmas
+          ))
       {
         log::fatal("Paging") << "Early mapping at P: 0x" << dsp::hex
           << mapping->paddr << " V: 0x" << mapping->vaddr << " of "
@@ -287,13 +291,9 @@ bool PagingInit::doAllocation(Mapping *mapping)
         return false;
       }
     }
-    else
-      pmas = 0;
 
-    Pair<Set<VMemArea>::Iterator, bool> ins_res =
-      pi.kASInternal.kernelVMAS.insert(
-          VMemArea(pmas, (void *) mapping->vaddr, mapping->nrPages)
-          );
+    Pair<Set<VMemArea *>::Iterator, bool> ins_res =
+      pi.kASInternal.kernelVMAS.insert(vma);
 
     if (ins_res.first == pi.kASInternal.kernelVMAS.end())
       return false;

@@ -56,8 +56,7 @@ void KernelAllocator::PageHandlerKernel::leavePage(void *vaddr)
 // Alloc return address is always aligned on 32 bits
 void *KernelAllocator::allocate(size_t size, u16 flags)
 {
-  const size_t maxAlloc =
-    ((mem::StdAllocator::bucketSize[PALLOC_MAXBUCKET - 1]) << 12) - 1;
+  const size_t maxAlloc = ((1 << (PALLOC_MAXBUCKET - 1)) << 12) - 1;
   assert(size <= maxAlloc);
 
   void *res;
