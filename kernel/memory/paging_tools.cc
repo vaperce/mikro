@@ -89,10 +89,4 @@ void *PagingTools::bestArea(multiboot_info_t *info, unsigned long after,
   return 0;
 }
 
-void PagingTools::setUp(List<PMemArea *> *pmas)
-{
-  for (List<PMemArea *>::Iterator it = pmas->begin(); it != pmas->end(); ++it)
-    (*it)->up();
-}
-
 }

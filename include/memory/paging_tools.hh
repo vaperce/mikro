@@ -21,8 +21,6 @@ namespace mem
     {
       return (1 + ((dividend - 1) / divisor));
     }
-
-    static void setUp(List<PMemArea *> *pmas);
   };
 }
 
