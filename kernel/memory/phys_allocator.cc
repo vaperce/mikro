@@ -329,7 +329,7 @@ PMemArea *StdAllocator::allocateOrder(int order)
       return 0;
     }
 
-    while (curOrder > order)
+    while (curOrder > order + 1)
     {
       AllocItem *splited1 = _buckets[curOrder].pop_front();
       AllocItem *splited2 = splited1->split();
