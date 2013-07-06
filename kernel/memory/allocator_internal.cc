@@ -61,7 +61,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
 
   void *res;
 
-  if (size > 4096 - 1)
+  if (size > 2048 - 1)
   {
     /* >= 1 page => directly allocate pages */
     res = mem::kernelAD.mmap(0, mem::tools::length2nrPages(size + 1),
@@ -79,7 +79,7 @@ void *KernelAllocator::allocate(size_t size, u16 flags)
     /* < 1 page => try to find some room */
     u8 order = 0;
 
-    for (int i = KALLOC_MAXBUCKET - 1; i >= 0; i--)
+    for (int i = KALLOC_MAXBUCKET - 2; i >= 0; i--)
       if (size > bucketSize[i])
       {
         order = i + 1;
@@ -119,14 +119,7 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
     mem::pi.kReserve.check();
 
   _lock.lock();
-  if (order == KALLOC_MAXBUCKET)
-  {
-    MemData *newData = (MemData *) _pageHandler->getPage();
-
-    res = (void *) &newData->nextData;
-    newData->flags = KALLOC_MAXBUCKET;
-  }
-  else if (_buckets[order])
+  if (_buckets[order])
   {
     res = (void *) &_buckets[order]->nextData;
     _buckets[order]->flags &= ~FREE_BIT;
@@ -138,82 +131,58 @@ void *KernelAllocator::bucketAlloc(u8 order, u16 flags)
   }
   else
   {
-    u8 curOrder = order + 1;
+    int curOrder = order + 1;
+    MemData *cur;
 
-    while (true)
+    while (curOrder < KALLOC_MAXBUCKET && !_buckets[curOrder])
+      curOrder++;
+
+    if (curOrder == KALLOC_MAXBUCKET)
     {
-      if (curOrder == KALLOC_MAXBUCKET)
-      {
-        MemData *split1 = (MemData *) _pageHandler->getPage();
-        MemData *split2 =
-          (MemData *) ((char *) split1 + bucketSize[KALLOC_MAXBUCKET - 1] + 1);
+      cur = (MemData *) _pageHandler->getPage();
+      MemData *split =
+        (MemData *) ((char *) cur + bucketSize[KALLOC_MAXBUCKET - 1] + 1);
 
-        split1->flags = (KALLOC_MAXBUCKET - 1) & FREE_BIT;
-        split2->flags = (KALLOC_MAXBUCKET - 1) & FREE_BIT;
+      split->flags = (KALLOC_MAXBUCKET - 1) & FREE_BIT;
+      split->nextData = 0;
+      split->prev = 0;
 
-        split1->nextData = split2;
-        split2->nextData = 0;
-
-        split1->prev = 0;
-        split2->prev = split1;
-
-        _buckets[KALLOC_MAXBUCKET - 1] = split1;
-        curOrder--;
-      }
-
-      if (_buckets[curOrder])
-      {
-        if (curOrder == order + 1)
-        {
-          res = (void *) &_buckets[order + 1]->nextData;
-          _buckets[order + 1]->flags = order;
-
-          MemData *split =
-            (MemData *) ((char *) _buckets[order + 1] + bucketSize[order] + 1);
-          split->flags = order & FREE_BIT;
-          split->nextData = _buckets[order];
-          split->prev = 0;
-
-          if (_buckets[order])
-            _buckets[order]->prev = split;
-
-          _buckets[order] = split;
-          _buckets[order + 1] = _buckets[order + 1]->nextData;
-
-          if (_buckets[order + 1])
-            _buckets[order + 1]->prev = 0;
-
-          break;
-        }
-        else
-        {
-          MemData *split1 = _buckets[curOrder];
-          _buckets[curOrder] = _buckets[curOrder]->nextData;
-          if (_buckets[curOrder])
-            _buckets[curOrder]->prev = 0;
-
-          MemData *split2 =
-            (MemData *) ((char *) split1 + bucketSize[--curOrder] + 1);
-
-          split1->flags = curOrder & FREE_BIT;
-          split2->flags = curOrder & FREE_BIT;
-
-          split1->nextData = split2;
-          split2->nextData = _buckets[curOrder];
-
-          if (_buckets[curOrder])
-            _buckets[curOrder]->prev = split2;
-
-          split1->prev = 0;
-          split2->prev = split1;
-
-          _buckets[curOrder] = split1;
-        }
-      }
-      else
-        curOrder++;
+      _buckets[KALLOC_MAXBUCKET - 1] = split;
+      curOrder--;
     }
+    else
+    {
+      cur = _buckets[curOrder];
+      _buckets[curOrder] = _buckets[curOrder]->nextData;
+      if (_buckets[curOrder])
+        _buckets[curOrder]->prev = 0;
+
+      MemData *split = (MemData *) ((char *) cur + bucketSize[--curOrder] + 1);
+
+      split->flags = curOrder & FREE_BIT;
+      split->nextData = 0;
+      split->prev = 0;
+
+      _buckets[curOrder] = split;
+    }
+    curOrder--;
+
+    while (curOrder >= order)
+    {
+      MemData *split = (MemData *) ((char *) cur + bucketSize[curOrder] + 1);
+
+      split->flags = curOrder & FREE_BIT;
+      split->nextData = 0;
+      split->prev = 0;
+
+      _buckets[curOrder] = split;
+      curOrder--;
+    }
+
+    res = (void *) &cur->nextData;
+    cur->flags = order;
   }
+
   _lock.unlock();
 
   return res;
