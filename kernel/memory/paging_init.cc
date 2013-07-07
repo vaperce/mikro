@@ -162,6 +162,9 @@ bool PagingInit::initPhysAllocators()
       if (!doAllocation(&_mappings[i]))
         return false;
 
+  if (!doAllocation(&_preallocMapping))
+      return false;
+
   if (!doAllocations(_startAllocator) || !doAllocations(_kernelReserve))
     return false;
 
