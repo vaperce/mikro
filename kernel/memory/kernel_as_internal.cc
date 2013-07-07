@@ -29,7 +29,7 @@ bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
 
   if (!(flags & KMAP_TEMPORARY))
   {
-    VMemArea *vma = new VMemArea(*vaddr, 1);
+    VMemArea *vma = new(CRITICAL) VMemArea(*vaddr, 1);
     if (!vma)
     {
       pi.physAllocator.deallocateOrder(pma);
