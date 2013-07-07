@@ -51,16 +51,6 @@ Mapping maps[] = {
     (size_t) &_bootstack - 0x1000
   },
 
-#if 0
-  /* Video Memory */
-  {
-    KERNEL_VIDEO_MEM,
-    (KERNEL_VIDEO_MEM_SIZE >> 12),
-    Mapping::NONE,
-    KERNEL_AS_BEGIN + KERNEL_VIDEO_MEM
-  },
-#endif
-
   /* Kernel Binary */
   {
     0x0,
