@@ -302,6 +302,7 @@ case $TARGET_ARCH in
     ARCH_GENERIC="x86"
     ASFLAGS="$ASFLAGS -march=$TARGET_ARCH"
     CXXFLAGS="$CXXFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow"
+    CFLAGS="$CFLAGS -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-3dnow" 
     ZONE_DMA="1"
     ;;
   "x86_64")
@@ -310,6 +311,8 @@ case $TARGET_ARCH in
     ARCH_GENERIC="x86"
     CXXFLAGS="$CXXFLAGS -m64 -mcmodel=large -mno-red-zone -mno-mmx -mno-sse"
     CXXFLAGS="$CXXFLAGS -mno-sse2 -mno-sse3 -mno-3dnow"
+    CFLAGS="$CFLAGS -m64 -mcmodel=large -mno-red-zone -mno-mmx -mno-sse"
+    CFLAGS="$CFLAGS -mno-sse2 -mno-sse3 -mno-3dnow" 
     ZONE_DMA=1
     ;;
   "armv7")
