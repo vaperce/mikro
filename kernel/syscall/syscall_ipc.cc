@@ -39,9 +39,9 @@ int sys_receive(void* vaddr, size_t size)
   {
     /* Kernel has no message to send */
     task->setStatus(task::UNSCHEDULE_ME);
+    task->setStatus(task::ALLOW_RECEIVE);
 
     scheduler::scheduler.schedule();
-    task->setStatus(task::ALLOW_RECEIVE);
     return cpu::myself->current_task->getReturn();
   }
 }
