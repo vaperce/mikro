@@ -16,7 +16,7 @@ fi
 MIKRO_IMG=$1
 shift
 MIKRO_VDI=$1
-MIKRO_ROOT=$(cd "$(dirname "$0/../")"; pwd)
+MIKRO_ROOT=$(cd "$(dirname "$0")/../"; pwd)
 
 MIKRO_HDD_UUID="c589ca68-9461-4957-9f65-250d86fafd4d"
 MIKRO_VM_NAME="mikro"
