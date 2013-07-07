@@ -43,7 +43,7 @@ namespace mem
       ReservedPage *_reserve;
       size_t _nrReserved;
 
-      SpinlockInt _lock;
+      Spinlock _lock;
   };
 }
 

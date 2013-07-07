@@ -206,7 +206,7 @@ namespace mem
       size_t _realNrPages;
 
 
-      SpinlockInt _lock;
+      Spinlock _lock;
   };
 
   class PhysAllocator
