@@ -37,6 +37,9 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
   if (!ph->p_memsz)
     return 0;
 
+  size_t memSize = mem::tools::length2nrPages(ph->p_memsz +
+      ((size_t) ph->p_vaddr & 0xFFF));
+
   log::debug("Loader") << "Load program header to vaddr: " << dsp::hex
                        << ph->p_vaddr << " with size: " << ph->p_memsz
                        << dsp::dec;
@@ -44,9 +47,7 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
   u16 rights = loadRights(ph);
   void *vaddr_ph = mem::tools::alignOnPage((void*)ph->p_vaddr);
 
-  void *vaddr_res = as->mmap(vaddr_ph,
-                             mem::tools::length2nrPages(ph->p_memsz),
-                             rights);
+  void *vaddr_res = as->mmap(vaddr_ph, memSize, rights);
 
   if (vaddr_ph != vaddr_res)
   {
@@ -54,9 +55,8 @@ int InitDaemon::loadProgramHeader(void* elf, ElfN_Phdr* ph,
     return -1;
   }
 
-  void* kaddr = mem::kernelAD.mmap(0, *as, vaddr_ph,
-                                   mem::tools::length2nrPages(ph->p_memsz),
-                                   mem::READ | mem::WRITE);
+  void* kaddr = mem::kernelAD.mmap(0, *as, vaddr_ph, memSize,
+      mem::READ | mem::WRITE);
 
   assert(kaddr);
 
