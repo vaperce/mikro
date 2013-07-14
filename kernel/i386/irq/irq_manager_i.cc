@@ -197,7 +197,9 @@ void IRQManagerImpl<i386>::setCurrentRegsDump(RegsDump *regs)
 
 extern "C" __asmcall void idtDispatcher(struct irq::RegsDumpI386* dump)
 {
-  if (!_interrupt_table[dump->int_num].handle(dump))
-    log::warn("IRQ") << "Unhandled Interruption : " << dump->int_num;
-  _interrupt_table[dump->int_num].eoi(dump->int_num);
+  u8 intr = dump->int_num;
+
+  if (!_interrupt_table[intr].handle(dump))
+    log::warn("IRQ") << "Unhandled Interruption : " << intr;
+  _interrupt_table[intr].eoi(intr);
 }
