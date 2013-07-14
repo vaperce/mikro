@@ -23,12 +23,15 @@ VM86Regs *vm86_regs = 0;
 
 void vm86Interrupt(irq::RegsDump *regs)
 {
+  log::debug("VM8086") << "Returning to Protected #"
+    << cpu::myself->current_task->getPid();
+
   irq::RegsDumpI386 *regsI386 = (irq::RegsDumpI386 *) regs;
   VM86Regs regsRes;
   mem::AddressSpace *as = cpu::myself->current_task->getAS();
 
   // TODO: issue with page fault when in VM8086 => spinlock must be unlocked
-  as->munmap((void *) 0xA0000);
+  as->munmap((void *) 0x90000);
   as->munmap((void *) VM86_TASK_EIP);
   as->munmapVM86();
 
@@ -73,9 +76,9 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
       != (void *) VM86_TASK_EIP)
     goto err1;
 
-  if (as->mmap((void *) 0xA0000, (void *) 0xA0000, 0x60,
+  if (as->mmap((void *) 0x90000, (void *) 0x90000, 0x70,
         mem::READ | mem::WRITE | mem::EXEC)
-       != (void *) 0xA0000)
+       != (void *) 0x90000)
     goto err2;
 
   copyPtr = mem::kernelAD.mmap((void *) 0x0, *as, (void *) 0x1000, 1,
@@ -100,11 +103,13 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
     goto err3;
 
   /* Go to VM86 */
+  log::debug("VM8086") << "Going to VM8086 #"
+    << cpu::myself->current_task->getPid();
   gotoVM86();
   /* This code is not reachable */
 
 err3:
-  as->munmap((void *) 0xA0000);
+  as->munmap((void *) 0x90000);
 err2:
   as->munmap((void *) VM86_TASK_EIP);
 err1:
