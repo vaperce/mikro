@@ -1,5 +1,7 @@
 build*
 Makefile.rules
+Makefile.build
+Makefile.img
 vdisk
 serial.out
 mikrob.conf

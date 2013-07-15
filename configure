@@ -342,7 +342,11 @@ case $BOOTLOADER in
 esac
 
 cat <<EOF > Makefile.rules
+include Makefile.build
+include Makefile.img
+EOF
 
+cat <<EOF > Makefile.build
 # Arch
 ARCH = $TARGET_ARCH
 ARCH_GENERIC = $ARCH_GENERIC
@@ -375,18 +379,6 @@ GDB = $GDB
 
 MAKE = $MAKE
 
-# Emulators
-EMUL ?= qemu
-QEMU = qemu-system-$TARGET_ARCH
-QEMU_OPTION = -smp cores=2
-BOCHS = bochs
-
-# Utils
-ECHO = $ECHO
-RM = rm -f
-MKDIR	= mkdir
-PYTHON2 = $PYTHON2
-
 # Paths
 MIKRO_ROOT_PATH = $MIKRO_ROOT_PATH/
 INCLUDE_PATH = $MIKRO_ROOT_PATH/include/
@@ -398,6 +390,21 @@ BOOTLOADER_CONFIG_FILE = $BOOTLOADER_CONFIG_FILE
 TOOL_PATH = tools/
 MK = mk/
 MNT_POINT = vdisk
+
+# Utils
+ECHO = $ECHO
+RM = rm -f
+MKDIR	= mkdir
+PYTHON2 = $PYTHON2
+#EOF
+EOF
+
+cat <<EOF > Makefile.img
+# Emulators
+EMUL ?= qemu
+QEMU = qemu-system-$TARGET_ARCH
+QEMU_OPTION = -smp cores=2
+BOCHS = bochs
 
 # Boot daemons list
 BOOT_DAEMONS = $BOOT_DAEMONS
