@@ -103,15 +103,9 @@ vdisk: $(BUILD_PATH)$(VDISK)
 
 $(BUILD_PATH)$(VDISK)::
 	$(MKDIR) -p $(MNT_POINT)
+	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK)
 ifeq ($(BOOTLOADER), extlinux)
-	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
-	then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) &&\
-		./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT);\
-	fi
-else
-	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
-		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
-	fi
+	./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT)
 endif
 
 ifeq ($(BOOTLOADER), mikrob)
