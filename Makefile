@@ -115,7 +115,7 @@ endif
 
 $(BUILD_PATH)$(VDISK):: $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) Makefile.img
 	./$(TOOL_PATH)generate-bootloader-conf.sh $(BOOTLOADER) $(BOOTLOADER_CONFIG_FILE) --args="$(KERNEL_ARGS)" --daemons="$(BOOT_DAEMONS)"
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) $(BOOTLOADER_CONFIG_FILE)
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(filter-out Makefile.img, $?) $(BOOTLOADER_CONFIG_FILE)
 
 ## Misc
 
