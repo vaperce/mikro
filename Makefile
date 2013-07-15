@@ -94,28 +94,36 @@ vbox-debug:
 
 ## Files managment
 
-vdisk: kernel $(BOOTLOADER)-vdisk
-	./$(TOOL_PATH)generate-bootloader-conf.sh $(BOOTLOADER) $(BOOTLOADER_CONFIG_FILE) --args="$(KERNEL_ARGS)" --daemons="$(BOOT_DAEMONS)"
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_BIN) $(BOOTLOADER_CONFIG_FILE) $(DAEMONS) $(EXTRA_FILES)
-
 stackdump:
 	$(PYTHON2) tools/stack.py $(ADDR2LINE) $(KERNEL_BIN)_debug serial.out
 
-## Bootloader rules
+## Virtual disk update/creation
 
-mikrob-vdisk:
-	$(MKDIR) -p $(MNT_POINT)
-	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
-		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
-	fi
-	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
+vdisk: $(BUILD_PATH)$(VDISK)
 
-extlinux-vdisk:
+$(BUILD_PATH)$(VDISK)::
 	$(MKDIR) -p $(MNT_POINT)
+ifeq ($(BOOTLOADER), extlinux)
 	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
 	then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) &&\
 		./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT);\
 	fi
+else
+	if [ ! -f $(BUILD_PATH)$(VDISK) ]; \
+		then ./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) ;\
+	fi
+endif
+
+ifeq ($(BOOTLOADER), mikrob)
+$(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage1/x86/stage1.bin $(BUILD_PATH)bootloader/stage2/x86/stage2.bin
+	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
+endif
+
+$(BUILD_PATH)$(VDISK):: $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) Makefile.img
+	./$(TOOL_PATH)generate-bootloader-conf.sh $(BOOTLOADER) $(BOOTLOADER_CONFIG_FILE) --args="$(KERNEL_ARGS)" --daemons="$(BOOT_DAEMONS)"
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) $(BOOTLOADER_CONFIG_FILE)
+
+## Misc
 
 Makefile.rules:
 	./configure
