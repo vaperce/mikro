@@ -52,7 +52,7 @@ static void ext2ReadBlkFromDisk(u32 ext2_blk_idx, u32 ext2_blk_size,
 {
   enum Drive d = Master;
 
-  readATA(d, lba + ((ext2_blk_size * ext2_blk_idx) / 512),
+  readATA(d, lba + ((ext2_blk_size / 512) * ext2_blk_idx),
           ext2_blk_size / 512, (short*)buff);
 }
 
