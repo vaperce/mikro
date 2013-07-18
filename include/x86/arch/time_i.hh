@@ -23,7 +23,7 @@ namespace time
   class TimeManagerImpl<x86>
   {
     public:
-      inline u64 getTickCount()
+      inline u64 getCPUTickCount()
       {
         return asmf::cpu::rdtsc();
       }

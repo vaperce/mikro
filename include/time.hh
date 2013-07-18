@@ -12,17 +12,30 @@
 # include <config.hh>
 # include <arch/time_i.hh>
 
+# define TICK_HZ 250
+
 namespace time
 {
   class TimeManager
   {
     public:
-      // Return the number of ticks till startup
-      inline u64 getTickCount()
+      TimeManager()
+        : _jiffies (0), arch()
       {
-        return arch.getTickCount();
       }
 
+      // Return the number of ticks till startup
+      inline u64 getCPUTickCount()
+      {
+        return arch.getCPUTickCount();
+      }
+
+      inline u64 getJiffies()
+      {
+        return _jiffies;
+      }
+
+    volatile u64 _jiffies;
     TimeManagerImpl<ARCH_GENERIC> arch;
   };
 
