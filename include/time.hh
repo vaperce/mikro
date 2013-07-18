@@ -12,7 +12,7 @@
 # include <config.hh>
 # include <arch/time_i.hh>
 
-# define TICK_HZ 250
+# define TICK_HZ 1000
 
 namespace time
 {
@@ -33,6 +33,12 @@ namespace time
       inline u64 getJiffies()
       {
         return _jiffies;
+      }
+
+      // Busy wait for the kernel
+      inline void msleep(u32 msecs)
+      {
+        arch.msleep(msecs);
       }
 
     volatile u64 _jiffies;

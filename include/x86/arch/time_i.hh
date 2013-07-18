@@ -27,6 +27,8 @@ namespace time
       {
         return asmf::cpu::rdtsc();
       }
+
+      void msleep(u32 msecs);
   };
 }
 
