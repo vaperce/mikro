@@ -98,6 +98,7 @@ void SMPManagerImpl<x86>::init()
     bsp_apic_id = smp::lapic->getAPICId();
     smp::lapic->initHandlers();
     smp::lapic->init();
+    smp::lapic->initPeriodic();
     smp::info->configureLAPICLines();
   }
 

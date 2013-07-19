@@ -12,6 +12,7 @@
 # include <types.hh>
 # include <interrupt_controller.hh>
 # include <arch/irq_manager_i.hh>
+# include <timer.hh>
 
 # define IA32_APIC_BASE_MSR 0x1b
 
@@ -25,6 +26,9 @@
 # define LAPIC_LVT_LINT0 0x350
 # define LAPIC_LVT_LINT1 0x360
 # define LAPIC_LVT_ERR 0x370
+
+# define LAPIC_REG_TIMER_INITIAL 0x380
+# define LAPIC_REG_TIMER_DIV 0x3e0
 
 # define LAPIC_SPURIOUS 0xf0
 
@@ -52,9 +56,16 @@
 
 # define LAPIC_EOI 0xb0
 
+# define LAPIC_TIMER_ONESHOT 0x0
+# define LAPIC_TIMER_PERIODIC 0x1
+# define LAPIC_TIMER_TSC 0x2
+
+# define LAPIC_TIMER_DIV_16 0x3
+
 namespace smp
 {
-  class LAPICManager: public irq::InterruptController
+  class LAPICManager: public irq::InterruptController,
+                      public time::PeriodicTimer
   {
     public:
       enum DeliveryMode
@@ -123,6 +134,8 @@ namespace smp
       void setLocalInterruptVector(u32 reg, u8 val);
       void configureLine(u8 line, enum DeliveryMode,
                          enum Polarity, enum TriggerMode);
+
+      virtual void initPeriodic();
 
     private:
       void _maskReg(u32 reg);

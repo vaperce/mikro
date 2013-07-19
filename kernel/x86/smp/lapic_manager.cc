@@ -190,4 +190,27 @@ uint_ptr LAPICManager::getLAPICAddr()
   return (eax & 0xfffff000);
 }
 
+void lapic_timer_handler(struct irq::RegsDump*)
+{
+  log::debug("LAPIC") << "Tick :)";
+}
+
+void LAPICManager::initPeriodic()
+{
+  irq::manager.setHandler(LAPIC_VECTOR_TIMER, lapic_timer_handler);
+  setLocalInterruptVector(LAPIC_LVT_TIMER, LAPIC_VECTOR_TIMER);
+
+  u32 reg = _getReg(LAPIC_LVT_TIMER);
+  reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_PERIODIC << 17);
+  _setReg(LAPIC_LVT_TIMER, reg);
+
+  reg = _getReg(LAPIC_REG_TIMER_DIV);
+  reg = (reg & 0xfffffff0) | LAPIC_TIMER_DIV_16;
+  _setReg(LAPIC_REG_TIMER_DIV, reg);
+
+  // WARNING: Set this regs to a too low value will crash qemu...
+  _setReg(LAPIC_REG_TIMER_INITIAL, 1000);
+  unmask(LAPIC_VECTOR_TIMER);
+}
+
 }
