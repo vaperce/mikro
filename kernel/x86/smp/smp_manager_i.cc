@@ -74,6 +74,7 @@ void SMPManagerImpl<x86>::init()
       smp::lapic = new LAPICManager((void*)lapic_addr);
       smp::lapic->initHandlers();
       smp::lapic->init();
+      smp::lapic->initPeriodic();
 
       /*
        * In this configuration we have a PIC device connected
