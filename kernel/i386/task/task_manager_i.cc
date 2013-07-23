@@ -1,13 +1,6 @@
 #include <arch/task_manager_i.hh>
 #include <cpu.hh>
 
-extern "C" void schedule(struct irq::RegsDump *regs);
-
-extern "C" void pit_handle(struct irq::RegsDump *regs)
-{
-  schedule(regs);
-}
-
 namespace task
 {
 
@@ -41,8 +34,6 @@ void TaskManagerImpl<i386>::init()
   memx->arch.gdtm.setGate(USER_DATA, 0x0, 0xFFFFFFFF,
                           GDT_TYPE_DATA_WRITE | GDT_DPL_3 | GDT_NOT_SYSTEM,
                           GDT_GRANULARITY_PAGE);
-
-  irq::manager.setHandler(IRQ_VECTOR_PIT, &pit_handle);
 
   /* Set v8086 tss field */
   _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)_tss) & 0xFFFF);
