@@ -46,11 +46,11 @@ int initBsp(multiboot_info_t* info)
   acpi::manager.init();
   smp::info->init();
   irq::manager.initGlobalController();
+  time::init();
   syscall::manager.init();
   smp::manager.init();
 
   cpu::features.init();
-  time::init();
   task::manager.init();
 
   return 1;
