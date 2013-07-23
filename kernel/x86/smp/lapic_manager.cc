@@ -8,6 +8,7 @@
 
 #include <paging.hh>
 #include <logger.hh>
+#include <time.hh>
 
 #include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
@@ -192,7 +193,6 @@ uint_ptr LAPICManager::getLAPICAddr()
 
 void lapic_timer_handler(struct irq::RegsDump*)
 {
-  log::debug("LAPIC") << "Tick :)";
 }
 
 void LAPICManager::initPeriodic()
@@ -200,16 +200,29 @@ void LAPICManager::initPeriodic()
   irq::manager.setHandler(LAPIC_VECTOR_TIMER, lapic_timer_handler);
   setLocalInterruptVector(LAPIC_LVT_TIMER, LAPIC_VECTOR_TIMER);
 
-  u32 reg = _getReg(LAPIC_LVT_TIMER);
-  reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_PERIODIC << 17);
-  _setReg(LAPIC_LVT_TIMER, reg);
-
-  reg = _getReg(LAPIC_REG_TIMER_DIV);
+  u32 reg = _getReg(LAPIC_REG_TIMER_DIV);
   reg = (reg & 0xfffffff0) | LAPIC_TIMER_DIV_16;
   _setReg(LAPIC_REG_TIMER_DIV, reg);
 
+  reg = _getReg(LAPIC_LVT_TIMER);
+  reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_ONESHOT << 17);
+  _setReg(LAPIC_LVT_TIMER, reg);
+
+  _setReg(LAPIC_REG_TIMER_INITIAL, 0xffffffff);
+
+  time::manager.msleep(1);
+  mask(LAPIC_VECTOR_TIMER);
+
+  u32 fhz = (0xffffffff - _getReg(LAPIC_REG_TIMER_CURRENT)) * 1000;
+  u32 divider = fhz / 100;
+
+  reg = _getReg(LAPIC_LVT_TIMER);
+  reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_PERIODIC << 17);
+  _setReg(LAPIC_LVT_TIMER, reg);
+
+  log::debug("LAPIC") << "Calibrate with divider: " << divider;
   // WARNING: Set this regs to a too low value will crash qemu...
-  _setReg(LAPIC_REG_TIMER_INITIAL, 1000);
+  _setReg(LAPIC_REG_TIMER_INITIAL, divider);
   unmask(LAPIC_VECTOR_TIMER);
 }
 
