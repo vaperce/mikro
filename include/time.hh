@@ -20,7 +20,7 @@ namespace time
   {
     public:
       TimeManager()
-        : _jiffies (0), arch()
+        : arch()
       {
       }
 
@@ -30,21 +30,16 @@ namespace time
         return arch.getCPUTickCount();
       }
 
-      inline u64 getJiffies()
-      {
-        return _jiffies;
-      }
-
       // Busy wait for the kernel
       inline void msleep(u32 msecs)
       {
         arch.msleep(msecs);
       }
 
-    volatile u64 _jiffies;
     TimeManagerImpl<ARCH_GENERIC> arch;
   };
 
+  extern volatile u64 jiffies;
   extern TimeManager manager;
 }
 

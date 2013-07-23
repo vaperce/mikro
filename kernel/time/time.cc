@@ -11,4 +11,5 @@
 namespace time
 {
   TimeManager manager;
+  volatile u64 jiffies;
 }
