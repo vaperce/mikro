@@ -17,12 +17,12 @@ void TimeManagerImpl<x86>::msleep(u32 msecs)
   if (!msecs)
     return;
 
-  u64 target_time = time::manager.getJiffies() + msecs * (TICK_HZ / 1000);
+  u64 target_time = time::jiffies + msecs * (TICK_HZ / 1000);
 
   // Allow ticks to be handled
   asmf::irq::sti();
 
-  while (time::manager.getJiffies() < target_time)
+  while (time::jiffies < target_time)
     continue;
 
   asmf::irq::cli();
