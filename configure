@@ -217,6 +217,7 @@ fi
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 HOST_ARCH=`uname -m`
+QEMU=qemu-system-$TARGET_ARCH
 
 if [ $HOST_ARCH == "amd64" ]
 then
@@ -289,6 +290,7 @@ case $HOST_SYSTEM in
     check_tools clang fdisk mkfs.ext2
 
     MAKE=gmake
+    QEMU=qemu
     LDFLAGS=" -nostdlib -nodefaultlib -melf_${TARGET_ARCH}_fbsd"
 
     # Check for the needed tools
@@ -442,7 +444,7 @@ EOF
 cat <<EOF > Makefile.img
 # Emulators
 EMUL ?= qemu
-QEMU = qemu-system-$TARGET_ARCH
+QEMU = $QEMU
 QEMU_OPTION = -smp cores=2
 BOCHS = bochs
 
