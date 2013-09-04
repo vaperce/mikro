@@ -1,7 +1,7 @@
 /**
  * \file syscall_ipc.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief Generic system calls for inter process communication
+ * \brief System calls for inter process communication
  */
 
 #include "cpu.hh"
@@ -9,63 +9,84 @@
 #include "scheduler.hh"
 #include "syscall.hh"
 
-/*
- * TODO: add standard error codes
- */
-
-int sys_receive(void* vaddr, size_t size)
+int sys_channel_create(const char* name, u32 flags)
 {
-  task::Task* task = cpu::myself->current_task;
-
-  if ((size_t) vaddr >= KERNEL_AS_BEGIN ||
-      (size_t) vaddr + size >= KERNEL_AS_BEGIN)
-    return -1;
-
-  if (!task->unsetAndCheckStatus(task::RUNNING))
-    return -1;
-
-  task->setReceive(vaddr, size);
-  task::Task::Mess mess;
-  if (task->kReceive(&mess, size))
-  {
-    /* Kernel has a message to send */
-    if (!task->doIPCCopy(mess.data, mess.size, 0))
-      return -1;
-
-    task->setStatus(task::RUNNING);
-    return mess.size;
-  }
-  else
-  {
-    /* Kernel has no message to send */
-    task->setStatus(task::UNSCHEDULE_ME);
-    task->setStatus(task::ALLOW_RECEIVE);
-
-    scheduler::scheduler.schedule();
-    return cpu::myself->current_task->getReturn();
-  }
+  (void) name;
+  (void) flags;
+  return 0;
 }
 
-int sys_send(size_t pid, void* vaddr, size_t size)
+int sys_channel_close(int ch)
 {
-  task::Task* taskReceive = scheduler::scheduler.getTask(pid);
-  task::Task* taskSend = cpu::myself->current_task;
-  if (!taskReceive || taskReceive == taskSend)
-    return -1;
+  (void) ch;
+  return 0;
+}
 
-  if (taskReceive->getReceiveSize() < size + sizeof(size_t))
-    return -1;
+int sys_channel_open(const char* name, u32 flags)
+{
+  (void) name;
+  (void) flags;
+  return 0;
+}
 
-  if (!taskReceive->unsetAndCheckStatus(task::ALLOW_RECEIVE))
-    return -1;
+int sys_channel_send(int ch, const void* mess, size_t size, u32 flags)
+{
+  (void) ch;
+  (void) mess;
+  (void) size;
+  (void) flags;
+  return 0;
+}
 
-  if (!taskReceive->doIPCCopy(vaddr, size, taskSend->getPid()))
-    return -1;
+int sys_channel_recv(int ch, void** mess, size_t* size, u32 flags)
+{
+  (void) ch;
+  (void) mess;
+  (void) size;
+  (void) flags;
+  return 0;
+}
 
-  taskReceive->setStatus(task::RUNNING);
+int sys_channel_srecv(int ch, void* mess, size_t* size, u32 flags)
+{
+  (void) ch;
+  (void) mess;
+  (void) size;
+  (void) flags;
+  return 0;
+}
 
-  scheduler::scheduler.directSchedule(taskReceive);
-  taskSend->setReturn(0);
+int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh,
+    u32 flags)
+{
+  (void) ch;
+  (void) mess;
+  (void) size;
+  (void) mh;
+  (void) flags;
+  return 0;
+}
 
-  return size;
+int sys_channel_reply_close(mhandle* mh, const void* mess, size_t size)
+{
+  (void) mh;
+  (void) mess;
+  (void) size;
+  return 0;
+}
+
+int sys_channel_send_event(int ch, pid_t pid, const void* mess, size_t size)
+{
+  (void) ch;
+  (void) pid;
+  (void) mess;
+  (void) size;
+  return 0;
+}
+
+int sys_channel_change_private(mhandle* mh, size_t dprivate)
+{
+  (void) mh;
+  (void) dprivate;
+  return 0;
 }

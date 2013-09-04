@@ -22,6 +22,8 @@ struct mhandle
   size_t dprivate;
 };
 
+typedef size_t pid_t;
+
 /* --------------------- Common --------------------- */
 /**
  * \fn sys_channel_create
@@ -44,7 +46,7 @@ int sys_channel_create(const char* name, u32 flags);
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_close(int h);
+int sys_channel_close(int ch);
 
 /* --------------------- Client --------------------- */
 /**
@@ -120,7 +122,8 @@ int sys_channel_srecv(int ch, void* mess, size_t* size, u32 flags);
  * \return < 0 on error, chandle on success
  *
  */
-int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh, u32 flags);
+int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh,
+    u32 flags);
 
 /**
  * \fn sys_channel_reply_close

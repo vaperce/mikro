@@ -9,14 +9,25 @@
 #ifndef SYSCALL_HH_
 # define SYSCALL_HH_
 
-# define SYS_MMAP 0
-# define SYS_MMAP_PHYS 1
-# define SYS_MUNMAP 2
-# define SYS_MAP_CHANGE_RIGHTS 3
-# define SYS_RECEIVE 4
-# define SYS_SEND 5
+/* Memory */
+# define SYS_MMAP                   0
+# define SYS_MMAP_PHYS              1
+# define SYS_MUNMAP                 2
+# define SYS_MAP_CHANGE_RIGHTS      3
 
-# define SYSCALL_COMMON_LAST SYS_SEND
+/* IPC */
+# define SYS_CHANNEL_CREATE         4
+# define SYS_CHANNEL_CLOSE          5
+# define SYS_CHANNEL_OPEN           6
+# define SYS_CHANNEL_SEND           7
+# define SYS_CHANNEL_RECV           8
+# define SYS_CHANNEL_SRECV          9
+# define SYS_CHANNEL_LISTEN         10
+# define SYS_CHANNEL_REPLY_CLOSE    11
+# define SYS_CHANNEL_SEND_EVENT     12
+# define SYS_CHANNEL_CHANGE_PRIVATE 13
+
+# define SYSCALL_COMMON_LAST SYS_CHANNEL_CHANGE_PRIVATE
 
 # include <arch/syscall_i.hh>
 # include <config.hh>
@@ -31,6 +42,7 @@
 # include <types.hh>
 # include <config.hh>
 # include <compiler_tools.hh>
+# include <syscall_ipc.hh>
 
 namespace syscall
 {
@@ -52,8 +64,6 @@ void* sys_mmap(void* vaddr, const size_t nrPages, u16 flags);
 void* sys_mmap_phys(void* vaddr, void *paddr, const size_t nrPages, u16 flags);
 int sys_munmap(void* vaddr);
 int sys_map_change_rights(void* vaddr, u16 flags);
-int sys_receive(void* vaddr, size_t size);
-int sys_send(size_t pid, void* vaddr, size_t size);
 # ifdef DEBUG_SYSCALL
 int sys_debug(const char *str);
 # endif /* DEBUG_SYSCALL */
