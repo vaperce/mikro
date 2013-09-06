@@ -12,6 +12,7 @@
 
 #include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
+#include <cpu.hh>
 
 namespace smp
 {
@@ -152,6 +153,11 @@ void LAPICManager::init()
   log::info("LAPIC") << "init";
 }
 
+void LAPICManager::setPriority(u8 prio)
+{
+  _setReg(LAPIC_TPR, prio);
+}
+
 void LAPICManager::sendIPI(u8 cpu_apic_id,
                            enum DestinationShortand destination_shorthand,
                            enum DestinationMode destination_mode,
@@ -193,6 +199,7 @@ uint_ptr LAPICManager::getLAPICAddr()
 
 void lapic_timer_handler(struct irq::RegsDump*)
 {
+  //log::debug("LAPIC") << "CPU" << cpu::myself->id << " : tick";
 }
 
 void LAPICManager::initPeriodic()
