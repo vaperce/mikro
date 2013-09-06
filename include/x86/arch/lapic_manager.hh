@@ -137,6 +137,7 @@ namespace smp
       void setLocalInterruptVector(u32 reg, u8 val);
       void configureLine(u8 line, enum DeliveryMode,
                          enum Polarity, enum TriggerMode);
+      void setPriority(u8 prio);
 
       virtual void initPeriodic();
 
