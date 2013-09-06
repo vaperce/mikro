@@ -16,6 +16,8 @@
 # define IPC_RECV_ALL 0x0
 # define IPC_RECV_COPY_ONLY 0x1
 
+# include "types.hh"
+
 struct mhandle
 {
   int ch; // chandle

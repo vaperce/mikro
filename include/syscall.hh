@@ -42,7 +42,7 @@
 # include <types.hh>
 # include <config.hh>
 # include <compiler_tools.hh>
-# include <syscall_ipc.hh>
+# include <ipc/syscall_ipc.hh>
 
 namespace syscall
 {

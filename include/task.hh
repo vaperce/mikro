@@ -11,6 +11,8 @@
  * NOTE: PID 0 is kernel!
  */
 
+typedef size_t pid_t;
+
 namespace task
 {
   enum Status
@@ -40,7 +42,7 @@ namespace task
       }
 
       /* General getters */
-      size_t getPid()
+      pid_t getPid()
       {
         return _pid;
       }
@@ -149,7 +151,7 @@ namespace task
       TaskImpl<ARCH> _arch;
 
       /* env */
-      size_t _pid;
+      pid_t _pid;
       mem::AddressSpace* _as;
       u32 _status;
 
@@ -161,8 +163,8 @@ namespace task
       Spinlock _kSendLock;
 
       /* PID */
-      static size_t _lastPid;
-      static bool getNewPid(size_t &newPid)
+      static pid_t _lastPid;
+      static bool getNewPid(pid_t &newPid)
       {
         /*
          * TODO: fix the following issues

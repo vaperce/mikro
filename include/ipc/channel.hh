@@ -13,6 +13,9 @@
 namespace ipc
 {
 
+  struct Mhandle
+  { };
+
   class Channel
   {
     public:
@@ -23,9 +26,9 @@ namespace ipc
       };
 
       Channel(char *name, task::Task *owner, Type type, size_t nrMhandle)
-        : _name(name), _owner(owner), _type(type), _mandleSize(nrMhandle)
+        : _name(name), _type(type), _owner(owner), _mhandleSize(nrMhandle)
       {
-        _mhandleSize = new *Mhandle(nrMhandle);
+        _mhandles = new Mhandle*[nrMhandle];
       }
 
       char *getName()
@@ -38,14 +41,17 @@ namespace ipc
         return _type;
       }
 
-      Task *getOwner()
+      task::Task *getOwner()
       {
         return _owner;
       }
 
       int addConnection(task::Task *task);
       int removeConnection(pid_t pid);
-      int removeConnection(task::Task *task);
+      int removeConnection(task::Task *task)
+      {
+        return removeConnection(task->getPid());
+      }
 
       Mhandle *getMhandle(size_t id)
       {
@@ -77,14 +83,14 @@ namespace ipc
       char *_name;
       Type _type;
 
-      Task::Task *_owner;
+      task::Task *_owner;
       Map<pid_t, task::Task *> _connected;
 
       Mhandle **_mhandles;
       size_t _mhandleSize;
   };
 
-  map<char *, Channel *> channels;
+  Map<char *, Channel *> channels;
 }
 
 #endif /* !CHANNEL_HH_ */

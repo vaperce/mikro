@@ -9,21 +9,26 @@
 namespace ipc
 {
 
-Channel::Channel(char *name, task::Task *owner, Type type, size_t nrMhandle)
-
-int addConnection(task::Task *task)
+int Channel::addConnection(task::Task *task)
 {
+  Pair<Map<pid_t, task::Task*>::Iterator, bool> insert_res =
+    _connected.insert(make_pair(task->getPid(), task));
 
+  if (insert_res.first == _connected.end())
+    return -1;
+
+  return !insert_res.second;
 }
 
-int removeConnection(pid_t pid)
+int Channel::removeConnection(pid_t pid)
 {
+  Map<pid_t, task::Task*>::Iterator el = _connected.find(pid);
 
-}
+  if (el == _connected.end())
+    return 1;
 
-int removeConnection(task::Task *task)
-{
-
+  _connected.erase(el);
+  return 0;
 }
 
 }
