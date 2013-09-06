@@ -7,7 +7,7 @@ INSTALL_PATH=install/
 TOOLCHAIN_FOLDER=toolchain/
 TOOLCHAIN_PATH=`pwd`/${TOOLCHAIN_FOLDER}${INSTALL_PATH}bin/
 USERLAND_PATH=userland/
-USERLAND_URL=git@bitbucket.org:mikroteam/mikro-userland.git
+USERLAND_URL=https://bitbucket.org/mikroteam/mikro-userland.git
 EXTRA_FILES=""
 PYTHON2=python
 BOOTLOADER=mikrob
@@ -217,6 +217,12 @@ fi
 # Retrieve host informations
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 HOST_ARCH=`uname -m`
+QEMU=qemu-system-$TARGET_ARCH
+
+if [ $HOST_ARCH == "amd64" ]
+then
+  HOST_ARCH="x86_64"
+fi
 
 if [ $TARGET_ARCH == "armv7" ]
 then
@@ -280,9 +286,45 @@ case $HOST_SYSTEM in
     fi
     ;;
 
+  "freebsd")
+    check_tools clang fdisk mkfs.ext2
+
+    MAKE=gmake
+    QEMU=qemu
+    LDFLAGS=" -nostdlib -nodefaultlib -melf_${TARGET_ARCH}_fbsd"
+
+    # Check for the needed tools
+    if [ $HOST_ARCH != $TARGET_ARCH ]
+    then
+
+      if [ $HOST_ARCH == "x86_64" ] &&\
+          [ $TARGET_ARCH == "i386" ]
+      then
+        break
+      else
+        check_toolchain_tool ld binutils $ARCH_TO_BUILD
+        LD=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-ld
+        AS=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-as
+        OBJCOPY=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-objcopy
+        ADDR2LINE=$TOOLCHAIN_PATH$ARCH_TO_BUILD-mikro-elf-addr2line
+
+        if [ $TARGET_ARCH == "x86_64" ]
+        then
+          # gdb is biarch for i386/x86_64 just build the i386 version
+          check_toolchain_tool gdb gdb "i386"
+          GDB=${TOOLCHAIN_PATH}i386-mikro-elf-gdb
+        else
+          check_toolchain_tool gdb gdb $ARCH_TO_BUILD
+          GDB=${TOOLCHAIN_PATH}${ARCH_TO_BUILD}-mikro-elf-gdb
+        fi
+      fi
+    fi
+    ;;
+
   *)
     echo "Sorry your host system is not supported for the moment"
     echo ""
+    exit 2
     ;;
 esac
 
@@ -402,7 +444,7 @@ EOF
 cat <<EOF > Makefile.img
 # Emulators
 EMUL ?= qemu
-QEMU = qemu-system-$TARGET_ARCH
+QEMU = $QEMU
 QEMU_OPTION = -smp cores=2
 BOCHS = bochs
 

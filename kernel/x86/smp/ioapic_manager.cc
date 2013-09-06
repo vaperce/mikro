@@ -106,8 +106,8 @@ void IOAPIC::redirectIRQtoCPU(u8 intr, enum IOAPIC::DestinationMode d, u8 dest)
   u32 low = _getReg(IOAPIC_REG_IOREDTBL + intr * 2);
   u32 high = _getReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1);
 
-  low = (low & ~(1 << 11)) | d;
-  high = (high & ~(0xff << (56 - 32))) | dest;
+  low = (low & ~(1 << 11)) | (d << 11);
+  high = (high & ~(0xff << (56 - 32))) | (dest << 56 - 32);
   _setReg(IOAPIC_REG_IOREDTBL + intr * 2, low);
   _setReg(IOAPIC_REG_IOREDTBL + intr * 2 + 1, high);
 }
