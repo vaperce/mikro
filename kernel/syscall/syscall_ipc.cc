@@ -4,10 +4,7 @@
  * \brief System calls for inter process communication
  */
 
-#include "cpu.hh"
-#include "paging.hh"
-#include "scheduler.hh"
-#include "syscall.hh"
+#include "ipc/syscall_ipc.hh"
 
 int sys_channel_create(const char* name, u32 flags)
 {
