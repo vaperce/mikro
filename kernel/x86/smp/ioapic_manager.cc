@@ -91,9 +91,8 @@ void IOAPIC::configureLine(u8 intr,
     }
   }
 
-  // FIXME: Change default behavior ?
   reg = vect | (d << 8) | (Logical << 11) | (p << 13)
-             | IOAPIC_MASK_IRQ | (t << 15) | (0x1LL << 56);
+             | IOAPIC_MASK_IRQ | (t << 15) | (0xffLL << 56);
 
   _setReg(IOAPIC_REG_IOREDTBL + (intr - _first_irq) * 2, (u32)reg);
   _setReg(IOAPIC_REG_IOREDTBL + (intr - _first_irq) * 2 + 1, (u32)(reg >> 32));
