@@ -195,7 +195,7 @@ bool MADTManager::_configureISO(struct MadtISOController* iso,
 
   ioapic_m->addInterruptRedirection(iso->gsi, iso->source);
   ioapic_m->configureLine(iso->gsi,
-                          smp::IOAPIC::Fixed,
+                          smp::IOAPIC::Low,
                           convertPolarityForIOAPIC(polarity),
                           convertTriggerModeForIOAPIC(trigger));
   return true;
