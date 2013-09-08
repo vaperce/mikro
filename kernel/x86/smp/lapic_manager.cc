@@ -12,7 +12,6 @@
 
 #include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
-#include <cpu.hh>
 
 namespace smp
 {
@@ -132,12 +131,13 @@ void LAPICManager::init()
   // Set Destinations registers
   _setReg(LAPIC_DFR, LAPIC_FLAT | 0x0fffffff);
   val = _getReg(LAPIC_LDR);
-  // FIXME: find a clever value here
-  val = (1 << 24) | (val & 0x00ffffff);
+
+  u8 logical_id = (getAPICId() % 8);
+  val = ((1 << logical_id) << 24) | (val & 0x00ffffff);
   _setReg(LAPIC_LDR, val);
 
   // Accept all interrupts
-  _setReg(LAPIC_TPR, 0);
+  setPriority(0);
 
   // Add error handler
   irq::manager.setHandler(LAPIC_VECTOR_ERR, error_interrupt_handler);
@@ -148,7 +148,7 @@ void LAPICManager::init()
 
   // Enable the local apic
   val = _getReg(LAPIC_SPURIOUS);
-  val = LAPIC_ENABLE | val;
+  val = LAPIC_ENABLE | val | 1 << 9;
   _setReg(LAPIC_SPURIOUS, val);
   log::info("LAPIC") << "init";
 }
@@ -199,7 +199,6 @@ uint_ptr LAPICManager::getLAPICAddr()
 
 void lapic_timer_handler(struct irq::RegsDump*)
 {
-  //log::debug("LAPIC") << "CPU" << cpu::myself->id << " : tick";
 }
 
 void LAPICManager::initPeriodic()
