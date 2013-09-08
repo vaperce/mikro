@@ -203,6 +203,8 @@ void lapic_timer_handler(struct irq::RegsDump*)
 
 void LAPICManager::initPeriodic()
 {
+  static u32 divider = 0;
+
   irq::manager.setHandler(LAPIC_VECTOR_TIMER, lapic_timer_handler);
   setLocalInterruptVector(LAPIC_LVT_TIMER, LAPIC_VECTOR_TIMER);
 
@@ -210,17 +212,20 @@ void LAPICManager::initPeriodic()
   reg = (reg & 0xfffffff0) | LAPIC_TIMER_DIV_16;
   _setReg(LAPIC_REG_TIMER_DIV, reg);
 
-  reg = _getReg(LAPIC_LVT_TIMER);
-  reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_ONESHOT << 17);
-  _setReg(LAPIC_LVT_TIMER, reg);
+  if (!divider)
+  {
+    reg = _getReg(LAPIC_LVT_TIMER);
+    reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_ONESHOT << 17);
+    _setReg(LAPIC_LVT_TIMER, reg);
 
-  _setReg(LAPIC_REG_TIMER_INITIAL, 0xffffffff);
+    _setReg(LAPIC_REG_TIMER_INITIAL, 0xffffffff);
 
-  time::manager.msleep(1);
-  mask(LAPIC_VECTOR_TIMER);
+    time::manager.msleep(1);
+    mask(LAPIC_VECTOR_TIMER);
 
-  u32 fhz = (0xffffffff - _getReg(LAPIC_REG_TIMER_CURRENT)) * 1000;
-  u32 divider = fhz / 100;
+    u32 fhz = (0xffffffff - _getReg(LAPIC_REG_TIMER_CURRENT)) * 1000;
+    divider = fhz / 100;
+  }
 
   reg = _getReg(LAPIC_LVT_TIMER);
   reg = (reg & 0xfff9ffff) | (LAPIC_TIMER_PERIODIC << 17);
