@@ -329,7 +329,7 @@ enum smp::IOAPIC::DeliveryMode MPManager::_convertTypeForIOAPIC(u16 type)
   switch (type)
   {
     case INT:
-      return smp::IOAPIC::Fixed;
+      return smp::IOAPIC::Low;
     case NMI:
       return smp::IOAPIC::NMI;
     case SMI:
@@ -337,8 +337,8 @@ enum smp::IOAPIC::DeliveryMode MPManager::_convertTypeForIOAPIC(u16 type)
     case ExtINT:
       return smp::IOAPIC::ExtINT;
     default:
-      log::err("MP") << "Unknown type, default to fixed";
-      return smp::IOAPIC::Fixed;
+      log::err("MP") << "Unknown type, default to Lowest";
+      return smp::IOAPIC::Low;
   }
 }
 
