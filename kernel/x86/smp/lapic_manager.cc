@@ -9,6 +9,7 @@
 #include <paging.hh>
 #include <logger.hh>
 #include <time.hh>
+#include <scheduler.hh>
 
 #include <irq_manager.hh>
 #include <arch/lapic_manager.hh>
@@ -197,8 +198,9 @@ uint_ptr LAPICManager::getLAPICAddr()
   return (eax & 0xfffff000);
 }
 
-void lapic_timer_handler(struct irq::RegsDump*)
+void lapic_timer_handler(struct irq::RegsDump* regs)
 {
+  scheduler::scheduler.schedule(regs);
 }
 
 void LAPICManager::initPeriodic()

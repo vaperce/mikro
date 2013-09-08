@@ -10,7 +10,6 @@ namespace time
   {
     (void)regs;
     jiffies++;
-    //schedule(regs);
   }
 
   void PitManager::initPeriodic()
