@@ -7,8 +7,10 @@
 #ifndef CHANNEL_HH_
 #define CHANNEL_HH_
 
+#define CHANNEL_NAME_MAX 254
+
 #include "map.hh"
-#include "task.hh"
+#include "thread.hh"
 
 namespace ipc
 {
@@ -22,7 +24,7 @@ namespace ipc
         ONE_TO_N
       };
 
-      Channel(char *name, task::Task *owner, Type type)
+      Channel(char *name, task::Thread *owner, Type type)
         : _name(name), _type(type), _owner(owner), _mhandles(0),
           _mhandleSize(0)
       { }
@@ -51,16 +53,16 @@ namespace ipc
         return _type;
       }
 
-      task::Task *getOwner()
+      task::Thread *getOwner()
       {
         return _owner;
       }
 
-      int addConnection(task::Task *task);
+      int addConnection(task::Thread *thread);
       int removeConnection(pid_t pid);
-      int removeConnection(task::Task *task)
+      int removeConnection(task::Thread *thread)
       {
-        return removeConnection(task->getPid());
+        return removeConnection(thread->getPid());
       }
 
       Mhandle *getMhandle(size_t id)
@@ -92,8 +94,8 @@ namespace ipc
       char *_name;
       Type _type;
 
-      task::Task *_owner;
-      Map<pid_t, task::Task *> _connected;
+      task::Thread *_owner;
+      Map<pid_t, task::Thread *> _connected;
 
       Mhandle *_mhandles;
       size_t _mhandleSize;

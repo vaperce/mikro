@@ -7,7 +7,7 @@
 #ifndef MESSAGE_HH_
 #define MESSAGE_HH_
 
-#include "task.hh"
+#include "thread.hh"
 
 namespace ipc
 {
@@ -15,14 +15,14 @@ namespace ipc
   class Message
   {
     public:
-      Message(task::Task *sender, void *payload, size_t payloadSize)
+      Message(task::Thread *sender, void *payload, size_t payloadSize)
         : _sender(sender), _userPayload(payload), _userPayloadSize(payloadSize)
       { }
 
-      bool check();
+
 
     private:
-      task::Task *_sender;
+      task::Thread *_sender;
       void *_userPayload;
       size_t _userPayloadSize;
   };
