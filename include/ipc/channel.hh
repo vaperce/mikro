@@ -13,9 +13,6 @@
 namespace ipc
 {
 
-  struct Mhandle
-  { };
-
   class Channel
   {
     public:
@@ -25,10 +22,23 @@ namespace ipc
         ONE_TO_N
       };
 
-      Channel(char *name, task::Task *owner, Type type, size_t nrMhandle)
-        : _name(name), _type(type), _owner(owner), _mhandleSize(nrMhandle)
+      Channel(char *name, task::Task *owner, Type type)
+        : _name(name), _type(type), _owner(owner), _mhandles(0),
+          _mhandleSize(0)
+      { }
+
+      bool init(size_t nrMhandles)
       {
-        _mhandles = new Mhandle*[nrMhandle];
+        if (_mhandles || !nrMhandles)
+          return false;
+
+        _mhandles = new Mhandle[nrMhandles];
+
+        if (!_mhandles)
+          return false;
+
+        _mhandleSize = nrMhandles;
+        return true;
       }
 
       char *getName()
@@ -78,7 +88,6 @@ namespace ipc
         return true;
       }
 
-
     private:
       char *_name;
       Type _type;
@@ -86,11 +95,10 @@ namespace ipc
       task::Task *_owner;
       Map<pid_t, task::Task *> _connected;
 
-      Mhandle **_mhandles;
+      Mhandle *_mhandles;
       size_t _mhandleSize;
   };
 
-  Map<char *, Channel *> channels;
 }
 
 #endif /* !CHANNEL_HH_ */
