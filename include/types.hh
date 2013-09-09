@@ -63,5 +63,6 @@ typedef u64 uint64_t;
 typedef i64 int64_t;
 
 typedef size_t uint_ptr;
+typedef size_t pid_t;
 
 #endif /* !TYPES_HH */

@@ -7,118 +7,118 @@ namespace scheduler
   {
   }
 
-  bool SchedulerImpl<Dummy>::addTask(task::Task *task)
+  bool SchedulerImpl<Dummy>::addThread(task::Thread *thread)
   {
-    _sltasks.lock();
-    if (task->getStatus(task::RUNNING))
+    _slthreads.lock();
+    if (thread->getStatus(task::RUNNING))
     {
-      _sltasks.unlock();
+      _slthreads.unlock();
       return false;
     }
-    task->setStatus(task::RUNNING);
+    thread->setStatus(task::RUNNING);
 
-    _tasks.push_back(task);
-    _sltasks.unlock();
+    _threads.push_back(thread);
+    _slthreads.unlock();
 
     return true;
   }
 
-  bool SchedulerImpl<Dummy>::removeTask(task::Task *task)
+  bool SchedulerImpl<Dummy>::removeThread(task::Thread *thread)
   {
-    _sltasks.lock();
-    if (!task->getStatus(task::RUNNING))
+    _slthreads.lock();
+    if (!thread->getStatus(task::RUNNING))
     {
-      _sltasks.unlock();
+      _slthreads.unlock();
       return false;
     }
 
-    task->unsetStatus(task::RUNNING);
+    thread->unsetStatus(task::RUNNING);
 
     for (u32 i = 0; i < cpu::number; i++)
-      if (cpu::cpus[i]->current_task == task)
+      if (cpu::cpus[i]->current_thread == thread)
       {
-        task->setStatus(task::UNSCHEDULE_ME);
+        thread->setStatus(task::UNSCHEDULE_ME);
 
-        _sltasks.unlock();
+        _slthreads.unlock();
         return true;
       }
 
-    _tasks.erase(task);
-    _sltasks.unlock();
+    _threads.erase(thread);
+    _slthreads.unlock();
 
     return true;
   }
 
   void SchedulerImpl<Dummy>::initSchedule()
   {
-    _sltasks.lock();
+    _slthreads.lock();
 
-    if (_tasks.empty())
+    if (_threads.empty())
     {
-      cpu::myself->current_task = 0;
-      _sltasks.unlock();
+      cpu::myself->current_thread = 0;
+      _slthreads.unlock();
 
       task::manager.idle();
     }
 
-    task::Task* task_to = _tasks.pop_front();
-    cpu::myself->current_task = task_to;
+    task::Thread* thread_to = _threads.pop_front();
+    cpu::myself->current_thread = thread_to;
 
-    _sltasks.unlock();
+    _slthreads.unlock();
 
-    task_to->gotoUser();
+    thread_to->gotoUser();
   }
 
   void SchedulerImpl<Dummy>::directSchedule(irq::RegsDump *curDump,
-      task::Task *task)
+      task::Thread *thread)
   {
-    task::Task* task_from = cpu::myself->current_task;
-    task::Task* task_to = task;
+    task::Thread* thread_from = cpu::myself->current_thread;
+    task::Thread* thread_to = thread;
 
-    _sltasks.lock();
+    _slthreads.lock();
 
-    if (task_from)
-      _tasks.push_back(task_from);
-    cpu::myself->current_task = task_to;
+    if (thread_from)
+      _threads.push_back(thread_from);
+    cpu::myself->current_thread = thread_to;
 
-    _sltasks.unlock();
+    _slthreads.unlock();
 
-    if (task_from)
-      task_from->save(curDump);
-    task_to->restore(curDump);
+    if (thread_from)
+      thread_from->save(curDump);
+    thread_to->restore(curDump);
   }
 
   void SchedulerImpl<Dummy>::schedule(irq::RegsDump *curDump)
   {
-    task::Task* task_from = cpu::myself->current_task;
-    task::Task* task_to;
+    task::Thread* thread_from = cpu::myself->current_thread;
+    task::Thread* thread_to;
 
-    _sltasks.lock();
-    if (_tasks.empty())
+    _slthreads.lock();
+    if (_threads.empty())
     {
       /* Idle case */
-      if (task_from && task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
+      if (thread_from && thread_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
       {
-        cpu::myself->current_task = 0;
-        _sltasks.unlock();
+        cpu::myself->current_thread = 0;
+        _slthreads.unlock();
 
-        task_from->save(curDump);
+        thread_from->save(curDump);
         task::manager.idle();
       }
 
-      _sltasks.unlock();
+      _slthreads.unlock();
       return;
     }
 
-    if (task_from && !task_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
-      _tasks.push_back(task_from);
+    if (thread_from && !thread_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
+      _threads.push_back(thread_from);
 
-    task_to = _tasks.pop_front();
-    cpu::myself->current_task = task_to;
-    _sltasks.unlock();
+    thread_to = _threads.pop_front();
+    cpu::myself->current_thread = thread_to;
+    _slthreads.unlock();
 
-    if (task_from)
-      task_from->save(curDump);
-    task_to->restore(curDump);
+    if (thread_from)
+      thread_from->save(curDump);
+    thread_to->restore(curDump);
   }
 }

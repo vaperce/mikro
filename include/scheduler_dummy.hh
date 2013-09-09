@@ -20,15 +20,15 @@ namespace scheduler
   {
     public:
       SchedulerImpl<Dummy>();
-      bool addTask(task::Task *task);
-      bool removeTask(task::Task *task);
+      bool addThread(task::Thread *thread);
+      bool removeThread(task::Thread *thread);
       void initSchedule();
-      void directSchedule(irq::RegsDump *curDump, task::Task *task);
+      void directSchedule(irq::RegsDump *curDump, task::Thread *thread);
       void schedule(irq::RegsDump *curDump);
 
     private:
-      ListEmbedded<task::Task> _tasks;
-      Spinlock          _sltasks;
+      ListEmbedded<task::Thread> _threads;
+      Spinlock          _slthreads;
   };
 }
 

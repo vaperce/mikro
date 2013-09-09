@@ -59,7 +59,7 @@ void SyscallManager::init()
 #ifdef DEBUG_SYSCALL
 int sys_debug(const char *str)
 {
-  log::debug("USER") << "PID " << cpu::myself->current_task->getPid()
+  log::debug("USER") << "PID " << cpu::myself->current_thread->getPid()
     << " says: " << str;
 
   return 0;

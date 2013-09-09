@@ -1,7 +1,7 @@
 #ifndef TASK_MANAGER_I_HH_
 # define TASK_MANAGER_I_HH_
 
-# include <task.hh>
+# include <process.hh>
 # include <irq_manager.hh>
 # include <arch/irq_manager_i.hh>
 # include <paging.hh>

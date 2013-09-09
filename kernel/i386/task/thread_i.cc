@@ -1,12 +1,12 @@
 /**
- * \file task_i.cc
+ * \file thread_i.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief Task implementation for i386
+ * \brief Thread implementation for i386
  */
 
 #include "arch/asm.hh"
 #include "arch/gdt_manager.hh"
-#include "arch/task_i.hh"
+#include "arch/thread_i.hh"
 #include "cstring.hh"
 #include "logger.hh"
 #include "memory_manager.hh"
@@ -14,7 +14,7 @@
 namespace task
 {
 
-TaskImpl<i386>::TaskImpl(uint32_t entry)
+ThreadImpl<i386>::ThreadImpl()
 {
   /* Set general registers to 0 */
   regs.edi = 0;
@@ -36,13 +36,14 @@ TaskImpl<i386>::TaskImpl(uint32_t entry)
 
   /* Set eflags */
   regs.eflags = (1 << 1) | (1 << 9);
+}
+
+bool ThreadImpl<i386>::init(mem::AddressSpace *as, uint32_t entry)
+{
 
   /* Set entry point */
   regs.eip = entry;
-}
 
-bool TaskImpl<i386>::init(mem::AddressSpace *as)
-{
   /* Set stack */
   regs.esp_prev = (u32) as->mmap(0, 2, mem::READ | mem::WRITE);
   if (!regs.esp_prev)
@@ -53,7 +54,7 @@ bool TaskImpl<i386>::init(mem::AddressSpace *as)
   return true;
 }
 
-void TaskImpl<i386>::save(irq::RegsDump *curDump)
+void ThreadImpl<i386>::save(irq::RegsDump *curDump)
 {
   irq::RegsDumpI386 *cur_regs = (irq::RegsDumpI386 *) curDump;
 
@@ -61,7 +62,7 @@ void TaskImpl<i386>::save(irq::RegsDump *curDump)
   memcpy(&regs, cur_regs, sizeof (irq::RegsDumpI386));
 }
 
-void TaskImpl<i386>::restore(mem::AddressSpace* as,
+void ThreadImpl<i386>::restore(mem::AddressSpace* as,
     irq::RegsDump *curDump)
 {
   irq::RegsDumpI386 *cur_regs = (irq::RegsDumpI386 *) curDump;
@@ -73,7 +74,7 @@ void TaskImpl<i386>::restore(mem::AddressSpace* as,
   asmf::regs::set_cr3((size_t) as->getPDT());
 }
 
-void TaskImpl<i386>::gotoUser(mem::AddressSpace* as)
+void ThreadImpl<i386>::gotoUser(mem::AddressSpace* as)
 {
   /* Set CR3 */
   asmf::regs::set_cr3((size_t) as->getPDT());

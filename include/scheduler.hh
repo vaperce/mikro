@@ -16,48 +16,26 @@ namespace scheduler
         _algo.initSchedule();
       }
 
-      bool add(task::Task *task);
-      void remove(task::Task *task)
+      void add(task::Thread *thread)
       {
-        _algo.removeTask(task);
+        _algo.addThread(thread);
       }
 
-      bool changeStatus(task::Task *task, u32 status)
+      void remove(task::Thread *thread)
       {
-        switch (status)
-        {
-          case task::RUNNING:
-            return _algo.addTask(task);
-
-          case task::ASLEEP:
-            return _algo.removeTask(task);
-
-          default:
-            return false;
-        }
-
-        return true;
-      }
-
-      task::Task *getTask(size_t pid)
-      {
-        Map<size_t, task::Task *>::Iterator it = _tasks.find(pid);
-        if (it == _tasks.end())
-          return 0;
-
-        return (*it).second;
+        _algo.removeThread(thread);
       }
 
       /* WARNING: call this function ONLY from syscall */
-      void directSchedule(task::Task *task)
+      void directSchedule(task::Thread *thread)
       {
-        _algo.directSchedule(irq::manager.getCurrentRegsDump(), task);
+        _algo.directSchedule(irq::manager.getCurrentRegsDump(), thread);
       }
 
       /* WARNING: call this function from other Interrupts */
-      void directSchedule(irq::RegsDump *curDump, task::Task *task)
+      void directSchedule(irq::RegsDump *curDump, task::Thread *thread)
       {
-        _algo.directSchedule(curDump, task);
+        _algo.directSchedule(curDump, thread);
       }
 
       /* WARNING: call this function ONLY from syscall */
@@ -74,8 +52,6 @@ namespace scheduler
 
     private:
       SchedulerImpl<SCHEDULER> _algo;
-      Map<size_t, task::Task *> _tasks;
-      Spinlock _slTasks;
   };
 
   extern Scheduler scheduler;

@@ -17,7 +17,7 @@ CPU** cpus = 0;
 
 CPU::CPU(u32 i)
   : id (i),
-    current_task (0)
+    current_thread (0)
 {
 }
 

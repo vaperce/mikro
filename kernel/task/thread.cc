@@ -1,18 +1,17 @@
 /**
- * \file task.cc
+ * \file thread.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief Generic task implementation
+ * \brief Generic thread implementation
  */
 
 #include "scheduler.hh"
-#include "task.hh"
+#include "thread.hh"
 
 namespace task
 {
 
-size_t Task::_lastPid = 1;
-
-bool Task::kSend(void *data, size_t size, irq::RegsDump *curDump)
+#if 0
+bool Thread::kSend(void *data, size_t size, irq::RegsDump *curDump)
 {
   if (!unsetAndCheckStatus(task::ALLOW_RECEIVE))
   {
@@ -41,7 +40,7 @@ bool Task::kSend(void *data, size_t size, irq::RegsDump *curDump)
   return true;
 }
 
-bool Task::kReceive(Mess *mess, size_t receiveSize)
+bool Thread::kReceive(Mess *mess, size_t receiveSize)
 {
   _kSendLock.lock();
   if (_kSendStack.empty())
@@ -64,7 +63,7 @@ bool Task::kReceive(Mess *mess, size_t receiveSize)
 }
 
 /* WARNING: do not check if size is OK */
-bool Task::doIPCCopy(void *data, size_t size, size_t senderPID)
+bool Thread::doIPCCopy(void *data, size_t size, size_t senderPID)
 {
   void *munmapPtr;
   size_t *copyPtr = (size_t *) mem::kernelAD.mmap(*_as, _receiveVaddr,
@@ -80,5 +79,5 @@ bool Task::doIPCCopy(void *data, size_t size, size_t senderPID)
   mem::kernelAD.munmap(munmapPtr);
   return true;
 }
-
+#endif
 }

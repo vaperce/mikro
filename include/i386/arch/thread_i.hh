@@ -1,11 +1,11 @@
 /**
- * \file task_i.hh
+ * \file thread_i.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief Task implementation for i386
+ * \brief Thread implementation for i386
  */
 
-#ifndef TASK_I_HH_
-#define TASK_I_HH_
+#ifndef THREAD_I_HH_
+#define THREAD_I_HH_
 
 #include "irq_manager.hh"
 #include "arch_template.hh"
@@ -15,15 +15,15 @@ namespace task
 {
 
   template<typename T>
-  struct TaskImpl
+  struct ThreadImpl
   {
   };
 
   template<>
-  struct TaskImpl<i386>
+  struct ThreadImpl<i386>
   {
-    TaskImpl<i386>(uint32_t entry);
-    bool init(mem::AddressSpace *as);
+    ThreadImpl<i386>();
+    bool init(mem::AddressSpace *as, uint32_t entry);
 
     void save(irq::RegsDump *curDump);
     void restore(mem::AddressSpace* as, irq::RegsDump *curDump);
@@ -45,4 +45,4 @@ namespace task
 
 }
 
-#endif /* !TASK_I_HH_ */
+#endif /* !THREAD_I_HH_ */

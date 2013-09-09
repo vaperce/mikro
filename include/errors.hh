@@ -31,4 +31,15 @@
 __noreturn void panic();
 __noreturn void earlyAbort(const char* err);
 
+enum SyscallErrors
+{
+  ENOMEM  = 1, /* Memory error */
+  EPERM   = 2, /* Operation not permitted */
+  EINVAL  = 3, /* Invalid argument */
+  ESRCH   = 4, /* No such process */
+  ENOCHAN = 5, /* No such channel */
+  EFAULT  = 6, /* Bad address */
+  ENOPID  = 7  /* Too many pid created */
+};
+
 #endif /* !ERRORS_HH_ */
