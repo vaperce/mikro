@@ -7,7 +7,7 @@
 #ifndef PROCESS_HH_
 #define PROCESS_HH_
 
-//#include "ipc/ipc.hh"
+#include "ipc/ipc.hh"
 #include "paging.hh"
 #include "ref_count.hh"
 
@@ -55,7 +55,7 @@ namespace task
         return _as;
       }
 
-      //ipc::IPCManager ipcManager;
+      ipc::IPCProcessManager ipcManager;
 
     private:
       pid_t _pid;

@@ -7,7 +7,12 @@
 #ifndef MESSAGE_HH_
 #define MESSAGE_HH_
 
-#include "thread.hh"
+#include "types.hh"
+
+namespace task
+{
+  class Thread;
+}
 
 namespace ipc
 {
@@ -19,7 +24,20 @@ namespace ipc
         : _sender(sender), _userPayload(payload), _userPayloadSize(payloadSize)
       { }
 
+      task::Thread *sender()
+      {
+        return _sender;
+      }
 
+      void *userPayload()
+      {
+        return _userPayload;
+      }
+
+      size_t userPayloadSize()
+      {
+        return _userPayloadSize;
+      }
 
     private:
       task::Thread *_sender;

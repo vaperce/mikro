@@ -7,13 +7,14 @@
 #ifndef CHANDLE_HH_
 #define CHANDLE_HH_
 
-#include "ipc/channel.hh"
 #include "ipc/message.hh"
 #include "list.hh"
 #include "spinlock.hh"
 
 namespace ipc
 {
+
+  class Channel;
 
   class Chandle
   {
@@ -32,57 +33,33 @@ namespace ipc
 
       void offline()
       {
-        _lock.lock();
-        _mdode = OFFLINE;
-        clearMessQueue();
-        _lock.unlock();
+        _mode = OFFLINE;
+        // TODO: clearMessQueue();
       }
 
-      void online(Mode mode, Channel *channel, Chandle *connection,
-          void *recvData, size_t recvSize);
+      void online(Mode mode, Channel *channel, Chandle *connection)
+      {
+        _mode = mode;
+        _channel = channel;
+        _connection = connection;
+      }
 
       Mode mode()
       {
-        Mode tmpMode;
-        _lock.lock();
-        tmpMode =  _mode;
-        _lock.unlock();
-
-        return tmpMode;
+        return _mode;
       }
 
-      size_t getPrivateData()
-      {
-        size_t tmpData;
-        _lock.lock();
-        tmpData =  _privateData;
-        _lock.unlock();
-
-        return tmpData;
-      }
-
-      void setPrivateData(size_t pData)
-      {
-        _lock.lock();
-        _privateData = pData;
-        _lock.unlock();
-      }
+      Message *getMessage();
+      bool putMessage(Message *mess);
 
     private:
       Channel *_channel;
       Chandle *_connection;
       Mode _mode;
 
-      size_t _privateData;
-
-      void *_userRecvData;
-      size_t _userRecvSize;
-
-      List<Message> _messInQueue;
-
-      Spinlock _lock;
-
       void clearMessQueue();
+      List<Message *> _messInQueue;
+      Spinlock _messLock;
   };
 
 }

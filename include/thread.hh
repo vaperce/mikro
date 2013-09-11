@@ -9,6 +9,7 @@
 
 # include <arch/asm.hh>
 # include <arch/thread_i.hh>
+# include <ipc/ipc.hh>
 # include <list_embedded.hh>
 # include <process.hh>
 # include <types.hh>
@@ -106,6 +107,9 @@ namespace task
       {
         return _arch.getReturn();
       }
+
+      /* IPC Management */
+      ipc::IPCThreadManager ipcManager;
 
       /* Time management */
       uint64_t run_start;

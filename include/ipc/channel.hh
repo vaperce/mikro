@@ -7,10 +7,11 @@
 #ifndef CHANNEL_HH_
 #define CHANNEL_HH_
 
-#define CHANNEL_NAME_MAX 254
-
+#include "ipc/mhandle.hh"
 #include "map.hh"
-#include "thread.hh"
+#include "spinlock.hh"
+
+#define CHANNEL_NAME_MAX 254
 
 namespace ipc
 {
@@ -29,19 +30,13 @@ namespace ipc
           _mhandleSize(0)
       { }
 
-      bool init(size_t nrMhandles)
+      ~Channel()
       {
-        if (_mhandles || !nrMhandles)
-          return false;
-
-        _mhandles = new Mhandle[nrMhandles];
-
-        if (!_mhandles)
-          return false;
-
-        _mhandleSize = nrMhandles;
-        return true;
+        delete _name;
+        delete [] _mhandles;
       }
+
+      bool init(size_t nrMhandles);
 
       char *getName()
       {
@@ -60,34 +55,14 @@ namespace ipc
 
       int addConnection(task::Thread *thread);
       int removeConnection(pid_t pid);
-      int removeConnection(task::Thread *thread)
-      {
-        return removeConnection(thread->getPid());
-      }
 
-      Mhandle *getMhandle(size_t id)
+      int setMhandle(Chandle *connection);
+      Chandle *replyMhandle(int mid)
       {
-        if (id >= _mhandleSize)
+        if (mid >= _mhandleSize)
           return 0;
-        return _mhandles[id];
-      }
 
-      bool setMhandle(size_t id, Mhandle *mh)
-      {
-        if (id >= _mhandleSize)
-          return false;
-
-        _mhandles[id] = mh;
-        return true;
-      }
-
-      bool clearMhandle(size_t id)
-      {
-        if (id >= _mhandleSize)
-          return false;
-
-        _mhandles[id] = 0;
-        return true;
+        return _mhandles[mid].reply();
       }
 
     private:
@@ -96,9 +71,10 @@ namespace ipc
 
       task::Thread *_owner;
       Map<pid_t, task::Thread *> _connected;
+      Spinlock _conLock;
 
       Mhandle *_mhandles;
-      size_t _mhandleSize;
+      int _mhandleSize;
   };
 
 }

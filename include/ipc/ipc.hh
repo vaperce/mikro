@@ -9,15 +9,16 @@
 
 #include "ipc/chandle.hh"
 #include "ipc/channel.hh"
+#include "ipc/mhandle.hh"
 #include "spinlock.hh"
 
 namespace ipc
 {
 
-  class IPCManager
+  class IPCThreadManager
   {
     public:
-      IPCManager()
+      IPCThreadManager()
         : _chandles(0), _chandleSize(0)
       { }
 
@@ -41,9 +42,9 @@ namespace ipc
 
       int send(size_t cid, Message &mess);
       int send(size_t cid, pid_t pid, Message &mess);
-      int send(size_t cid, size_t mid, Message &mess);
+      int send(size_t cid, Message &mess, size_t mid);
 
-      int change_private(size_t cid, size_t data);
+      int receive(size_t cid, void *userMess, size_t *userMessSize);
 
       int clear();
 
@@ -68,8 +69,23 @@ namespace ipc
         return 0;
       }
 
+      void *_userRecvData;
+      size_t _userRecvSize;
+      int _recvCid;
+
       static Map<char *, Channel *> _channels;
       static Spinlock _channelLock;
+  };
+
+  class IPCProcessManager
+  {
+    public:
+      int change_private(size_t cid, size_t data);
+      int get_private(size_t cid, size_t *data);
+
+    private:
+      Map<size_t, size_t> _privateData;
+      Spinlock _dataLock;
   };
 
 }

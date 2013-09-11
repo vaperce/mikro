@@ -11,7 +11,6 @@
 # define CHANNEL_SERVER 0x1
 
 # define CHANNEL_INVALID -1
-# define CHANNEL_FROM_ALL -2
 
 # define IPC_RECV_ALL 0x0
 # define IPC_RECV_COPY_ONLY 0x1
@@ -21,6 +20,7 @@
 struct mhandle
 {
   int ch; // chandle
+  int mh; // mhandle id + flags
   size_t dprivate;
 };
 
@@ -81,7 +81,7 @@ int sys_channel_send(int ch, const void* mess, size_t size, u32 flags);
  * \fn sys_channel_recv
  * \brief Receive a message from a process
  *
- * \param ch chandle (can be CHANNEL_FROM_ALL)
+ * \param ch chandle
  * \param mess buffer message, cannot be NULL. This parameter can be changed
  *        in case of map shared ipc.
  * \param size buffer size, message size on success
@@ -99,22 +99,26 @@ int sys_channel_recv(int ch, void** mess, size_t* size, u32 flags);
  * This is equivalent to channel_send and then channel_recv but
  * optimized for better performance.
  *
- * \param ch chandle (can be CHANNEL_FROM_ALL)
- * \param mess buffer message, cannot be NULL
- * \param size buffer size, message size on success
+ * \param ch chandle to send/receive
+ * \param mess_out buffer message for output, cannot be NULL
+ * \param size_out buffer size for output
+ * \param mess_in buffer message for input, cannot be NULL. This parameter can
+ *        be changed in case of map shared ipc.
+ * \param size_in buffer size for input, message size on success
  * \param flags options for the IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_srecv(int ch, void* mess, size_t* size, u32 flags);
+int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
+    size_t *size_in, u32 flags);
 
 /* --------------------- Server --------------------- */
 /**
  * \fn sys_channel_listen
  * \brief Listen to a message from clients
  *
- * \param ch chandle (can be CHANNEL_FROM_ALL)
+ * \param ch chandle
  * \param mess buffer message, cannot be NULL. This parameter can be changed
  *        in case of map shared ipc.
  * \param size buffer size, message size on success
