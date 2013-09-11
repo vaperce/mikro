@@ -24,8 +24,7 @@ namespace ipc
 
       bool init(size_t nrChandles)
       {
-        if (_chandles || !nrChandles)
-          return false;
+        assert(!_chandles);
 
         _chandles = new Chandle[nrChandles];
 
@@ -38,7 +37,7 @@ namespace ipc
 
       int createChannel(char *name, Channel::Type type, size_t &cid);
       int openChannel(char *name, size_t &cid);
-      int closeChannel(size_t &cid);
+      int closeChannel(size_t cid);
 
       int send(size_t cid, Message &mess);
       int send(size_t cid, pid_t pid, Message &mess);
@@ -54,7 +53,7 @@ namespace ipc
 
       Chandle *getChandle(size_t id)
       {
-        if (id-- >= _chandleSize || _chandles[id].mode() == Chandle::OFFLINE)
+        if (id-- >= _chandleSize)
           return 0;
 
         return &_chandles[id];
@@ -63,7 +62,7 @@ namespace ipc
       Chandle *getFreeChandle(size_t &id)
       {
         for (id = 0; id < _chandleSize; id++)
-          if (_chandles[id].mode() == Chandle::OFFLINE)
+          if (!_chandles[id].isOnline())
             return &_chandles[id++];
 
         return 0;
@@ -73,7 +72,7 @@ namespace ipc
       size_t _userRecvSize;
       int _recvCid;
 
-      static Map<char *, Channel *> _channels;
+      static Map<char *, Channel> _channels;
       static Spinlock _channelLock;
   };
 

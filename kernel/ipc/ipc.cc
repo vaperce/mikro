@@ -4,21 +4,128 @@
  * \brief IPC Manager
  */
 
-#if 0
+#include "cpu.hh"
 #include "ipc/ipc.hh"
 #include "syscall.hh"
+
+#define DEFAULT_NR_MHANDLES 12
 
 namespace ipc
 {
 
-Map<char *, Channel *> IPCManager::_channels;
-Spinlock IPCManager::_channelLock;
+Map<char *, Channel> IPCThreadManager::_channels;
+Spinlock IPCThreadManager::_channelLock;
 
-int IPCManager::createChannel(char *name, Channel::Type type, size_t &cid)
+int IPCThreadManager::createChannel(char *name, Channel::Type type,
+    size_t &cid)
 {
-  Pair<Map<char *, Channel *>::Iterator, bool> res_insert =
-    _channel.insert(make_pair(name, Channel(name, 
+  Pair<Map<char *, Channel>::Iterator, bool> res_insert =
+    _channels.insert(make_pair(name, Channel(name, type)));
+
+  if (res_insert.first == _channels.end())
+    return -ENOMEM;
+
+  if (!res_insert.second)
+    return -ENOCHAN; // FIXME
+
+  Channel &channel = (*res_insert.first).second;
+  Chandle *chandle = getFreeChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!channel.init(Connection(chandle, cpu::myself->current_thread),
+        DEFAULT_NR_MHANDLES))
+  {
+    _channels.erase(res_insert.first);
+    return -ENOMEM;
+  }
+
+  if (type == Channel::ONE_TO_ONE)
+    chandle->online(Chandle::ONE_TO_ONE, &channel);
+  else
+    chandle->online(Chandle::ONE_TO_N_SERVER, &channel);
+
+  return 0;
 }
+
+int IPCThreadManager::openChannel(char *name, size_t &cid)
+{
+  int res;
+  Map<char *, Channel>::Iterator it_chan = _channels.find(name);
+
+  if (it_chan == _channels.end())
+    return -ENOCHAN; // FIXME
+
+  Channel &channel = (*it_chan).second;
+  Chandle *chandle = getFreeChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  Connection myConn(chandle, cpu::myself->current_thread);
+  res = channel.addConnection(myConn);
+
+  if (res < 0)
+    return res;
+
+  chandle->setConnection(channel.getOwner());
+  if (channel.getType() == Channel::ONE_TO_ONE)
+  {
+    chandle->online(Chandle::ONE_TO_ONE, &channel);
+    channel.getOwner().chandle()->setConnection(myConn);
+  }
+  else
+    chandle->online(Chandle::ONE_TO_N_CLIENT, &channel);
+
+  return 0;
+}
+
+int IPCThreadManager::closeChannel(size_t cid)
+{
+  Chandle *chandle = getChandle(cid);
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
+  Channel *channel = chandle->channel();
+  chandle->offline();
+
+  Map<char *, Channel>::Iterator it_chan = _channels.find(channel->getName());
+  assert(it_chan != _channels.end());
+
+  _channels.erase(it_chan);
+  return 0;
+}
+
+int IPCThreadManager::send(size_t cid, Message &mess)
+{
+  Chandle *chandle = getChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
+  return chandle->putMessage(mess);
+}
+
+#if 0
+int IPCThreadManager::send(size_t cid, pid_t pid, Message &mess)
+{
+  Chandle *chandle = getChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
 
 }
 #endif
+
+}

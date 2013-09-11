@@ -10,7 +10,7 @@
 namespace ipc
 {
 
-bool Channel::init(size_t nrMhandles)
+bool Channel::init(const Connection &owner, size_t nrMhandles)
 {
   if (_mhandles || !nrMhandles)
     return false;
@@ -21,16 +21,17 @@ bool Channel::init(size_t nrMhandles)
     return false;
 
   _mhandleSize = nrMhandles;
+  _owner = owner;
   return true;
 }
 
-int Channel::addConnection(task::Thread *thread)
+int Channel::addConnection(Connection &connection)
 {
   _conLock.lock();
-  Pair<Map<pid_t, task::Thread*>::Iterator, bool> insert_res =
-    _connected.insert(make_pair(thread->getPid(), thread));
+  Pair<Map<pid_t, Connection>::Iterator, bool> insert_res =
+    _connections.insert(make_pair(connection.thread()->getPid(), connection));
 
-  if (insert_res.first == _connected.end())
+  if (insert_res.first == _connections.end())
   {
     _conLock.unlock();
     return -ENOMEM;
@@ -43,15 +44,15 @@ int Channel::addConnection(task::Thread *thread)
 int Channel::removeConnection(pid_t pid)
 {
   _conLock.lock();
-  Map<pid_t, task::Thread*>::Iterator el = _connected.find(pid);
+  Map<pid_t, Connection>::Iterator el = _connections.find(pid);
 
-  if (el == _connected.end())
+  if (el == _connections.end())
   {
     _conLock.unlock();
     return -ENOCHAN;
   }
 
-  _connected.erase(el);
+  _connections.erase(el);
   _conLock.unlock();
 
   return 0;

@@ -7,6 +7,8 @@
 #ifndef CHANNEL_HH_
 #define CHANNEL_HH_
 
+#include "ipc/chandle.hh"
+#include "ipc/connection.hh"
 #include "ipc/mhandle.hh"
 #include "map.hh"
 #include "spinlock.hh"
@@ -25,8 +27,8 @@ namespace ipc
         ONE_TO_N
       };
 
-      Channel(char *name, task::Thread *owner, Type type)
-        : _name(name), _type(type), _owner(owner), _mhandles(0),
+      Channel(char *name, Type type)
+        : _name(name), _type(type), _mhandles(0),
           _mhandleSize(0)
       { }
 
@@ -34,9 +36,10 @@ namespace ipc
       {
         delete _name;
         delete [] _mhandles;
+        // TODO: Clear all connections
       }
 
-      bool init(size_t nrMhandles);
+      bool init(const Connection &owner, size_t nrMhandles);
 
       char *getName()
       {
@@ -48,13 +51,14 @@ namespace ipc
         return _type;
       }
 
-      task::Thread *getOwner()
+      const Connection &getOwner()
       {
         return _owner;
       }
 
-      int addConnection(task::Thread *thread);
+      int addConnection(Connection &connection);
       int removeConnection(pid_t pid);
+      int sendTo(pid_t pid);
 
       int setMhandle(Chandle *connection);
       Chandle *replyMhandle(int mid)
@@ -69,8 +73,8 @@ namespace ipc
       char *_name;
       Type _type;
 
-      task::Thread *_owner;
-      Map<pid_t, task::Thread *> _connected;
+      Connection _owner; // FIXME: see if thread part of Connection is needed
+      Map<pid_t, Connection> _connections;
       Spinlock _conLock;
 
       Mhandle *_mhandles;
