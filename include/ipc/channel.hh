@@ -58,15 +58,30 @@ namespace ipc
 
       int addConnection(Connection &connection);
       int removeConnection(pid_t pid);
-      int sendTo(pid_t pid);
+      bool getConnection(pid_t pid, Connection &conn)
+      {
+        _conLock.lock();
+        Map<pid_t, Connection>::Iterator it_conn =
+          _connections.find(pid);
 
-      int setMhandle(Chandle *connection);
-      Chandle *replyMhandle(int mid)
+        if (it_conn == _connections.end())
+        {
+          _conLock.unlock();
+          return false;
+        }
+
+        conn = *it_conn;
+        _conLock.unlock();
+        return true;
+      }
+
+      int setMhandle(const Connection &conn);
+      bool replyMhandle(int mid, Connection &conn)
       {
         if (mid >= _mhandleSize)
-          return 0;
+          return false;
 
-        return _mhandles[mid].reply();
+        return _mhandles[mid].reply(conn);
       }
 
     private:

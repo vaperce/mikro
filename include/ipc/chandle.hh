@@ -66,9 +66,10 @@ namespace ipc
       Message *getMessage();
 
       /* All the following functions can be used by any thread */
-      int putMessage(Message &mess);
+      int putMessage(Message *mess, task::Thread *thread);
       void setDying()
       {
+        asmf::Atomic<ARCH_GENERIC>::clearBit(&_flags, READY_BIT);
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, DYING_BIT);
       }
 
@@ -83,12 +84,15 @@ namespace ipc
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, READY_BIT);
       }
 
-      const Connection *getConnection()
+      bool getConnection(Connection &conn)
       {
         if (_flags & (1 << READY_BIT))
-          return &_connection;
+        {
+          conn = _connection;
+          return true;
+        }
 
-        return 0;
+        return false;
       }
 
     private:

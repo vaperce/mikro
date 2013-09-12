@@ -40,7 +40,7 @@ namespace ipc
       int closeChannel(size_t cid);
 
       int send(size_t cid, Message &mess);
-      int send(size_t cid, pid_t pid, Message &mess);
+      int send(size_t cid, pid_t pid, Message *mess);
       int send(size_t cid, Message &mess, size_t mid);
 
       int receive(size_t cid, void *userMess, size_t *userMessSize);

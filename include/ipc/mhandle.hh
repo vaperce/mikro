@@ -7,7 +7,7 @@
 #ifndef MHANDLE_HH_
 #define MHANDLE_HH_
 
-#include "ipc/chandle.hh"
+#include "ipc/connection.hh"
 
 namespace ipc
 {
@@ -19,16 +19,17 @@ namespace ipc
         : _online(false)
       { }
 
-      Chandle *reply()
+      bool reply(Connection &conn)
       {
         if (!_online)
-          return 0;
+          return false;
 
         _online = false;
-        return _connection;
+        conn = _connection;
+        return true;
       }
 
-      void online(Chandle *connection)
+      void online(const Connection &connection)
       {
         _online = true;
         _connection = connection;
@@ -46,7 +47,7 @@ namespace ipc
 
     private:
       bool _online;
-      Chandle *_connection;
+      Connection _connection;
   };
 
 }

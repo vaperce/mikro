@@ -110,10 +110,13 @@ int IPCThreadManager::send(size_t cid, Message &mess)
   if (!chandle->isOnline())
     return -ENOCHAN; // FIXME
 
-  return chandle->putMessage(mess);
+  Connection conn;
+  if (!chandle->getConnection(conn))
+    return -ENOCHAN; // FIXME
+
+  return conn.chandle()->putMessage(mess, conn.thread());
 }
 
-#if 0
 int IPCThreadManager::send(size_t cid, pid_t pid, Message &mess)
 {
   Chandle *chandle = getChandle(cid);
@@ -124,8 +127,37 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message &mess)
   if (!chandle->isOnline())
     return -ENOCHAN; // FIXME
 
+  Channel *channel = chandle->channel();
+  Connection conn;
 
+  if (!channel->getConnection(pid, conn))
+    return -ENOCHAN; // FIXME
+
+  return conn.chandle()->putMessage(mess, conn.thread());
 }
-#endif
+
+int IPCThreadManager::send(size_t cid, Message &mess, size_t mid)
+{
+  Chandle *chandle = getChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
+  Channel *channel = chandle->channel();
+  Connection conn;
+
+  if (!channel->replyMhandle(mid, conn))
+    return -ENOCHAN; // FIXME
+
+  return conn.chandle()->putMessage(mess, conn.thread());
+}
+
+int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
+{
+  return 0;
+}
 
 }

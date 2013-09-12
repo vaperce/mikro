@@ -58,7 +58,7 @@ int Channel::removeConnection(pid_t pid)
   return 0;
 }
 
-int Channel::setMhandle(Chandle *connection)
+int Channel::setMhandle(const Connection &connection)
 {
   int id = -1;
 
