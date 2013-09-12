@@ -44,11 +44,14 @@ int sys_channel_recv(int ch, void** mess, size_t* size, u32 flags)
   return 0;
 }
 
-int sys_channel_srecv(int ch, void* mess, size_t* size, u32 flags)
+int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
+    size_t *size_in, u32 flags)
 {
   (void) ch;
-  (void) mess;
-  (void) size;
+  (void) mess_out;
+  (void) size_out;
+  (void) mess_in;
+  (void) size_in;
   (void) flags;
   return 0;
 }

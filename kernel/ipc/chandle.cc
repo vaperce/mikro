@@ -25,17 +25,18 @@ Message *Chandle::getMessage()
   return res;
 }
 
-bool Chandle::putMessage(Message *mess)
+int Chandle::putMessage(Message *mess, task::Thread *thread)
 {
+  (void) thread;
   _messLock.lock();
   if (!_messInQueue.push_back(mess))
   {
     _messLock.unlock();
-    return false;
+    return -ENOMEM;
   }
 
   _messLock.unlock();
-  return true;
+  return false;
 }
 
 }

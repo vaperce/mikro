@@ -70,7 +70,7 @@ namespace ipc
           return false;
         }
 
-        conn = *it_conn;
+        conn = (*it_conn).second;
         _conLock.unlock();
         return true;
       }

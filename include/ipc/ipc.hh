@@ -39,9 +39,9 @@ namespace ipc
       int openChannel(char *name, size_t &cid);
       int closeChannel(size_t cid);
 
-      int send(size_t cid, Message &mess);
+      int send(size_t cid, Message *mess);
       int send(size_t cid, pid_t pid, Message *mess);
-      int send(size_t cid, Message &mess, size_t mid);
+      int send(size_t cid, Message *mess, size_t mid);
 
       int receive(size_t cid, void *userMess, size_t *userMessSize);
 
@@ -72,7 +72,7 @@ namespace ipc
       size_t _userRecvSize;
       int _recvCid;
 
-      static Map<char *, Channel> _channels;
+      static Map<char *, Channel*> _channels;
       static Spinlock _channelLock;
   };
 
