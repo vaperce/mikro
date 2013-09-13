@@ -6,7 +6,7 @@
 
 #include "cpu.hh"
 #include "ipc/ipc.hh"
-#include "syscall.hh"
+#include "thread.hh"
 
 #define DEFAULT_NR_MHANDLES 12
 
@@ -39,7 +39,7 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type,
     return -ENOCHAN; // FIXME
 
   if (!channel->init(Connection(chandle, cpu::myself->current_thread),
-        DEFAULT_NR_MHANDLES))
+        DEFAULT_NR_MHANDLES)) // FIXME
   {
     _channels.erase(res_insert.first);
     return -ENOMEM;
@@ -114,6 +114,9 @@ int IPCThreadManager::send(size_t cid, Message *mess)
   if (!chandle->isOnline())
     return -ENOCHAN; // FIXME
 
+  if (chandle->mode() == Chandle::ONE_TO_N_SERVER)
+    return -ENOCHAN; // FIXME
+
   Connection conn;
   if (!chandle->getConnection(conn))
     return -ENOCHAN; // FIXME
@@ -129,6 +132,9 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
     return -ENOCHAN; // FIXME
 
   if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
+  if (chandle->mode() != Chandle::ONE_TO_N_SERVER)
     return -ENOCHAN; // FIXME
 
   Channel *channel = chandle->channel();
@@ -150,6 +156,9 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
   if (!chandle->isOnline())
     return -ENOCHAN; // FIXME
 
+  if (chandle->mode() != Chandle::ONE_TO_N_SERVER)
+    return -ENOCHAN; // FIXME
+
   Channel *channel = chandle->channel();
   Connection conn;
 
@@ -158,12 +167,29 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
 
   return conn.chandle()->putMessage(mess, conn.thread());
 }
-
 #if 0
 int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
 {
-  return 0;
+   Chandle *chandle = getChandle(cid);
+
+  if (!chandle)
+    return -ENOCHAN; // FIXME
+
+  if (!chandle->isOnline())
+    return -ENOCHAN; // FIXME
+
+  Message *mess = chandle->getMessage();
+
+  if (!mess)
+  {
+    thread->setStatus(task::ALLOW_RECEIVE);
+
+    // Yield
+  }
+  else
+  {
+
+  }
 }
 #endif
-
 }

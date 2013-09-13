@@ -19,10 +19,9 @@ namespace task
   enum Status
   {
     RUNNING       = 0,
-    ALLOW_RECEIVE = 1,
-    UNSCHEDULE_ME = 2,
-    ZOMBIE        = 3,
-    WAITING       = 4
+    UNSCHEDULE_ME = 1,
+    ZOMBIE        = 2,
+    WAITING       = 3
   };
 
   class Thread

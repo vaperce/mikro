@@ -17,7 +17,8 @@ namespace scheduler
     }
     thread->setStatus(task::RUNNING);
 
-    _threads.push_back(thread);
+    if (!thread->unsetAndCheckStatus(task::UNSCHEDULE_ME))
+      _threads.push_back(thread);
     _slthreads.unlock();
 
     return true;

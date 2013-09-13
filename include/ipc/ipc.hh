@@ -43,9 +43,28 @@ namespace ipc
       int send(size_t cid, pid_t pid, Message *mess);
       int send(size_t cid, Message *mess, size_t mid);
 
-      int receive(size_t cid, void *userMess, size_t *userMessSize);
+      int receive(size_t cid, void *recvData, size_t *recvSize);
 
       int clear();
+
+      int checkIPC(int cid, size_t size)
+      {
+        _recvLock.lock();
+        if (cid != _recvCid)
+        {
+          _recvLock.unlock();
+          return 1;
+        }
+
+        if (_recvSize > size)
+        {
+          _recvLock.unlock();
+          return -1;
+        }
+
+        _recvLock.unlock();
+        return 0;
+      }
 
     private:
       Chandle *_chandles;
@@ -68,9 +87,10 @@ namespace ipc
         return 0;
       }
 
-      void *_userRecvData;
-      size_t _userRecvSize;
+      void *_recvData;
+      size_t _recvSize;
       int _recvCid;
+      Spinlock _recvLock;
 
       static Map<char *, Channel*> _channels;
       static Spinlock _channelLock;

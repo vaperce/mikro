@@ -21,7 +21,7 @@ namespace ipc
   {
     public:
       Message(task::Thread *sender, void *payload, size_t payloadSize)
-        : _sender(sender), _userPayload(payload), _userPayloadSize(payloadSize)
+        : _sender(sender), _payload(payload), _payloadSize(payloadSize)
       { }
 
       task::Thread *sender()
@@ -29,20 +29,20 @@ namespace ipc
         return _sender;
       }
 
-      void *userPayload()
+      void *payload()
       {
-        return _userPayload;
+        return _payload;
       }
 
-      size_t userPayloadSize()
+      size_t payloadSize()
       {
-        return _userPayloadSize;
+        return _payloadSize;
       }
 
     private:
       task::Thread *_sender;
-      void *_userPayload;
-      size_t _userPayloadSize;
+      void *_payload;
+      size_t _payloadSize;
   };
 
 }

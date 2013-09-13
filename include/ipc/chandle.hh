@@ -69,7 +69,6 @@ namespace ipc
       int putMessage(Message *mess, task::Thread *thread);
       void setDying()
       {
-        asmf::Atomic<ARCH_GENERIC>::clearBit(&_flags, READY_BIT);
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, DYING_BIT);
       }
 
@@ -101,9 +100,10 @@ namespace ipc
       Mode _mode;
       volatile u32 _flags;
 
-      void clearMessQueue();
       List<Message *> _messInQueue;
       Spinlock _messLock;
+
+      int directIPC(Message *mess, task::Thread *thread);
   };
 
 }

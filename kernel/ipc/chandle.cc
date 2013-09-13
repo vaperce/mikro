@@ -27,8 +27,13 @@ Message *Chandle::getMessage()
 
 int Chandle::putMessage(Message *mess, task::Thread *thread)
 {
-  (void) thread;
   _messLock.lock();
+  if (_messInQueue.empty() /*&& thread->unsetAndCheckStatus(task::ALLOW_RECEIVE)*/)
+  {
+    _messLock.unlock();
+    return directIPC(mess, thread);
+  }
+
   if (!_messInQueue.push_back(mess))
   {
     _messLock.unlock();
@@ -36,7 +41,7 @@ int Chandle::putMessage(Message *mess, task::Thread *thread)
   }
 
   _messLock.unlock();
-  return false;
+  return 0;
 }
 
 }
