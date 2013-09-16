@@ -455,20 +455,20 @@ struct Atomic<x86>
 
   /**
    * \fn cas8
-   * \brief compare a and b and exchange c register and memory (8b version)
+   * \brief compare and swap (8b version)
    *
    * \param a register
-   * \param b register
-   * \param c memory
+   * \param dst register
+   * \param src memory
    */
-  static u8 cas8(u8 a, u8 b, u8 *c)
+  static u8 cas8(u8 a, u8 src, volatile u8 *dst)
   {
     register u8 accu = a;
 
     __asm__ __volatile__ ( \
-      "cmpxchgb %2, %0\n" \
-      : "+m" (*c), "+a" (accu) \
-      : "r" (b) \
+      "lock cmpxchgb %2, (%0)\n" \
+      : "=m" (dst), "=a" (accu) \
+      : "r" (src) \
       );
 
     return accu;
@@ -476,20 +476,20 @@ struct Atomic<x86>
 
   /**
    * \fn cas16
-   * \brief compare a and b and exchange c register and memory (16b version)
+   * \brief compare and swap (16b version)
    *
    * \param a register
-   * \param b register
-   * \param c memory
+   * \param src register
+   * \param dst memory
    */
-  static u16 cas16(u16 a, u16 b, u16 *c)
+  static u16 cas16(u16 a, u16 src, volatile u16 *dst)
   {
     register u16 accu = a;
 
     __asm__ __volatile__ ( \
-      "cmpxchgw %2, %0\n" \
-      : "+m" (*c), "+a" (accu) \
-      : "r" (b) \
+      "lock cmpxchgw %2, (%0)\n" \
+      : "=m" (dst), "=a" (accu) \
+      : "r" (src) \
       );
 
     return accu;
@@ -497,20 +497,20 @@ struct Atomic<x86>
 
   /**
    * \fn cas32
-   * \brief compare a and b and exchange c register and memory (32b version)
+   * \brief compare and swap (32b version)
    *
    * \param a register
-   * \param b register
-   * \param c memory
+   * \param src register
+   * \param dst memory
    */
-  static u32 cas32(u32 a, u32 b, u32 *c)
+  static u32 cas32(u32 a, u32 src, volatile u32 *dst)
   {
     register u32 accu = a;
 
     __asm__ __volatile__ ( \
-      "cmpxchgl %2, %0\n" \
-      : "+m" (*c), "+a" (accu) \
-      : "r" (b) \
+      "lock cmpxchgl %2, (%0)\n" \
+      : "=m" (dst), "=a" (accu) \
+      : "r" (src) \
       );
 
     return accu;
@@ -518,20 +518,20 @@ struct Atomic<x86>
 
   /**
    * \fn cas64
-   * \brief compare a and b and exchange c register and memory (64b version)
+   * \brief compare and swap (64b version)
    *
    * \param a register
-   * \param b register
-   * \param c memory
+   * \param src register
+   * \param dst memory
    */
-  static u64 cas64(u64 a, u64 b, u64 *c)
+  static u64 cas64(u64 a, u64 src, volatile u64 *dst)
   {
     register u64 accu = a;
 
     __asm__ __volatile__ ( \
-      "cmpxchgq %2, %0\n" \
-      : "+m" (*c), "+a" (accu) \
-      : "r" (b) \
+      "lock cmpxchgq %2, (%0)\n" \
+      : "=m" (dst), "=a" (accu) \
+      : "r" (src) \
       );
 
     return accu;
