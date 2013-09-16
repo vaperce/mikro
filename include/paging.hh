@@ -233,11 +233,11 @@ namespace mem
       void *mmapIPC(AddressSpace *as, void *vaddr, bool sender);
 
       /**
-       * \fn unmmapIPC
+       * \fn munmapIPC
        * \brief unmap a userland page in kernel land for IPC
        *
        */
-      void munmmapIPC(bool sender)
+      void munmapIPC(bool sender)
       {
         if (sender)
           pi.kASInternal.senderPages.unmapIPC();
