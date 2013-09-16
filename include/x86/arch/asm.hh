@@ -466,7 +466,7 @@ struct Atomic<x86>
     register u8 accu = a;
 
     __asm__ __volatile__ ( \
-      "lock cmpxchgb %2, (%0)\n" \
+      "lock cmpxchgb %2, %0\n" \
       : "=m" (dst), "=a" (accu) \
       : "r" (src) \
       );
@@ -487,7 +487,7 @@ struct Atomic<x86>
     register u16 accu = a;
 
     __asm__ __volatile__ ( \
-      "lock cmpxchgw %2, (%0)\n" \
+      "lock cmpxchgw %2, %0\n" \
       : "=m" (dst), "=a" (accu) \
       : "r" (src) \
       );
@@ -508,7 +508,7 @@ struct Atomic<x86>
     register u32 accu = a;
 
     __asm__ __volatile__ ( \
-      "lock cmpxchgl %2, (%0)\n" \
+      "lock cmpxchgl %2, %0\n" \
       : "=m" (dst), "=a" (accu) \
       : "r" (src) \
       );
@@ -529,7 +529,7 @@ struct Atomic<x86>
     register u64 accu = a;
 
     __asm__ __volatile__ ( \
-      "lock cmpxchgq %2, (%0)\n" \
+      "lock cmpxchgq %2, %0\n" \
       : "=m" (dst), "=a" (accu) \
       : "r" (src) \
       );
