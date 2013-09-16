@@ -5,6 +5,7 @@
  */
 
 #include "allocator.hh"
+#include "cpu.hh"
 #include "memory/kernel_as_internal.hh"
 #include "paging.hh"
 
@@ -111,7 +112,7 @@ void KernelASInternal::temporaryUnmap(void *vaddr)
 void *KernelASInternal::mapIPC(PMemArea *pma, size_t page_offset)
 {
   void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
-  void *paddr = (void *) ((size_t) pma->begin() + (cpu::myself->id << 12));
+  void *paddr = (void *) ((size_t) pma->begin() + (page_offset << 12));
 
   _ipcPMAs[cpu::myself->id] = pma;
 

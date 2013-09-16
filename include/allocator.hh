@@ -42,6 +42,15 @@ void *operator new(size_t size) noexcept;
  * \param size requested memory size
  * \return NULL if something wrong append, memory address if OK
  */
+void *operator new[](size_t size, u16 flags) noexcept;
+
+/**
+ * \fn operator new[]
+ * \brief define operator new in kernel (Allocate with ZONE_NORMAL flag only)
+ *
+ * \param size requested memory size
+ * \return NULL if something wrong append, memory address if OK
+ */
 void *operator new[](size_t size) noexcept;
 
 /**

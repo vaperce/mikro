@@ -421,17 +421,19 @@ error:
   return 0;
 }
 
-void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr);
+void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr)
 {
   PMemArea *pma;
   size_t page_offset;
 
+  vaddr = tools::alignOnPage(vaddr);
   assert(as);
 
   as->_lock.lock();
-  Set<VMemArea *>::Iterator vma_it = ad->_vmas.insideVMA((size_t) vaddr, size);
+  Set<VMemArea *>::Iterator vma_it = as->_vmas.insideVMA((size_t) vaddr, 1);
 
-  if (vma_it == ad->_vmas.end() || !(*vma_it)->getPMA(&pma, &page_offset))
+  if (vma_it == as->_vmas.end() || !(*vma_it)->getPMA(vaddr, &pma,
+        &page_offset))
   {
     as->_lock.unlock();
     return 0;

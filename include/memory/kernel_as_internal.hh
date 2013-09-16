@@ -7,7 +7,6 @@
 #ifndef KERNEL_AS_INTERNAL_HH_
 #define KERNEL_AS_INTERNAL_HH_
 
-#include "cpu.hh"
 #include "memory/virtual_memory.hh"
 #include "spinlock.hh"
 
