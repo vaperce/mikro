@@ -47,25 +47,6 @@ namespace ipc
 
       int clear();
 
-      int checkIPC(int cid, size_t size)
-      {
-        _recvLock.lock();
-        if (cid != _recvCid)
-        {
-          _recvLock.unlock();
-          return 1;
-        }
-
-        if (_recvSize > size)
-        {
-          _recvLock.unlock();
-          return -1;
-        }
-
-        _recvLock.unlock();
-        return 0;
-      }
-
     private:
       Chandle *_chandles;
       size_t _chandleSize;
@@ -86,11 +67,6 @@ namespace ipc
 
         return 0;
       }
-
-      void *_recvData;
-      size_t _recvSize;
-      int _recvCid;
-      Spinlock _recvLock;
 
       static Map<char *, Channel*> _channels;
       static Spinlock _channelLock;
