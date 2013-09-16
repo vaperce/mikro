@@ -19,18 +19,10 @@ namespace mem
     KMAP_NOLOCK = 0x2
   };
 
-  class KernelASInternal
+  class IPCPageManager
   {
     public:
       void init();
-      bool kmap(void **paddr, void **vaddr, int flags = KMAP_STD);
-      void kunmap(void *vaddr);
-
-      void *temporaryMap(void *paddr);
-      void temporaryUnmap(void *vaddr);
-
-      VMemAreas kernelVMAS;
-      Spinlock lock;
 
       /*
        * In order to reduce critical zone, an AS locked "pma->up();" must be
@@ -43,6 +35,28 @@ namespace mem
     private:
       void *_ipcVaddr;
       PMemArea **_ipcPMAs;
+  };
+
+  class KernelASInternal
+  {
+    public:
+      void init()
+      {
+        senderPages.init();
+        rcverPages.init();
+      }
+
+      bool kmap(void **paddr, void **vaddr, int flags = KMAP_STD);
+      void kunmap(void *vaddr);
+
+      void *temporaryMap(void *paddr);
+      void temporaryUnmap(void *vaddr);
+
+      VMemAreas kernelVMAS;
+      Spinlock lock;
+
+      IPCPageManager senderPages;
+      IPCPageManager rcverPages;
   };
 }
 

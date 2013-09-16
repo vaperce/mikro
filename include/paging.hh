@@ -230,16 +230,19 @@ namespace mem
        * \return virtual address of mapped area in the kernel address space
        *
        */
-      void *mmapIPC(AddressSpace *as, void *vaddr);
+      void *mmapIPC(AddressSpace *as, void *vaddr, bool sender);
 
       /**
        * \fn unmmapIPC
        * \brief unmap a userland page in kernel land for IPC
        *
        */
-      void unmmapIPC()
+      void munmmapIPC(bool sender)
       {
-        pi.kASInternal.unmapIPC();
+        if (sender)
+          pi.kASInternal.senderPages.unmapIPC();
+        else
+          pi.kASInternal.rcverPages.unmapIPC();
       }
 
       /**

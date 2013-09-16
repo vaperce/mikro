@@ -421,18 +421,20 @@ error:
   return 0;
 }
 
-void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr)
+void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr, bool sender)
 {
   PMemArea *pma;
   size_t page_offset;
+  void *res;
 
-  vaddr = tools::alignOnPage(vaddr);
+  void *page_vaddr = tools::alignOnPage(vaddr);
   assert(as);
 
   as->_lock.lock();
-  Set<VMemArea *>::Iterator vma_it = as->_vmas.insideVMA((size_t) vaddr, 1);
+  Set<VMemArea *>::Iterator vma_it = as->_vmas.insideVMA((size_t) page_vaddr,
+      1);
 
-  if (vma_it == as->_vmas.end() || !(*vma_it)->getPMA(vaddr, &pma,
+  if (vma_it == as->_vmas.end() || !(*vma_it)->getPMA(page_vaddr, &pma,
         &page_offset))
   {
     as->_lock.unlock();
@@ -442,7 +444,12 @@ void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr)
   pma->up();
   as->_lock.unlock();
 
-  return pi.kASInternal.mapIPC(pma, page_offset);
+  if (sender)
+    res = pi.kASInternal.senderPages.mapIPC(pma, page_offset);
+  else
+    res = pi.kASInternal.rcverPages.mapIPC(pma, page_offset);
+
+  return (void *) ((size_t) res + (0xFFF & (size_t) vaddr));
 }
 
 bool KernelAddressSpace::changeRights(void *vaddr, u16 flags)
