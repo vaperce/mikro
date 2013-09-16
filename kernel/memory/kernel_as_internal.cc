@@ -11,6 +11,19 @@
 namespace mem
 {
 
+void KernelASInternal::init()
+{
+  _ipcVaddr = kernelVMAS.findRoom(cpu::number, true);
+  assert(_ipcVaddr);
+
+  VMemArea *vma = new(CRITICAL) VMemArea(_ipcVaddr, cpu::number);
+  Pair<Set<VMemArea *>::Iterator, bool> ins_res = kernelVMAS.insert(vma);
+  assert(ins_res.first != kernelVMAS.end());
+
+  _ipcPMAs = new(CRITICAL) PMemArea*[cpu::number];
+  assert(_ipcPMAs);
+}
+
 bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
 {
   PMemArea *pma;
@@ -93,6 +106,28 @@ void *KernelASInternal::temporaryMap(void *paddr)
 void KernelASInternal::temporaryUnmap(void *vaddr)
 {
   pi.impl.pageTableKernel.free(vaddr, 1);
+}
+
+void *KernelASInternal::mapIPC(PMemArea *pma, size_t page_offset)
+{
+  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
+  void *paddr = (void *) ((size_t) pma->begin() + (cpu::myself->id << 12));
+
+  _ipcPMAs[cpu::myself->id] = pma;
+
+  pi.impl.pageTableKernel.add(paddr, vaddr, 1, READ);
+
+  return vaddr;
+}
+
+void KernelASInternal::unmapIPC()
+{
+  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
+  PMemArea *pma = _ipcPMAs[cpu::myself->id];
+  _ipcPMAs[cpu::myself->id] = 0;
+
+  pi.impl.pageTableKernel.free(vaddr, 1);
+  pi.physAllocator.deallocateOrder(pma);
 }
 
 }

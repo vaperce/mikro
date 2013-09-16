@@ -70,7 +70,10 @@ namespace mem
         return ((size_t) _vaddr_end - (size_t) _vaddr_begin + 1) >> 12;
       }
 
+      /* Pmas MUST be sorted. Front is the smallest address */
       List<PMemArea *> pmas;
+
+      bool getPMA(void *vaddr, PMemArea **pma, size_t *page_offset);
 
     private:
       unsigned int _flags;
