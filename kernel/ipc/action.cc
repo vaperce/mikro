@@ -16,9 +16,9 @@ bool Action::setReceiving(int cid, void *data, size_t size)
   if (_cid != 0)
     return false;
 
-  _cid = cid;
   _data = data;
   _size = size;
+  _cid = cid;
 
   return true;
 }

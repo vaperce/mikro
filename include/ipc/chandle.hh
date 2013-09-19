@@ -67,6 +67,7 @@ namespace ipc
 
       /* All the following functions can be used by any thread */
       int putMessage(Message *mess);
+      int putMessageBack(Message *mess);
       void setDying()
       {
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, DYING_BIT);

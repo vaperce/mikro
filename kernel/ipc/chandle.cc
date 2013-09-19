@@ -38,4 +38,17 @@ int Chandle::putMessage(Message *mess)
   return 0;
 }
 
+int Chandle::putMessageBack(Message *mess)
+{
+  _messLock.lock();
+  if (!_messInQueue.push_front(mess))
+  {
+    _messLock.unlock();
+    return -ENOMEM;
+  }
+
+  _messLock.unlock();
+  return 0;
+}
+
 }

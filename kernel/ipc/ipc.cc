@@ -169,10 +169,10 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
   return doSend(cid, mess, conn);
 }
 
-#if 0
-int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
+int IPCThreadManager::receive(size_t cid, void *userMess,
+    size_t userMessSize, task::Thread *thread)
 {
-   Chandle *chandle = getChandle(cid);
+  Chandle *chandle = getChandle(cid);
 
   if (!chandle)
     return -ENOCHAN; // FIXME
@@ -180,20 +180,44 @@ int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
   if (!chandle->isOnline())
     return -ENOCHAN; // FIXME
 
-  Message *mess = chandle->getMessage();
+  Message *mesg_q = chandle->getMessage();
 
-  if (!mess)
+  if (!mesg_q)
   {
-    thread->setStatus(task::ALLOW_RECEIVE);
-
-    // Yield
+    assert(_action.setReceiving(cid, userMess, userMessSize));
+    scheduler::scheduler.remove(cpu::myself->current_thread);
+    return 0;
   }
   else
   {
+    int err = _action.doCopy(mesg_q, thread, false);
 
+    switch (err)
+    {
+      case 0:
+        mesg_q->sender()->setReturn(0);
+        err = mesg_q->payloadSize();
+
+      case -ENOCHAN: // FIXME: size problem bad error code
+        mesg_q->sender()->setReturn(-ENOCHAN);
+
+        if (!(err = chandle->putMessageBack(mesg_q)))
+          err = -ENOCHAN; // FIXME
+
+      case -EFAULT:
+        mesg_q->sender()->setReturn(-EFAULT);
+
+        if (!(err = chandle->putMessageBack(mesg_q)))
+          err = -ENOCHAN; // FIXME
+
+      default:
+        panic();
+    }
+
+    scheduler::scheduler.add(mesg_q->sender());
+    return err;
   }
 }
-#endif
 
 int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
 {
@@ -208,19 +232,20 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
   {
     case 0:
       scheduler::scheduler.directSchedule(conn.thread());
+      conn.thread()->setReturn(mesg->payloadSize());
       return 0;
 
     case -ENOCHAN: // FIXME: size problem bad error code
-      conn.thread()->setReturn(err);
+      conn.thread()->setReturn(-ENOCHAN);
       scheduler::scheduler.add(conn.thread());
 
       if ((err = conn.chandle()->putMessage(mesg)))
         return err;
 
-      return -ENOCHAN;
+      return -ENOCHAN; // FIXME
 
     case -EFAULT:
-      conn.thread()->setReturn(err);
+      conn.thread()->setReturn(-EFAULT);
       scheduler::scheduler.add(conn.thread());
 
       if ((err = conn.chandle()->putMessage(mesg)))
