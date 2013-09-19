@@ -6,6 +6,7 @@
 
 #include "cpu.hh"
 #include "ipc/ipc.hh"
+#include "scheduler.hh"
 #include "thread.hh"
 
 #define DEFAULT_NR_MHANDLES 12
@@ -121,7 +122,7 @@ int IPCThreadManager::send(size_t cid, Message *mess)
   if (!chandle->getConnection(conn))
     return -ENOCHAN; // FIXME
 
-  return conn.chandle()->putMessage(mess, conn.thread());
+  return doSend(cid, mess, conn);
 }
 
 int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
@@ -143,7 +144,7 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
   if (!channel->getConnection(pid, conn))
     return -ENOCHAN; // FIXME
 
-  return conn.chandle()->putMessage(mess, conn.thread());
+  return doSend(cid, mess, conn);
 }
 
 int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
@@ -165,8 +166,9 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
   if (!channel->replyMhandle(mid, conn))
     return -ENOCHAN; // FIXME
 
-  return conn.chandle()->putMessage(mess, conn.thread());
+  return doSend(cid, mess, conn);
 }
+
 #if 0
 int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
 {
@@ -192,4 +194,43 @@ int IPCThreadManager::receive(size_t cid, void *userMess, size_t *userMessSize)
   }
 }
 #endif
+
+int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
+{
+  Action &action = conn.thread()->ipcManager._action;
+
+  if (!action.checkCanCopy(cid))
+    return conn.chandle()->putMessage(mesg);
+
+  int err = action.doCopy(mesg, conn.thread(), true);
+
+  switch (err)
+  {
+    case 0:
+      scheduler::scheduler.directSchedule(conn.thread());
+      return 0;
+
+    case -ENOCHAN: // FIXME: size problem bad error code
+      conn.thread()->setReturn(err);
+      scheduler::scheduler.add(conn.thread());
+
+      if ((err = conn.chandle()->putMessage(mesg)))
+        return err;
+
+      return -ENOCHAN;
+
+    case -EFAULT:
+      conn.thread()->setReturn(err);
+      scheduler::scheduler.add(conn.thread());
+
+      if ((err = conn.chandle()->putMessage(mesg)))
+        return err;
+
+      return -ENOCHAN; // FIXME
+
+    default:
+      panic();
+  }
+}
+
 }

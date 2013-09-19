@@ -7,6 +7,7 @@
 #ifndef IPC_MANAGER_HH_
 #define IPC_MANAGER_HH_
 
+#include "ipc/action.hh"
 #include "ipc/chandle.hh"
 #include "ipc/channel.hh"
 #include "ipc/mhandle.hh"
@@ -50,6 +51,7 @@ namespace ipc
     private:
       Chandle *_chandles;
       size_t _chandleSize;
+      Action _action;
 
       Chandle *getChandle(size_t id)
       {
@@ -67,6 +69,8 @@ namespace ipc
 
         return 0;
       }
+
+      int doSend(int cid, Message *mesg, Connection &conn);
 
       static Map<char *, Channel*> _channels;
       static Spinlock _channelLock;

@@ -25,15 +25,9 @@ Message *Chandle::getMessage()
   return res;
 }
 
-int Chandle::putMessage(Message *mess, task::Thread *thread)
+int Chandle::putMessage(Message *mess)
 {
   _messLock.lock();
-  if (_messInQueue.empty() /*&& thread->unsetAndCheckStatus(task::ALLOW_RECEIVE)*/)
-  {
-    _messLock.unlock();
-    return directIPC(mess, thread);
-  }
-
   if (!_messInQueue.push_back(mess))
   {
     _messLock.unlock();
