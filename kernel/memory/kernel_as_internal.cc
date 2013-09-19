@@ -13,42 +13,6 @@
 namespace mem
 {
 
-void IPCPageManager::init()
-{
-  _ipcVaddr = pi.kASInternal.kernelVMAS.findRoom(cpu::number, true);
-  assert(_ipcVaddr);
-
-  VMemArea *vma = new(CRITICAL) VMemArea(_ipcVaddr, cpu::number);
-  Pair<Set<VMemArea *>::Iterator, bool> ins_res =
-    pi.kASInternal.kernelVMAS.insert(vma);
-  assert(ins_res.first != pi.kASInternal.kernelVMAS.end());
-
-  _ipcPMAs = new(CRITICAL) PMemArea*[cpu::number];
-  assert(_ipcPMAs);
-}
-
-void *IPCPageManager::mapIPC(PMemArea *pma, size_t page_offset)
-{
-  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
-  void *paddr = (void *) ((size_t) pma->begin() + (page_offset << 12));
-
-  _ipcPMAs[cpu::myself->id] = pma;
-
-  pi.impl.pageTableKernel.add(paddr, vaddr, 1, READ);
-
-  return vaddr;
-}
-
-void IPCPageManager::unmapIPC()
-{
-  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
-  PMemArea *pma = _ipcPMAs[cpu::myself->id];
-  _ipcPMAs[cpu::myself->id] = 0;
-
-  pi.impl.pageTableKernel.free(vaddr, 1);
-  pi.physAllocator.deallocateOrder(pma);
-}
-
 bool KernelASInternal::kmap(void **paddr, void **vaddr, int flags)
 {
   PMemArea *pma;
@@ -131,6 +95,55 @@ void *KernelASInternal::temporaryMap(void *paddr)
 void KernelASInternal::temporaryUnmap(void *vaddr)
 {
   pi.impl.pageTableKernel.free(vaddr, 1);
+}
+
+void KernelASInternal::init()
+{
+  _ipcVaddr = pi.kASInternal.kernelVMAS.findRoom(cpu::number, true);
+  assert(_ipcVaddr);
+
+  VMemArea *vma = new(CRITICAL) VMemArea(_ipcVaddr, cpu::number);
+  Pair<Set<VMemArea *>::Iterator, bool> ins_res =
+    pi.kASInternal.kernelVMAS.insert(vma);
+  assert(ins_res.first != pi.kASInternal.kernelVMAS.end());
+
+  _ipcMaps = new(CRITICAL) IPCMap[cpu::number];
+  assert(_ipcMaps);
+}
+
+void *KernelASInternal::mapIPC(PMemArea *pma, size_t page_offset, bool sender,
+    void *pfAddr)
+{
+  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
+  void *paddr = (void *) ((size_t) pma->begin() + (page_offset << 12));
+
+  _ipcMaps[cpu::myself->id].pma = pma;
+  _ipcMaps[cpu::myself->id].pfAddr = pfAddr;
+
+  if (sender)
+    pi.impl.pageTableKernel.add(paddr, vaddr, 1, mem::READ);
+  else
+    pi.impl.pageTableKernel.add(paddr, vaddr, 1, mem::READ | mem::WRITE);
+
+  return vaddr;
+}
+
+void KernelASInternal::unmapIPC()
+{
+  void *vaddr = (void *) ((size_t) _ipcVaddr + (cpu::myself->id << 12));
+  PMemArea *pma = _ipcMaps[cpu::myself->id].pma;
+  _ipcMaps[cpu::myself->id].pfAddr = 0;
+
+  pi.impl.pageTableKernel.free(vaddr, 1);
+  pi.physAllocator.deallocateOrder(pma);
+}
+
+int KernelASInternal::checkPF(void *vaddr)
+{
+  size_t pfAddr = (size_t) vaddr;
+  size_t pfAddr_b = (size_t) _ipcMaps[cpu::myself->id].pfAddr;
+
+  return (pfAddr >= pfAddr_b && pfAddr < pfAddr_b + 0x1000);
 }
 
 }

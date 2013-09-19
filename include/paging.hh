@@ -29,7 +29,7 @@ namespace mem
     WRITE           = 0x2,
     EXEC            = 0x4,
     ZONE_DMA        = 0x8,
-    CONTIGUOUS      = 0x10,
+    CONTIGUOUS      = 0x10
   };
 
   /**
@@ -225,24 +225,24 @@ namespace mem
        *
        * \param as address space where the area to be mapped reside
        * \param vaddr virtual address of the area in as to map
+       * \param sender is the address to map from sender
+       * \param curVaddr virtual address used for IPC by current thread
        *
        *
        * \return virtual address of mapped area in the kernel address space
        *
        */
-      void *mmapIPC(AddressSpace *as, void *vaddr, bool sender);
+      void *mmapIPC(AddressSpace *as, void *vaddr, bool sender,
+          void *curVaddr);
 
       /**
        * \fn munmapIPC
        * \brief unmap a userland page in kernel land for IPC
        *
        */
-      void munmapIPC(bool sender)
+      void munmapIPC()
       {
-        if (sender)
-          pi.kASInternal.senderPages.unmapIPC();
-        else
-          pi.kASInternal.rcverPages.unmapIPC();
+          pi.kASInternal.unmapIPC();
       }
 
       /**

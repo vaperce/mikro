@@ -421,13 +421,15 @@ error:
   return 0;
 }
 
-void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr, bool sender)
+void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr, bool sender,
+    void *curVaddr)
 {
   PMemArea *pma;
   size_t page_offset;
   void *res;
 
   void *page_vaddr = tools::alignOnPage(vaddr);
+  curVaddr = tools::alignOnPage(curVaddr);
   assert(as);
 
   as->_lock.lock();
@@ -444,11 +446,7 @@ void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr, bool sender)
   pma->up();
   as->_lock.unlock();
 
-  if (sender)
-    res = pi.kASInternal.senderPages.mapIPC(pma, page_offset);
-  else
-    res = pi.kASInternal.rcverPages.mapIPC(pma, page_offset);
-
+  res = pi.kASInternal.mapIPC(pma, page_offset, sender, curVaddr);
   return (void *) ((size_t) res + (0xFFF & (size_t) vaddr));
 }
 
