@@ -41,14 +41,14 @@ then
 fi
 
 # Force some env values to build
-CC=gcc
-CXX=g++
-CFLAGS=""
-CXXFLAGS=""
+export CC=clang
+export CXX=clang++
+export CFLAGS=""
+export CXXFLAGS=""
 
 tar xf $PROGRAM_ARCHIVE
 mv $PROGRAM-$PROGRAM_VER $PROGRAM-$PROGRAM_VER-$TARGET_ARCH 
 cd $PROGRAM-$PROGRAM_VER-$TARGET_ARCH
-./configure --target=$TARGET_ARCH-mikro-elf --prefix=$PREFIX
-make && make install
+./configure --target=$TARGET_ARCH-mikro-elf --prefix=$PREFIX --disable-werror
+make -j && make install
 
