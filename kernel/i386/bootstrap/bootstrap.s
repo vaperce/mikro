@@ -9,35 +9,35 @@ k_entry:
 
 /* clean .bss */
   mov $0x0, %eax
-  mov $VIRT2PHYS(_sbss), %edi
+  mov $(VIRT2PHYS(_sbss)), %edi
 
 1:
   stosl
-  cmp $VIRT2PHYS(_ebss), %edi
+  cmp $(VIRT2PHYS(_ebss)), %edi
   jne 1b
 
 /* init page directory */
   mov $0x0, %eax
-  mov $VIRT2PHYS(_bootpdt + 0x4), %edi
+  mov $(VIRT2PHYS(_bootpdt + 0x4)), %edi
 
 2:
   stosl
-  cmp $VIRT2PHYS(_bootpdt + 0x1000), %edi
+  cmp $(VIRT2PHYS(_bootpdt + 0x1000)), %edi
   jne 2b
 
-  movl $VIRT2PHYS(_bootpdt), %eax
-  movl $VIRT2PHYS(_bootpt1_entry), (%eax)
-  movl $VIRT2PHYS(_bootpdt + (KERNEL_AS_BEGIN >> 20)), %eax
-  movl $VIRT2PHYS(_bootpt2_entry), (%eax)
+  movl $(VIRT2PHYS(_bootpdt)), %eax
+  movl $(VIRT2PHYS(_bootpt1_entry)), (%eax)
+  movl $(VIRT2PHYS(_bootpdt + (KERNEL_AS_BEGIN >> 20))), %eax
+  movl $(VIRT2PHYS(_bootpt2_entry)), (%eax)
 
 /* init page table 1: 1:1 */
   mov $0x7, %eax
-  mov $VIRT2PHYS(_bootpt1), %edi
+  mov $(VIRT2PHYS(_bootpt1)), %edi
 
 3:
   stosl
   add $0x1000, %eax
-  cmp $VIRT2PHYS(_bootpt1 + 0x1000), %edi
+  cmp $(VIRT2PHYS(_bootpt1 + 0x1000)), %edi
   jne 3b
 
 /*
@@ -45,29 +45,29 @@ k_entry:
  * up to video memory + video memory size
  */
   mov $(KERNEL_VIRTPHYS_OFFSET + 0x7), %eax
-  mov $VIRT2PHYS(_bootpt2), %edi
+  mov $(VIRT2PHYS(_bootpt2)), %edi
 
 4:
   stosl
   add $0x1000, %eax
-  cmp $VIRT2PHYS(_bootpt2 + (KERNEL_VIDEO_MEM >> 12) * 4), %edi
+  cmp $(VIRT2PHYS(_bootpt2 + (KERNEL_VIDEO_MEM >> 12) * 4)), %edi
   jne 4b
 
   mov $(KERNEL_VIDEO_MEM + 0x7), %eax
 5:
   stosl
   add $0x1000, %eax
-  cmp $VIRT2PHYS(_bootpt2 + (KERNEL_VIDEO_MEM_END >> 12) * 4), %edi
+  cmp $(VIRT2PHYS(_bootpt2 + (KERNEL_VIDEO_MEM_END >> 12) * 4)), %edi
   jne 5b
 
   mov $0x0, %eax
 6:
   stosl
-  cmp $VIRT2PHYS(_bootpt2 + 0x1000), %edi
+  cmp $(VIRT2PHYS(_bootpt2 + 0x1000)), %edi
   jne 6b
 
 /* enable paging */
-  movl $VIRT2PHYS(_bootpdt), %eax
+  movl $(VIRT2PHYS(_bootpdt)), %eax
   movl %eax, %cr3
   mov %cr0, %eax
   orl $0x80000000, %eax
