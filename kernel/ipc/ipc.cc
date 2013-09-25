@@ -184,8 +184,10 @@ int IPCThreadManager::receive(size_t cid, void *userMess,
 
   if (!mesg_q)
   {
-    assert(_action.setReceiving(cid, userMess, userMessSize));
+    // TODO: check if synchronisation is OK here
     scheduler::scheduler.remove(cpu::myself->current_thread);
+    assert(_action.setReceiving(cid, userMess, userMessSize));
+    scheduler::scheduler.schedule();
     return 0;
   }
   else
@@ -231,8 +233,8 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
   switch (err)
   {
     case 0:
-      scheduler::scheduler.directSchedule(conn.thread());
       conn.thread()->setReturn(mesg->payloadSize());
+      scheduler::scheduler.directSchedule(conn.thread());
       return 0;
 
     case -ENOCHAN: // FIXME: size problem bad error code

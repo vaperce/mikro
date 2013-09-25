@@ -103,8 +103,6 @@ namespace ipc
 
       List<Message *> _messInQueue;
       Spinlock _messLock;
-
-      int directIPC(Message *mess, task::Thread *thread);
   };
 
 }
