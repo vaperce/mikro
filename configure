@@ -191,7 +191,7 @@ do
       if [ $FIRMWARE != "bios" ] &&\
           [ $FIRMWARE != "uefi" ]
       then
-        echo "Requested boot-firmware is not supported -> $BOOTLOADER"
+        echo "Requested firmware is not supported -> $FIRMWARE"
         echo ""
         usage
         exit 1
