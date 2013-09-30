@@ -105,6 +105,33 @@ void ThreadImpl<i386>::gotoUser(mem::AddressSpace* as)
       :
       : "a" (&regs)
       );
+  __builtin_unreachable();
+}
+
+void ThreadImpl<i386>::gotoTask(mem::AddressSpace* as, irq::RegsDump *curDump)
+{
+  /* Set CR3 */
+  asmf::regs::set_cr3((size_t) as->getPDT());
+
+  /*
+   * Set ESP to curDump
+   * Restore general purpose registers
+   * Switch to user
+   */
+  __asm__ (
+      "mov %0, %%esp  \n"
+      "add $4, %%esp  \n"
+      "pop %%ds       \n"
+      "pop %%es       \n"
+      "pop %%fs       \n"
+      "pop %%gs       \n"
+      "popal          \n"
+      "add $8, %%esp  \n"
+      "iret           \n"
+      :
+      : "r" (curDump)
+      );
+  __builtin_unreachable();
 }
 
 }

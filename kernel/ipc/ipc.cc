@@ -188,7 +188,6 @@ int IPCThreadManager::receive(size_t cid, void *userMess,
     scheduler::scheduler.remove(cpu::myself->current_thread);
     assert(_action.setReceiving(cid, userMess, userMessSize));
     scheduler::scheduler.schedule();
-    return 0;
   }
   else
   {
@@ -235,7 +234,6 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
     case 0:
       conn.thread()->setReturn(mesg->payloadSize());
       scheduler::scheduler.directSchedule(conn.thread());
-      return 0;
 
     case -ENOCHAN: // FIXME: size problem bad error code
       conn.thread()->setReturn(-ENOCHAN);

@@ -1,6 +1,7 @@
 #ifndef SCHEDULER_HH_
 # define SCHEDULER_HH_
 
+# include <cpu.hh>
 # include <map.hh>
 # include <scheduler_dummy.hh>
 # include <spinlock.hh>
@@ -27,28 +28,34 @@ namespace scheduler
       }
 
       /* WARNING: call this function ONLY from syscall */
-      void directSchedule(task::Thread *thread)
+      __noreturn void directSchedule(task::Thread *thread)
       {
         _algo.directSchedule(irq::manager.getCurrentRegsDump(), thread);
-      }
-
-      /* WARNING: call this function from other Interrupts */
-      void directSchedule(irq::RegsDump *curDump, task::Thread *thread)
-      {
-        _algo.directSchedule(curDump, thread);
+        thread->gotoTask(irq::manager.getCurrentRegsDump());
       }
 
       /* WARNING: call this function ONLY from syscall */
-      void schedule()
+      __noreturn void schedule()
       {
         _algo.schedule(irq::manager.getCurrentRegsDump());
+        cpu::myself->current_thread->gotoTask(
+            irq::manager.getCurrentRegsDump());
       }
 
-      /* WARNING: call this function from other Interrupts */
+      /* WARNING: call this function only from timer */
       void schedule(irq::RegsDump *curDump)
       {
         _algo.schedule(curDump);
       }
+
+      /* WARNING: call this function from other Interrupts */
+      __noreturn void getBackToTask(irq::RegsDump *curDump)
+      {
+        task::Thread *cThread = cpu::myself->current_thread;
+        cThread->restore(curDump);
+        cThread->gotoTask(curDump);
+      }
+
 
     private:
       SchedulerImpl<SCHEDULER> _algo;

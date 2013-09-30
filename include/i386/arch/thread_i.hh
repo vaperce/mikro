@@ -27,7 +27,8 @@ namespace task
 
     void save(irq::RegsDump *curDump);
     void restore(mem::AddressSpace* as, irq::RegsDump *curDump);
-    void gotoUser(mem::AddressSpace* as);
+    __noreturn void gotoUser(mem::AddressSpace* as);
+    __noreturn void gotoTask(mem::AddressSpace* as, irq::RegsDump *curDump);
 
     void setReturn(size_t val)
     {

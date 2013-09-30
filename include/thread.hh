@@ -91,9 +91,14 @@ namespace task
         _arch.restore(_process->getAS(), curDump);
       }
 
-      void gotoUser()
+      __noreturn void gotoUser()
       {
         _arch.gotoUser(_process->getAS());
+      }
+
+      __noreturn void gotoTask(irq::RegsDump *curDump)
+      {
+        _arch.gotoTask(_process->getAS(), curDump);
       }
 
       /* Return value on sycall management */
