@@ -6,11 +6,11 @@
 .global trampoline_start
 trampoline_start:
 
-  # Load the gdt 
+  /* Load the gdt */
   cli
   lgdt RELOC_ADDR(.gdtp)
 
-  # Init protected mode
+  /* Init protected mode */
   mov %cr0, %eax
   or $1, %ax
   mov %eax, %cr0
@@ -24,7 +24,7 @@ trampoline_start:
   mov %ax, %es
   mov %ax, %ss
 
-  ljmp $0x8, $RELOC_ADDR(protected)
+  ljmp $0x8, $(RELOC_ADDR(protected))
 
 .align 16
 
@@ -37,7 +37,7 @@ gdt_ds:
 gdt_end:
 
 .gdtp:
- .word 3 * 8 - 1 // Hard coded, won't change
+ .word 3 * 8 - 1 /* Hard coded, won't change */
  .long RELOC_ADDR(.gdt)
 
 .align 16
@@ -45,7 +45,7 @@ gdt_end:
 .code32
 protected:
 
-  // init paging
+  /* init paging */
   movl RELOC_ADDR(trampolineCR3), %eax
   movl %eax, %cr3
 
@@ -53,10 +53,10 @@ protected:
   orl $0x80000000, %eax
   movl %eax, %cr0
 
-  // init stack
+  /* init stack */
   mov RELOC_ADDR(trampolineStack), %esp
 
-  // call C++ code
+  /* call C++ code */
   mov RELOC_ADDR(trampolineJmpAddr), %ebx
   call *%ebx
 

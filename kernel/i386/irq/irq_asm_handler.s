@@ -29,9 +29,9 @@ asm_common_stub:
   dump_regs
   
   push %eax
-  movw $KERNEL_DATA_SEL, %ax
+  movw $(KERNEL_DATA_SEL), %ax
   movw %ax, %ds
-  movw $KERNEL_CPU_DATA_SEL, %ax
+  movw $(KERNEL_CPU_DATA_SEL), %ax
   movw %ax, %fs
   pop %eax
   
@@ -46,7 +46,7 @@ asm_common_stub:
 .globl Name;                                    \
 Name:;                                          \
   Instr;                                        \
-  push $Num;                                    \
+  push $(Num);                                  \
   jmp asm_common_stub
 #include "irq_asm_handler.def"
 #undef IRQ_ASM_HANDLER

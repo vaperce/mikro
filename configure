@@ -370,7 +370,7 @@ if [ $USERLAND -eq 1 ]
 then
   # This is the default daemon list. 
   # To edit locally this list edit Makefile.rules
-  BOOT_DAEMONS="loopd"
+  BOOT_DAEMONS="vfsd"
 fi
 
 case $BOOTLOADER in
