@@ -11,6 +11,7 @@ USERLAND_URL=https://bitbucket.org/mikroteam/mikro-userland.git
 EXTRA_FILES=""
 PYTHON2=python
 BOOTLOADER=mikrob
+FIRMWARE=bios
 BOOTLOADER_PATH=bootloader/
 BOOTLOADER_CONFIG_FILE="mikrob.conf"
 KERNEL_ARGS=""
@@ -27,7 +28,9 @@ usage()
   echo " --test: launch the test manager"
   echo " --add-files=file1,file2 : add specified files to the virtual disk"
   echo " --bootloader=BOOTLOADER : specify the bootloader to use"
+  echo " --firmware=FIRMWARE : specify the boot firmware to use"
   echo "Supported bootloaders: mikrob, extlinux (only on linux host)"
+  echo "Supported firmwares: bios, uefi (only on linux host)"
   echo "Supported arch are: i386, x86_64, armv7"
   echo "/!\\ Some arch are not functionnal for the moment"
 }
@@ -183,6 +186,18 @@ do
         exit 1
       fi
       ;;
+    "--firmware="*)
+      FIRMWARE="${i##--firmware=}"
+      if [ $FIRMWARE != "bios" ] &&\
+          [ $FIRMWARE != "uefi" ]
+      then
+        echo "Requested boot-firmware is not supported -> $BOOTLOADER"
+        echo ""
+        usage
+        exit 1
+      fi
+      ;;
+
     "--scheduler="*)
       SCHEDULER="$i"
       ;;
@@ -218,6 +233,12 @@ fi
 HOST_SYSTEM=`uname -s | tr [A-Z] [a-z]`
 HOST_ARCH=`uname -m`
 QEMU=qemu-system-$TARGET_ARCH
+QEMU_OPTIONS="-smp cores=2"
+
+if [ $FIRMWARE == "uefi" ]
+then
+  QEMU_OPTIONS+=" -L ."
+fi
 
 if [ $HOST_ARCH == "amd64" ]
 then
@@ -396,6 +417,7 @@ ARCH_LIST = $ARCH_LIST
 HOST = $HOST_SYSTEM
 SCHEDULER = $SCHEDULER
 BOOTLOADER = $BOOTLOADER
+FIRMWARE = $FIRMWARE
 
 # Compilers
 CXX = $CXX
@@ -445,7 +467,7 @@ cat <<EOF > Makefile.img
 # Emulators
 EMUL ?= qemu
 QEMU = $QEMU
-QEMU_OPTION = -smp cores=2
+QEMU_OPTION = $QEMU_OPTIONS
 BOCHS = bochs
 
 # Boot daemons list

@@ -92,6 +92,17 @@ vbox-debug:
 	sleep 5
 	cd tools/; $(GDB) $(KERNEL_BIN)_debug
 
+ifeq ($(FIRMWARE), uefi)
+qemu: bios.bin
+qemu-debug: bios.bin
+
+bios.bin:		
+	curl -L http://sourceforge.net/projects/edk2/files/OVMF/OVMF-IA32-r11337-alpha.zip/download -o tmp.zip
+	unzip -n tmp.zip
+	mv OVMF.fd $@
+	rm -f tmp.zip
+endif
+
 ## Files managment
 
 stackdump:
