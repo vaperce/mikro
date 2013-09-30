@@ -5,6 +5,7 @@
 /* we suppose that kernel has a maximum size of 256 KB */
 k_entry:
 /* multiboot info: ebx, magic: eax */
+  cli
   mov %eax, %ecx
 
 /* clean .bss */
