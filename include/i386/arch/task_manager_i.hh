@@ -1,6 +1,8 @@
 #ifndef TASK_MANAGER_I_HH_
 # define TASK_MANAGER_I_HH_
 
+# define KERNEL_STACK_PAGE_SIZE 2
+
 # include <process.hh>
 # include <irq_manager.hh>
 # include <arch/irq_manager_i.hh>

@@ -84,6 +84,8 @@ namespace scheduler
 
     _slthreads.unlock();
 
+    // FIXME: probable synchronisation issue here -- save must be placed before
+    //        added back to the list
     if (thread_from)
       thread_from->save(curDump);
     thread_to->restore(curDump);
@@ -118,6 +120,8 @@ namespace scheduler
     cpu::myself->current_thread = thread_to;
     _slthreads.unlock();
 
+    // FIXME: probable synchronisation issue here -- save must be placed before
+    //        added back to the list
     if (thread_from)
       thread_from->save(curDump);
     thread_to->restore(curDump);
