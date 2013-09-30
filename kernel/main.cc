@@ -28,8 +28,10 @@ extern "C" __asmcall void k_main(unsigned long magic,
     earlyAbort("Incorrect Multiboot bootloader magic");
   compat_checker.check();
 
-  log::info("Mikro") << "Commande line: " << (info->cmdline ? (char*)info->cmdline : "");
+  // Console init - Use screen by default
+  dsp::kout.init();
 
+  log::info("Mikro") << "Commande line: " << (info->cmdline ? (char*)info->cmdline : "");
   log::info("Mikro") << "Kernel is booting...";
 
   initBsp(info);
