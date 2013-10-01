@@ -2,8 +2,6 @@
 
 REMOVE_BUILD_REGEX=sed 's/[^ ]*build-[^/]*\///g'
 
-all: $(TARGET)
-
 $(TARGET): $(OBJS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(LD) $(LDFLAGS) -o $@ $^ $(LOADLIBES)

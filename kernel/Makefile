@@ -30,6 +30,8 @@ CPPFLAGS += $(INCLUDE_FLAGS)
 LINK_SCRIPT = link/kernel-$(ARCH).ld
 LDFLAGS += -T $(LINK_SCRIPT)
 
+all: $(TARGET)
+
 include $(MK)Makefile.common
 -include $(DEPS)
 

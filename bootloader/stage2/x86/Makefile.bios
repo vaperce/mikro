@@ -12,6 +12,8 @@ DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 CFLAGS += -I$(INCLUDE_PATH)
 LDFLAGS += -T stage2.ld --oformat binary 
 
+all: $(TARGET)
+
 include $(MK)Makefile.common
 -include $(DEPS)
 

@@ -30,6 +30,8 @@ OBJFLAGS =-j .text -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j
 
 POST_PROCESS = $(OBJCOPY) $(OBJFLAGS)
 
+all: $(GNUEFI_FOLDER) $(TARGET)
+
 include $(MK)Makefile.common
 
 $(GNUEFI_FOLDER):
