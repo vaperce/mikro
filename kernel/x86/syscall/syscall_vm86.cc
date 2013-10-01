@@ -45,7 +45,7 @@ void vm86Interrupt(irq::RegsDump *regs)
 
   assert(irq::manager.setHandler(VM86_RETURN_INT, 0));
 
-  if (!syscall::manager.arch.copyToUser(vm86_regs, (void *) &regsRes,
+  if (!syscall::manager.copyToUser(vm86_regs, (void *) &regsRes,
         sizeof(VM86Regs)))
     cpu::myself->current_thread->setReturn(-1);
   else
@@ -93,7 +93,7 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
 
   /* Copy binary and stack */
   memcpy(copyPtr, &taskVM86, (size_t) &taskVM86_end - (size_t) &taskVM86);
-  if (!syscall::manager.arch.copyFromUser(
+  if (!syscall::manager.copyFromUser(
         (void *) ((char *) copyPtr + VM86_TASK_ESP_OFF),
         (void *) regs,
         sizeof(VM86Regs)))

@@ -39,6 +39,8 @@
 #  define SYSCALL_NUMBER (SYSCALL_SPECIFIC_LAST + 1)
 # endif /* DEBUG_SYSCALL */
 
+# define MAX_STRING_BUF 1024
+
 # include <types.hh>
 # include <config.hh>
 # include <compiler_tools.hh>
@@ -52,7 +54,28 @@ namespace syscall
       void init();
       int add(size_t nb, void* syscall);
 
-      SyscallManagerImpl<ARCH> arch;
+      bool copyFromUser(void *to, void *from, size_t size)
+      {
+        return _arch.copyFromUser(to, from, size);
+      }
+
+      bool copyToUser(void *to, void *from, size_t size)
+      {
+        return _arch.copyToUser(to, from, size);
+      }
+
+      size_t strncpyFromUser(void *to, void *from, size_t size)
+      {
+        return _arch.strncpyFromUser(to, from, size);
+      }
+
+      bool checkAddress(size_t addr)
+      {
+        return _arch.checkAddress(addr);
+      }
+
+    private:
+      SyscallManagerImpl<ARCH> _arch;
   };
 
   extern SyscallManager manager;

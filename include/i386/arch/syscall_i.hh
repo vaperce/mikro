@@ -57,36 +57,8 @@ namespace syscall
         return true;
       }
 
-      size_t strncpyFromUser(void *to, void *from, size_t size)
-      {
-        char *cfrom = (char *) from;
-        char *cto = (char *) to;
-        size_t i, res = size;
+      size_t strncpyFromUser(void *to, void *from, size_t size);
 
-        for (i = 0; i < size; i++)
-        {
-          if (!checkAddress((size_t) cfrom))
-            return 0;
-
-          if (*cfrom == '\0')
-          {
-            res = i + 1;
-            break;
-          }
-
-          *cto = *cfrom;
-
-          cto++;
-          cfrom++;
-        }
-
-        for (; i < size; i++)
-          *cto = '\0';
-
-        return res;
-      }
-
-    private:
       bool checkAddress(size_t addr)
       {
         if (addr == 0)

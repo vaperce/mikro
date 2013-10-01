@@ -51,7 +51,7 @@ void SyscallManager::init()
   add(SYS_DEBUG, (void*)sys_debug);
 #endif /* DEBUG_SYSCALL */
 
-  arch.init();
+  _arch.init();
 }
 
 }
