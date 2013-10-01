@@ -45,8 +45,6 @@ boot: all vdisk $(EMUL)
 
 boot-test: all vdisk $(EMUL)-test
 
-boot-kernel: kernel $(EMUL)-kernel
-
 boot-debug: all vdisk $(EMUL)-debug
 
 boot-debug-monitor: all vdisk $(EMUL)-debug-monitor
@@ -58,9 +56,6 @@ qemu:
 
 qemu-test:
 	$(QEMU) $(QEMU_OPTION) -serial tcp:127.0.0.1:33333 -hda $(BUILD_PATH)$(VDISK)
-
-qemu-kernel:
-	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -monitor stdio -kernel $(KERNEL_BIN)
 
 qemu-debug:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
@@ -78,12 +73,6 @@ bochs-debug:
 	sleep 1
 	$(GDB) $(KERNEL_BIN)_debug
 
-bochs-kernel:
-	$(ECHO) "Not implemented"
-
-bochs-debug-monitor:
-	$(ECHO) "Not implemented with bochs"
-
 vbox:
 	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
 
@@ -100,7 +89,7 @@ bios.bin:
 	curl -L http://sourceforge.net/projects/edk2/files/OVMF/OVMF-IA32-r11337-alpha.zip/download -o tmp.zip
 	unzip -n tmp.zip
 	mv OVMF.fd $@
-	rm -f tmp.zip
+	$(RM) tmp.zip
 endif
 
 ## Files managment
