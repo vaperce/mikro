@@ -28,12 +28,9 @@ LDFLAGS	+= -T $(LDSCRIPT) -L$(GNUEFI_FOLDER)/lib -L$(GNUEFI_FOLDER)/gnuefi $(CRT
 LOADLIBES = -lefi -lgnuefi $(shell $(CC) $(ARCH3264) -print-libgcc-file-name)
 OBJFLAGS =-j .text -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j .reloc --target=efi-app-$(ARCH)
 
-include $(MK)Makefile.common
+POST_PROCESS = $(OBJCOPY) $(OBJFLAGS)
 
-$(TARGET): $(OBJS) $(GNUEFI_FOLDER)
-	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(LD) $(LDFLAGS) -o $@.so $(OBJS) $(LOADLIBES)
-	$(OBJCOPY) $(OBJFLAGS) $@.so $@
+include $(MK)Makefile.common
 
 $(GNUEFI_FOLDER):
 	curl -L $(GNUEFI_URL) -o $(GNUEFI_TARBALL)
