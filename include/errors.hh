@@ -37,9 +37,13 @@ enum SyscallErrors
   EPERM   = 2, /* Operation not permitted */
   EINVAL  = 3, /* Invalid argument */
   ESRCH   = 4, /* No such process */
-  ENOCHAN = 5, /* No such channel */
-  EFAULT  = 6, /* Bad address */
-  ENOPID  = 7  /* Too many pid created */
+  EFAULT  = 5, /* Bad address */
+
+  ECHAN   = 6, /* Channel error */
+  ECHAND  = 7, /* Chandle error */
+  EMHAND  = 8, /* Mhandle error */
+  EMSIZE  = 9, /* Message size error */
+  ENOPID  = 10 /* Too many pid created */
 };
 
 #endif /* !ERRORS_HH_ */

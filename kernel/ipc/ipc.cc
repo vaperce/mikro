@@ -38,7 +38,7 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
 
   if (!res_insert.second)
   {
-    errCode = -ENOCHAN; // FIXME
+    errCode = -ECHAN;
     goto error_1;
   }
 
@@ -46,7 +46,7 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
 
   if (!chandle)
   {
-    errCode = -ENOCHAN; // FIXME
+    errCode = -ECHAND;
     goto error_1;
   }
 
@@ -78,13 +78,13 @@ int IPCThreadManager::openChannel(char *name)
   Map<char *, Channel*>::Iterator it_chan = _channels.find(name);
 
   if (it_chan == _channels.end())
-    return -ENOCHAN; // FIXME
+    return -ECHAN;
 
   Channel *channel = (*it_chan).second;
   Chandle *chandle = getFreeChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Connection myConn(chandle, cpu::myself->current_thread);
   res = channel->addConnection(myConn);
@@ -108,10 +108,10 @@ int IPCThreadManager::closeChannel(size_t cid)
 {
   Chandle *chandle = getChandle(cid);
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (!chandle->isOnline())
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Channel *channel = chandle->channel();
   chandle->offline();
@@ -128,17 +128,17 @@ int IPCThreadManager::send(size_t cid, Message *mess)
   Chandle *chandle = getChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (!chandle->isOnline())
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (chandle->mode() == Chandle::ONE_TO_N_SERVER)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Connection conn;
   if (!chandle->getConnection(conn))
-    return -ENOCHAN; // FIXME
+    return -ECHAN;
 
   return doSend(cid, mess, conn);
 }
@@ -148,19 +148,19 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
   Chandle *chandle = getChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (!chandle->isOnline())
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (chandle->mode() != Chandle::ONE_TO_N_SERVER)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Channel *channel = chandle->channel();
   Connection conn;
 
   if (!channel->getConnection(pid, conn))
-    return -ENOCHAN; // FIXME
+    return -ECHAN;
 
   return doSend(cid, mess, conn);
 }
@@ -170,19 +170,19 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
   Chandle *chandle = getChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (!chandle->isOnline())
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (chandle->mode() != Chandle::ONE_TO_N_SERVER)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Channel *channel = chandle->channel();
   Connection conn;
 
   if (!channel->replyMhandle(mid, conn))
-    return -ENOCHAN; // FIXME
+    return -EMHAND;
 
   return doSend(cid, mess, conn);
 }
@@ -193,10 +193,10 @@ int IPCThreadManager::receive(size_t cid, void *userMess,
   Chandle *chandle = getChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   if (!chandle->isOnline())
-    return -ENOCHAN; // FIXME
+    return -ECHAND;
 
   Message *mesg_q = chandle->getMessage();
 
@@ -217,17 +217,17 @@ int IPCThreadManager::receive(size_t cid, void *userMess,
         mesg_q->sender()->setReturn(0);
         err = mesg_q->payloadSize();
 
-      case -ENOCHAN: // FIXME: size problem bad error code
-        mesg_q->sender()->setReturn(-ENOCHAN);
+      case -EMSIZE:
+        mesg_q->sender()->setReturn(-EMSIZE);
 
         if (!(err = chandle->putMessageBack(mesg_q)))
-          err = -ENOCHAN; // FIXME
+          err = -ENOMEM;
 
       case -EFAULT:
         mesg_q->sender()->setReturn(-EFAULT);
 
         if (!(err = chandle->putMessageBack(mesg_q)))
-          err = -ENOCHAN; // FIXME
+          err = -ENOMEM;
 
       default:
         panic();
@@ -253,14 +253,14 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
       conn.thread()->setReturn(mesg->payloadSize());
       scheduler::scheduler.directSchedule(conn.thread());
 
-    case -ENOCHAN: // FIXME: size problem bad error code
-      conn.thread()->setReturn(-ENOCHAN);
+    case -EMSIZE:
+      conn.thread()->setReturn(-EMSIZE);
       scheduler::scheduler.add(conn.thread());
 
       if ((err = conn.chandle()->putMessage(mesg)))
         return err;
 
-      return -ENOCHAN; // FIXME
+      return -EMSIZE;
 
     case -EFAULT:
       conn.thread()->setReturn(-EFAULT);
@@ -269,7 +269,7 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
       if ((err = conn.chandle()->putMessage(mesg)))
         return err;
 
-      return -ENOCHAN; // FIXME
+      return -EFAULT;
 
     default:
       panic();

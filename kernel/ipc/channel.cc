@@ -49,7 +49,7 @@ int Channel::removeConnection(pid_t pid)
   if (el == _connections.end())
   {
     _conLock.unlock();
-    return -ENOCHAN;
+    return -ECHAN;
   }
 
   _connections.erase(el);

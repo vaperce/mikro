@@ -26,7 +26,7 @@ bool Action::setReceiving(int cid, void *data, size_t size)
 int Action::doCopy(Message *mesg, task::Thread *thread, bool sender)
 {
   if (_size < mesg->payloadSize())
-    return -ENOCHAN; // FIXME
+    return -EMSIZE;
 
   if (sender)
     return doCopyFromSender(mesg, thread);
