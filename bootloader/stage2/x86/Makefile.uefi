@@ -15,6 +15,7 @@ GNUEFI_URL = http://sourceforge.net/projects/gnu-efi/files/gnu-efi_3.0u.orig.tar
 
 CFLAGS = -I$(INCLUDE_PATH) -I$(GNUEFI_FOLDER)/inc -iquote $(GNUEFI_FOLDER)/inc/$(ARCH)
 CFLAGS += -mno-mmx -mno-sse -m32 -O2 -fpic -Wall -fshort-wchar -fno-strict-aliasing -fno-merge-constants -ffreestanding -fno-stack-protector -fno-stack-check -DGNU_EFI_USE_MS_ABI -maccumulate-outgoing-args --std=c11 -DCONFIG_ia32
+CFLAGS += -Qunused-arguments 
 CRTOBJS		= $(GNUEFI_FOLDER)/gnuefi/crt0-efi-$(ARCH).o
 LDSCRIPT	= $(GNUEFI_FOLDER)/gnuefi/elf_$(ARCH)_efi.lds
 ifneq (,$(findstring FreeBSD,$(OS)))
