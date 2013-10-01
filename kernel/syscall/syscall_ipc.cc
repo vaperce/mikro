@@ -62,90 +62,91 @@ int sys_channel_open(const char* name, u32 flags)
   return res;
 }
 
-int sys_channel_send(int ch, void* mess, size_t size, u32 flags)
+int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
 {
   (void) flags; // No flags available at the moment
   int res;
 
-  if (!syscall::manager.checkAddress((size_t) mess) ||
-      !syscall::manager.checkAddress((size_t) mess + size))
+  if (!syscall::manager.checkAddress((size_t) msg) ||
+      !syscall::manager.checkAddress((size_t) msg + size))
     return -EINVAL;
 
-  ipc::Message *msg = new ipc::Message(cpu::myself->current_thread, mess, size);
-  if (!msg)
+  ipc::Message *msgObj =
+    new ipc::Message(cpu::myself->current_thread, msg, size);
+  if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, msg);
+  res = cpu::myself->current_thread->ipcManager.send(ch, msgObj);
 
   if (res < 0)
-    delete msg;
+    delete msgObj;
 
   return res;
 }
 
-int sys_channel_recv(int ch, void* mess, size_t size, u32 flags)
+int sys_channel_recv(int ch, void* msg, size_t size, u32 flags)
 {
   (void) flags; // No flags available at the moment
 
-  if (!syscall::manager.checkAddress((size_t) mess) ||
-      !syscall::manager.checkAddress((size_t) mess + size))
-    return -EINVAL;
+  if (!syscall::manager.checkAddress((size_t) msg) ||
+      !syscall::manager.checkAddress((size_t) msg + size))
+    return -EFAULT;
 
   task::Thread *cThread = cpu::myself->current_thread;
-  return cThread->ipcManager.receive(ch, mess, size, cThread);
+  return cThread->ipcManager.receive(ch, msg, size, cThread);
 }
 
-int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
+int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void **msg_in,
     size_t *size_in, u32 flags)
 {
   // TODO
   (void) ch;
-  (void) mess_out;
+  (void) msg_out;
   (void) size_out;
-  (void) mess_in;
+  (void) msg_in;
   (void) size_in;
   (void) flags;
   return 0;
 }
 
-int sys_channel_reply_close(int ch, int mh, void* mess, size_t size)
+int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
 {
   int res;
 
-  if (!syscall::manager.checkAddress((size_t) mess) ||
-      !syscall::manager.checkAddress((size_t) mess + size))
-    return -EINVAL;
+  if (!syscall::manager.checkAddress((size_t) msg) ||
+      !syscall::manager.checkAddress((size_t) msg + size))
+    return -EFAULT;
 
-  ipc::Message *msg =
-    new ipc::Message(cpu::myself->current_thread, mess, size);
-  if (!msg)
+  ipc::Message *msgObj =
+    new ipc::Message(cpu::myself->current_thread, msg, size);
+  if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, msg, mh);
+  res = cpu::myself->current_thread->ipcManager.send(ch, msgObj, mh);
 
   if (res < 0)
-    delete msg;
+    delete msgObj;
 
   return res;
 }
 
-int sys_channel_send_event(int ch, pid_t pid, void* mess, size_t size)
+int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
 {
   int res;
 
-  if (!syscall::manager.checkAddress((size_t) mess) ||
-      !syscall::manager.checkAddress((size_t) mess + size))
-    return -EINVAL;
+  if (!syscall::manager.checkAddress((size_t) msg) ||
+      !syscall::manager.checkAddress((size_t) msg + size))
+    return -EFAULT;
 
-  ipc::Message *msg =
-    new ipc::Message(cpu::myself->current_thread, mess, size);
-  if (!msg)
+  ipc::Message *msgObj =
+    new ipc::Message(cpu::myself->current_thread, msg, size);
+  if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, pid, msg);
+  res = cpu::myself->current_thread->ipcManager.send(ch, pid, msgObj);
 
   if (res < 0)
-    delete msg;
+    delete msgObj;
 
   return res;
 }

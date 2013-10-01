@@ -123,7 +123,7 @@ int IPCThreadManager::closeChannel(size_t cid)
   return 0;
 }
 
-int IPCThreadManager::send(size_t cid, Message *mess)
+int IPCThreadManager::send(size_t cid, Message *msg)
 {
   Chandle *chandle = getChandle(cid);
 
@@ -140,10 +140,10 @@ int IPCThreadManager::send(size_t cid, Message *mess)
   if (!chandle->getConnection(conn))
     return -ECHAN;
 
-  return doSend(cid, mess, conn);
+  return doSend(cid, msg, conn);
 }
 
-int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
+int IPCThreadManager::send(size_t cid, pid_t pid, Message *msg)
 {
   Chandle *chandle = getChandle(cid);
 
@@ -162,10 +162,10 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message *mess)
   if (!channel->getConnection(pid, conn))
     return -ECHAN;
 
-  return doSend(cid, mess, conn);
+  return doSend(cid, msg, conn);
 }
 
-int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
+int IPCThreadManager::send(size_t cid, Message *msg, size_t mid)
 {
   Chandle *chandle = getChandle(cid);
 
@@ -184,11 +184,11 @@ int IPCThreadManager::send(size_t cid, Message *mess, size_t mid)
   if (!channel->replyMhandle(mid, conn))
     return -EMHAND;
 
-  return doSend(cid, mess, conn);
+  return doSend(cid, msg, conn);
 }
 
-int IPCThreadManager::receive(size_t cid, void *userMess,
-    size_t userMessSize, task::Thread *thread)
+int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize,
+    task::Thread *thread)
 {
   Chandle *chandle = getChandle(cid);
 
@@ -204,7 +204,7 @@ int IPCThreadManager::receive(size_t cid, void *userMess,
   {
     // TODO: check if synchronisation is OK here
     scheduler::scheduler.remove(cpu::myself->current_thread);
-    assert(_action.setReceiving(cid, userMess, userMessSize));
+    assert(_action.setReceiving(cid, recvData, recvSize));
     scheduler::scheduler.schedule();
   }
   else
@@ -243,7 +243,13 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
   Action &action = conn.thread()->ipcManager._action;
 
   if (!action.checkCanCopy(cid))
-    return conn.chandle()->putMessage(mesg);
+  {
+    if (conn.chandle()->putMessage(mesg) < 0)
+      return -ENOMEM;
+
+    scheduler::scheduler.remove(cpu::myself->current_thread);
+    scheduler::scheduler.schedule();
+  }
 
   int err = action.doCopy(mesg, conn.thread(), true);
 

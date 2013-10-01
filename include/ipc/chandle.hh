@@ -40,9 +40,9 @@ namespace ipc
       void offline()
       {
         _flags = 0;
-        _messLock.lock();
-        _messInQueue.clear();
-        _messLock.unlock();
+        _msgLock.lock();
+        _msgInQueue.clear();
+        _msgLock.unlock();
       }
 
       void online(Mode mode, Channel *channel)
@@ -66,8 +66,8 @@ namespace ipc
       Message *getMessage();
 
       /* All the following functions can be used by any thread */
-      int putMessage(Message *mess);
-      int putMessageBack(Message *mess);
+      int putMessage(Message *msg);
+      int putMessageBack(Message *msg);
       void setDying()
       {
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, DYING_BIT);
@@ -101,8 +101,8 @@ namespace ipc
       Mode _mode;
       volatile u32 _flags;
 
-      List<Message *> _messInQueue;
-      Spinlock _messLock;
+      List<Message *> _msgInQueue;
+      Spinlock _msgLock;
   };
 
 }

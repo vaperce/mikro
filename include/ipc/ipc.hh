@@ -40,9 +40,9 @@ namespace ipc
       int openChannel(char *name);
       int closeChannel(size_t cid);
 
-      int send(size_t cid, Message *mess);
-      int send(size_t cid, pid_t pid, Message *mess);
-      int send(size_t cid, Message *mess, size_t mid);
+      int send(size_t cid, Message *msg);
+      int send(size_t cid, pid_t pid, Message *msg);
+      int send(size_t cid, Message *msg, size_t mid);
 
       int receive(size_t cid, void *recvData, size_t recvSize,
           task::Thread *thread);

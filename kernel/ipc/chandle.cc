@@ -12,42 +12,42 @@ namespace ipc
 
 Message *Chandle::getMessage()
 {
-  _messLock.lock();
-  if (_messInQueue.empty())
+  _msgLock.lock();
+  if (_msgInQueue.empty())
   {
-    _messLock.unlock();
+    _msgLock.unlock();
     return 0;
   }
 
-  Message *res = _messInQueue.pop_front();
-  _messLock.unlock();
+  Message *res = _msgInQueue.pop_front();
+  _msgLock.unlock();
 
   return res;
 }
 
-int Chandle::putMessage(Message *mess)
+int Chandle::putMessage(Message *msg)
 {
-  _messLock.lock();
-  if (!_messInQueue.push_back(mess))
+  _msgLock.lock();
+  if (!_msgInQueue.push_back(msg))
   {
-    _messLock.unlock();
+    _msgLock.unlock();
     return -ENOMEM;
   }
 
-  _messLock.unlock();
+  _msgLock.unlock();
   return 0;
 }
 
-int Chandle::putMessageBack(Message *mess)
+int Chandle::putMessageBack(Message *msg)
 {
-  _messLock.lock();
-  if (!_messInQueue.push_front(mess))
+  _msgLock.lock();
+  if (!_msgInQueue.push_front(msg))
   {
-    _messLock.unlock();
+    _msgLock.unlock();
     return -ENOMEM;
   }
 
-  _messLock.unlock();
+  _msgLock.unlock();
   return 0;
 }
 

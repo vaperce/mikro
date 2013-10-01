@@ -61,21 +61,21 @@ int sys_channel_open(const char* name, u32 flags);
  * \brief Send a message to a process
  *
  * \param ch chandle
- * \param mess buffer message, cannot be NULL
+ * \param msg buffer message, cannot be NULL
  * \param size message size
  * \param flags Options for IPC
  *
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_send(int ch, void* mess, size_t size, u32 flags);
+int sys_channel_send(int ch, void* msg, size_t size, u32 flags);
 
 /**
  * \fn sys_channel_recv
  * \brief Receive a message from a process
  *
  * \param ch chandle
- * \param mess buffer message, cannot be NULL. This parameter can be changed
+ * \param msg buffer message, cannot be NULL. This parameter can be changed
  *        in case of map shared ipc.
  * \param size buffer size, message size on success
  * \param flags options for the IPC
@@ -83,7 +83,7 @@ int sys_channel_send(int ch, void* mess, size_t size, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_recv(int ch, void* mess, size_t size, u32 flags);
+int sys_channel_recv(int ch, void* msg, size_t size, u32 flags);
 
 /**
  * \fn sys_channel_srecv
@@ -93,9 +93,9 @@ int sys_channel_recv(int ch, void* mess, size_t size, u32 flags);
  * optimized for better performance.
  *
  * \param ch chandle to send/receive
- * \param mess_out buffer message for output, cannot be NULL
+ * \param msg_out buffer message for output, cannot be NULL
  * \param size_out buffer size for output
- * \param mess_in buffer message for input, cannot be NULL. This parameter can
+ * \param msg_in buffer message for input, cannot be NULL. This parameter can
  *        be changed in case of map shared ipc.
  * \param size_in buffer size for input, message size on success
  * \param flags options for the IPC
@@ -103,7 +103,7 @@ int sys_channel_recv(int ch, void* mess, size_t size, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
+int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void **msg_in,
     size_t *size_in, u32 flags);
 
 /* --------------------- Server --------------------- */
@@ -112,13 +112,13 @@ int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
  * \brief Reply to a client and close the mhandle
  *
  * \param mh mhandle, cannot be NULL
- * \param mess buffer message, can be NULL if the server doesn't want to reply
+ * \param msg buffer message, can be NULL if the server doesn't want to reply
  * \param size buffer size, can be zero if the server doesn't want to reply
  *
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_reply_close(int ch, int mh, void* mess, size_t size);
+int sys_channel_reply_close(int ch, int mh, void* msg, size_t size);
 
 /**
  * \fn sys_channel_send_event
@@ -126,13 +126,13 @@ int sys_channel_reply_close(int ch, int mh, void* mess, size_t size);
  *
  * \param ch chandle
  * \param pid process id
- * \param mess buffer message, cannot be NULL
+ * \param msg buffer message, cannot be NULL
  * \param size buffer size
  *
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_send_event(int ch, pid_t pid, void* mess, size_t size);
+int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size);
 
 /**
  * \fn sys_channel_change_private
