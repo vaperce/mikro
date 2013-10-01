@@ -236,7 +236,6 @@ set_multiboot(EFI_MEMORY_DESCRIPTOR *mem_desc, UINTN mem_desc_size,
 {
   multiboot_info_t *multi;
   multiboot_memory_map_t *maps;
-  EFI_STATUS res;
   UINTN mapNr = mem_desc_size / mem_desc_it_size;
   UINTN mapSize = sizeof(multiboot_memory_map_t) * mapNr;
   UINTN nrPages = sizeof(multiboot_info_t) + mapSize;
@@ -245,10 +244,7 @@ set_multiboot(EFI_MEMORY_DESCRIPTOR *mem_desc, UINTN mem_desc_size,
   multi = page_alloc(EfiLoaderData, nrPages,
       (end_kernel_addr & ~0xFFF) + 0x1000);
 
-  maps = (char *) multi + sizeof(multiboot_memory_map_t);
-
-  if (res != EFI_SUCCESS)
-    return res;
+  maps = (multiboot_memory_map_t*)((char *)multi + sizeof(multiboot_memory_map_t));
 
   *multiboot = multi;
 
