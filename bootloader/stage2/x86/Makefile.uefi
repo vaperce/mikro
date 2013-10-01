@@ -2,20 +2,42 @@
 
 include Makefile.rules
 
-SRC = logger.c entry.c utils.c ata_pio_48.c abort.c mbr.c ext2.c \
-			multiboot_info.c elf_loader.c allocator.c memory_map.c
+SRC = mikrob.c
 
 TARGET = $(BUILD_PATH)mikrob.efi
 OBJS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.o))
 DEPS	= $(addprefix $(BUILD_PATH), $(SRC:.c=.d))
 
-CFLAGS += -I$(INCLUDE_PATH)
-LDFLAGS += -T stage2.ld --oformat binary 
+ARCH=ia32
+GNUEFI_FOLDER = gnu-efi-3.0
+GNUEFI_TARBALL = $(GNUEFI_FOLDER).tar.gz
+GNUEFI_URL = http://sourceforge.net/projects/gnu-efi/files/gnu-efi_3.0u.orig.tar.gz/download
+
+CFLAGS = -I$(INCLUDE_PATH) -I$(GNUEFI_FOLDER)/inc -iquote $(GNUEFI_FOLDER)/inc/$(ARCH)
+CFLAGS += -mno-mmx -mno-sse -m32 -O2 -fpic -Wall -fshort-wchar -fno-strict-aliasing -fno-merge-constants -ffreestanding -fno-stack-protector -fno-stack-check -DGNU_EFI_USE_MS_ABI -maccumulate-outgoing-args --std=c11 -DCONFIG_ia32
+CRTOBJS		= $(GNUEFI_FOLDER)/gnuefi/crt0-efi-$(ARCH).o
+LDSCRIPT	= $(GNUEFI_FOLDER)/gnuefi/elf_$(ARCH)_efi.lds
+ifneq (,$(findstring FreeBSD,$(OS)))
+LDSCRIPT	= $(GNUEFI_FOLDER)/gnuefi/elf_$(ARCH)_fbsd_efi.lds
+endif
+
+ARCH3264 = -m32
+LDFLAGS = -nostdlib --warn-common --no-undefined --fatal-warnings -shared -Bsymbolic 
+LDFLAGS	+= -T $(LDSCRIPT) -L$(GNUEFI_FOLDER)/lib -L$(GNUEFI_FOLDER)/gnuefi $(CRTOBJS)
+LOADLIBES = -lefi -lgnuefi $(shell $(CC) $(ARCH3264) -print-libgcc-file-name)
+OBJFLAGS =-j .text -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j .reloc --target=efi-app-$(ARCH)
 
 include $(MK)Makefile.common
 
+$(TARGET): $(GNUEFI_FOLDER)
+	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
+	$(LD) $(LDFLAGS) -o $@.so $(OBJS) $(LOADLIBES)
+	$(OBJCOPY) $(OBJFLAGS) $@.so $@
 
-%.efi: $(OBJS)
+$(GNUEFI_FOLDER):
+	curl -L $(GNUEFI_URL) -o $(GNUEFI_TARBALL)
+	tar xf $(GNUEFI_TARBALL)
+	cd $(GNUEFI_FOLDER) && make ARCH=$(ARCH)
 
 -include $(DEPS)
 

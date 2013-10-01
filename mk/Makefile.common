@@ -6,7 +6,7 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
-	$(LD) $(LDFLAGS) -o $@ $^
+	$(LD) $(LDFLAGS) -o $@ $^ $(LOADLIBES)
 ifdef POST_PROCESS
 	cp $@ $@_debug
 	$(POST_PROCESS) $@
