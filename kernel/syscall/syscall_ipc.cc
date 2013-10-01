@@ -4,49 +4,101 @@
  * \brief System calls for inter process communication
  */
 
+#include "cpu.hh"
+#include "ipc/ipc.hh"
 #include "ipc/syscall_ipc.hh"
+#include "syscall.hh"
 
 int sys_channel_create(const char* name, u32 flags)
 {
-  (void) name;
-  (void) flags;
-  return 0;
+  int res;
+  char *kName = new char[MAX_STRING_BUF];
+
+  if (!kName)
+    return -ENOMEM;
+
+  if (!syscall::manager.strncpyFromUser(kName, (void *) name, MAX_STRING_BUF))
+  {
+    delete kName;
+    return -EINVAL;
+  }
+
+  if (flags & CHANNEL_SERVER)
+    res = cpu::myself->current_thread->ipcManager.createChannel(kName,
+        ipc::Channel::ONE_TO_N);
+  else
+    res = cpu::myself->current_thread->ipcManager.createChannel(kName,
+        ipc::Channel::ONE_TO_ONE);
+
+  if (res < 0)
+    delete kName;
+
+  return res;
 }
 
 int sys_channel_close(int ch)
 {
-  (void) ch;
-  return 0;
+  return cpu::myself->current_thread->ipcManager.closeChannel(ch);
 }
 
 int sys_channel_open(const char* name, u32 flags)
 {
-  (void) name;
-  (void) flags;
-  return 0;
+  (void) flags; // No flags available at the moment
+  int res;
+  char *kName = new char[MAX_STRING_BUF];
+
+  if (!kName)
+    return -ENOMEM;
+
+  if (!syscall::manager.strncpyFromUser(kName, (void *) name, MAX_STRING_BUF))
+  {
+    delete kName;
+    return -EINVAL;
+  }
+
+  res = cpu::myself->current_thread->ipcManager.openChannel(kName);
+
+  delete kName;
+  return res;
 }
 
-int sys_channel_send(int ch, const void* mess, size_t size, u32 flags)
+int sys_channel_send(int ch, void* mess, size_t size, u32 flags)
 {
-  (void) ch;
-  (void) mess;
-  (void) size;
-  (void) flags;
-  return 0;
+  (void) flags; // No flags available at the moment
+  int res;
+
+  if (!syscall::manager.checkAddress((size_t) mess) ||
+      !syscall::manager.checkAddress((size_t) mess + size))
+    return -EINVAL;
+
+  ipc::Message *msg = new ipc::Message(cpu::myself->current_thread, mess, size);
+  if (!msg)
+    return -ENOMEM;
+
+  res = cpu::myself->current_thread->ipcManager.send(ch, msg);
+
+  if (res < 0)
+    delete msg;
+
+  return res;
 }
 
-int sys_channel_recv(int ch, void** mess, size_t* size, u32 flags)
+int sys_channel_recv(int ch, void* mess, size_t size, u32 flags)
 {
-  (void) ch;
-  (void) mess;
-  (void) size;
-  (void) flags;
-  return 0;
+  (void) flags; // No flags available at the moment
+
+  if (!syscall::manager.checkAddress((size_t) mess) ||
+      !syscall::manager.checkAddress((size_t) mess + size))
+    return -EINVAL;
+
+  task::Thread *cThread = cpu::myself->current_thread;
+  return cThread->ipcManager.receive(ch, mess, size, cThread);
 }
 
 int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
     size_t *size_in, u32 flags)
 {
+  // TODO
   (void) ch;
   (void) mess_out;
   (void) size_out;
@@ -56,36 +108,52 @@ int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
   return 0;
 }
 
-int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh,
-    u32 flags)
+int sys_channel_reply_close(int ch, int mh, void* mess, size_t size)
 {
+  int res;
+
+  if (!syscall::manager.checkAddress((size_t) mess) ||
+      !syscall::manager.checkAddress((size_t) mess + size))
+    return -EINVAL;
+
+  ipc::Message *msg =
+    new ipc::Message(cpu::myself->current_thread, mess, size);
+  if (!msg)
+    return -ENOMEM;
+
+  res = cpu::myself->current_thread->ipcManager.send(ch, msg, mh);
+
+  if (res < 0)
+    delete msg;
+
+  return res;
+}
+
+int sys_channel_send_event(int ch, pid_t pid, void* mess, size_t size)
+{
+  int res;
+
+  if (!syscall::manager.checkAddress((size_t) mess) ||
+      !syscall::manager.checkAddress((size_t) mess + size))
+    return -EINVAL;
+
+  ipc::Message *msg =
+    new ipc::Message(cpu::myself->current_thread, mess, size);
+  if (!msg)
+    return -ENOMEM;
+
+  res = cpu::myself->current_thread->ipcManager.send(ch, pid, msg);
+
+  if (res < 0)
+    delete msg;
+
+  return res;
+}
+
+int sys_channel_change_private(int ch, int mh, size_t dprivate)
+{
+  // TODO
   (void) ch;
-  (void) mess;
-  (void) size;
-  (void) mh;
-  (void) flags;
-  return 0;
-}
-
-int sys_channel_reply_close(mhandle* mh, const void* mess, size_t size)
-{
-  (void) mh;
-  (void) mess;
-  (void) size;
-  return 0;
-}
-
-int sys_channel_send_event(int ch, pid_t pid, const void* mess, size_t size)
-{
-  (void) ch;
-  (void) pid;
-  (void) mess;
-  (void) size;
-  return 0;
-}
-
-int sys_channel_change_private(mhandle* mh, size_t dprivate)
-{
   (void) mh;
   (void) dprivate;
   return 0;

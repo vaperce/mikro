@@ -17,13 +17,6 @@
 
 # include "types.hh"
 
-struct mhandle
-{
-  int ch; // chandle
-  int mh; // mhandle id + flags
-  size_t dprivate;
-};
-
 typedef size_t pid_t;
 
 /* --------------------- Common --------------------- */
@@ -75,7 +68,7 @@ int sys_channel_open(const char* name, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_send(int ch, const void* mess, size_t size, u32 flags);
+int sys_channel_send(int ch, void* mess, size_t size, u32 flags);
 
 /**
  * \fn sys_channel_recv
@@ -90,7 +83,7 @@ int sys_channel_send(int ch, const void* mess, size_t size, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_recv(int ch, void** mess, size_t* size, u32 flags);
+int sys_channel_recv(int ch, void* mess, size_t size, u32 flags);
 
 /**
  * \fn sys_channel_srecv
@@ -115,23 +108,6 @@ int sys_channel_srecv(int ch, void* mess_out, size_t size_out, void **mess_in,
 
 /* --------------------- Server --------------------- */
 /**
- * \fn sys_channel_listen
- * \brief Listen to a message from clients
- *
- * \param ch chandle
- * \param mess buffer message, cannot be NULL. This parameter can be changed
- *        in case of map shared ipc.
- * \param size buffer size, message size on success
- * \param mh mhandle, cannot be NULL
- * \param flags options for the IPC
- *
- * \return < 0 on error, chandle on success
- *
- */
-int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh,
-    u32 flags);
-
-/**
  * \fn sys_channel_reply_close
  * \brief Reply to a client and close the mhandle
  *
@@ -142,7 +118,7 @@ int sys_channel_listen(int ch, void** mess, size_t* size, mhandle* mh,
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_reply_close(mhandle* mh, const void* mess, size_t size);
+int sys_channel_reply_close(int ch, int mh, void* mess, size_t size);
 
 /**
  * \fn sys_channel_send_event
@@ -156,7 +132,7 @@ int sys_channel_reply_close(mhandle* mh, const void* mess, size_t size);
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_send_event(int ch, pid_t pid, const void* mess, size_t size);
+int sys_channel_send_event(int ch, pid_t pid, void* mess, size_t size);
 
 /**
  * \fn sys_channel_change_private
@@ -168,6 +144,6 @@ int sys_channel_send_event(int ch, pid_t pid, const void* mess, size_t size);
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_change_private(mhandle* mh, size_t dprivate);
+int sys_channel_change_private(int ch, int mh, size_t dprivate);
 
 #endif /* !SYSCALL_IPC_H_ */

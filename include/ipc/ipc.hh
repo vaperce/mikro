@@ -36,8 +36,8 @@ namespace ipc
         return true;
       }
 
-      int createChannel(char *name, Channel::Type type, size_t &cid);
-      int openChannel(char *name, size_t &cid);
+      int createChannel(char *name, Channel::Type type);
+      int openChannel(char *name);
       int closeChannel(size_t cid);
 
       int send(size_t cid, Message *mess);

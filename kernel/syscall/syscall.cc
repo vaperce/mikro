@@ -42,7 +42,6 @@ void SyscallManager::init()
   add(SYS_CHANNEL_SEND, (void*)sys_channel_send);
   add(SYS_CHANNEL_RECV, (void*)sys_channel_recv);
   add(SYS_CHANNEL_SRECV, (void*)sys_channel_srecv);
-  add(SYS_CHANNEL_LISTEN, (void*)sys_channel_listen);
   add(SYS_CHANNEL_REPLY_CLOSE, (void*)sys_channel_reply_close);
   add(SYS_CHANNEL_SEND_EVENT, (void*)sys_channel_send_event);
   add(SYS_CHANNEL_CHANGE_PRIVATE, (void*)sys_channel_change_private);

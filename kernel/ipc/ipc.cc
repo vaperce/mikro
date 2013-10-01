@@ -17,10 +17,12 @@ namespace ipc
 Map<char *, Channel*> IPCThreadManager::_channels;
 Spinlock IPCThreadManager::_channelLock;
 
-int IPCThreadManager::createChannel(char *name, Channel::Type type,
-    size_t &cid)
+int IPCThreadManager::createChannel(char *name, Channel::Type type)
 {
+  int errCode;
+  size_t cid;
   Channel *channel = new Channel(name, type);
+  Chandle *chandle;
 
   if (!channel)
     return -ENOMEM;
@@ -29,21 +31,30 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type,
     _channels.insert(make_pair(name, channel));
 
   if (res_insert.first == _channels.end())
-    return -ENOMEM;
+  {
+    errCode = -ENOMEM;
+    goto error_1;
+  }
 
   if (!res_insert.second)
-    return -ENOCHAN; // FIXME
+  {
+    errCode = -ENOCHAN; // FIXME
+    goto error_1;
+  }
 
-  Chandle *chandle = getFreeChandle(cid);
+  chandle = getFreeChandle(cid);
 
   if (!chandle)
-    return -ENOCHAN; // FIXME
+  {
+    errCode = -ENOCHAN; // FIXME
+    goto error_1;
+  }
 
   if (!channel->init(Connection(chandle, cpu::myself->current_thread),
         DEFAULT_NR_MHANDLES)) // FIXME
   {
-    _channels.erase(res_insert.first);
-    return -ENOMEM;
+    errCode = -ENOMEM;
+    goto error_2;
   }
 
   if (type == Channel::ONE_TO_ONE)
@@ -51,12 +62,19 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type,
   else
     chandle->online(Chandle::ONE_TO_N_SERVER, channel);
 
-  return 0;
+  return cid;
+
+error_2:
+    _channels.erase(res_insert.first);
+error_1:
+  delete channel;
+  return errCode;
 }
 
-int IPCThreadManager::openChannel(char *name, size_t &cid)
+int IPCThreadManager::openChannel(char *name)
 {
   int res;
+  size_t cid;
   Map<char *, Channel*>::Iterator it_chan = _channels.find(name);
 
   if (it_chan == _channels.end())
@@ -83,7 +101,7 @@ int IPCThreadManager::openChannel(char *name, size_t &cid)
   else
     chandle->online(Chandle::ONE_TO_N_CLIENT, channel);
 
-  return 0;
+  return cid;
 }
 
 int IPCThreadManager::closeChannel(size_t cid)
