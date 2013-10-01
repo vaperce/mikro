@@ -7,3 +7,4 @@ serial.out
 mikrob.conf
 userland
 extlinux.conf
+firmware

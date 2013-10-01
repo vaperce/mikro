@@ -3,11 +3,11 @@
 usage()
 {
   echo "Create a virtual disk with a ext2 partition and a valid MBR"
-  echo "Usage: $0 virtual_disk"
-  echo ""
+  echo "Usage: $0 virtual_disk format"
+  echo "Format must be: ext2/fat32"
 }
 
-if [ $# -lt 1 ]
+if [ $# -lt 2 ]
 then
   usage
   exit 0
@@ -24,19 +24,31 @@ do
 done
 
 IMG_FILE=$1
+FORMAT=$2
 SECTOR_BEFORE_EXT2=63
 SYSTEM_ID=83 # ID for Linux partition (ext2)
 EXT2_PARTITION_SIZE=32000
 EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
 
+if [ $FORMAT != "ext2" ] && [ $FORMAT != "fat32" ]
+then
+  usage
+  exit 1
+fi
 
 if [ ! -f $IMG_FILE ]; then
 	TMP_FILE1=`mktemp XXXXXX`
 	dd if=/dev/zero of=$TMP_FILE1 count=$SECTOR_BEFORE_EXT2 bs=$DISK_BLOCK_SIZE
 	TMP_FILE2=`mktemp XXXXXX`
 	dd if=/dev/zero of=$TMP_FILE2 count=$EXT2_PARTITION_SIZE bs=$EXT2_BLOCK_SIZE
-	mkfs.ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
+  if [ $FORMAT = "ext2" ]
+  then
+	  mkfs.ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
+  elif [ $FORMAT = "fat32" ]
+  then
+    mkfs -t msdos $TMP_FILE2 || exit 1
+  fi
 	cat $TMP_FILE1 $TMP_FILE2 > $IMG_FILE
 	rm -f $TMP_FILE1 $TMP_FILE2
   PART_SIZE=$(( (EXT2_BLOCK_SIZE * EXT2_PARTITION_SIZE) / DISK_BLOCK_SIZE ))

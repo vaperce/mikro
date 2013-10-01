@@ -82,13 +82,14 @@ vbox-debug:
 	cd tools/; $(GDB) $(KERNEL_BIN)_debug
 
 ifeq ($(FIRMWARE), uefi)
-qemu: bios.bin
-qemu-debug: bios.bin
+qemu: firmware/bios.bin
+qemu-debug: firmware/bios.bin
 
-bios.bin:		
-	curl -L http://sourceforge.net/projects/edk2/files/OVMF/OVMF-IA32-r11337-alpha.zip/download -o tmp.zip
-	unzip -n tmp.zip
-	mv OVMF.fd $@
+firmware/bios.bin:
+	mkdir -p firmware
+	curl -L http://sourceforge.net/projects/edk2/files/OVMF/OVMF-IA32-r11337-alpha.zip/download -o firmware/tmp.zip
+	cd firmware && unzip -n tmp.zip
+	mv firmware/OVMF.fd $@
 	$(RM) tmp.zip
 endif
 
@@ -101,16 +102,27 @@ stackdump:
 
 vdisk: $(BUILD_PATH)$(VDISK)
 
+ifeq ($(FIRMWARE), uefi)
+FORMAT = fat32
+else
+FORMAT = ext2
+endif
+
 $(BUILD_PATH)$(VDISK)::
 	$(MKDIR) -p $(MNT_POINT)
-	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK)
+	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(FORMAT)
 ifeq ($(BOOTLOADER), extlinux)
 	./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT)
 endif
 
 ifeq ($(BOOTLOADER), mikrob)
+ifeq ($(FIRMWARE), uefi)
+$(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage2/x86/mikrob.efi
+	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $^
+else
 $(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage1/x86/stage1.bin $(BUILD_PATH)bootloader/stage2/x86/stage2.bin
 	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
+endif
 endif
 
 $(BUILD_PATH)$(VDISK):: $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) Makefile.img

@@ -237,7 +237,7 @@ QEMU_OPTIONS="-smp cores=2"
 
 if [ $FIRMWARE == "uefi" ]
 then
-  QEMU_OPTIONS+=" -L ."
+  QEMU_OPTIONS+=" -L ./firmware"
 fi
 
 if [ $HOST_ARCH == "amd64" ]

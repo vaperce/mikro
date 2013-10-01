@@ -3,11 +3,11 @@
 usage()
 {
   echo "Create a virtual disk with a ext2 partition and a valid MBR"
-  echo "Usage: $0 virtual_disk"
-  echo ""
+  echo "Usage: $0 virtual_disk format"
+  echo "Format must be: ext2"
 }
 
-if [ $# -lt 1 ]
+if [ $# -lt 2 ]
 then
   usage
   exit 0
@@ -31,6 +31,12 @@ SYSTEM_ID="0x83" # ID for Linux partition (ext2)
 EXT2_PARTITION_SIZE=32000
 EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
+
+if [ $FORMAT != "ext2" ]
+then
+  usage
+  exit 1
+fi
 
 if [ ! -f $IMG_FILE ]; then
 	TMP_FILE1=`mktemp XXXXXX`
