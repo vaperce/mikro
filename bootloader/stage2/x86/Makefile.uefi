@@ -29,7 +29,7 @@ OBJFLAGS =-j .text -j .sdata -j .data -j .dynamic -j .dynsym -j .rel -j .rela -j
 
 include $(MK)Makefile.common
 
-$(TARGET): $(GNUEFI_FOLDER)
+$(TARGET): $(OBJS) $(GNUEFI_FOLDER)
 	@$(ECHO) "\t[LD] `echo $@ | $(REMOVE_BUILD_REGEX)`"
 	$(LD) $(LDFLAGS) -o $@.so $(OBJS) $(LOADLIBES)
 	$(OBJCOPY) $(OBJFLAGS) $@.so $@
