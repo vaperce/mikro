@@ -52,8 +52,8 @@ namespace scheduler
 
   void SchedulerImpl<Dummy>::removeThread(irq::RegsDump *curDump)
   {
-    thread->unsetStatus(task::RUNNING);
-    thread->save(curDump);
+    cpu::myself->current_thread->unsetStatus(task::RUNNING);
+    cpu::myself->current_thread->save(curDump);
     cpu::myself->current_thread = 0;
   }
 
