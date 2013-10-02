@@ -92,8 +92,7 @@ int sys_channel_recv(int ch, void* msg, size_t size, u32 flags)
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
 
-  task::Thread *cThread = cpu::myself->current_thread;
-  return cThread->ipcManager.receive(ch, msg, size, cThread);
+  return cpu::myself->current_thread->ipcManager.receive(ch, msg, size);
 }
 
 int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void **msg_in,

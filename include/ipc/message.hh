@@ -39,6 +39,8 @@ namespace ipc
         return _payloadSize;
       }
 
+      // TODO: add missing Metadata
+
     private:
       task::Thread *_sender;
       void *_payload;

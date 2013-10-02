@@ -140,7 +140,7 @@ int IPCThreadManager::send(size_t cid, Message *msg)
   if (!chandle->getConnection(conn))
     return -ECHAN;
 
-  return doSend(cid, msg, conn);
+  return doSend(msg, conn);
 }
 
 int IPCThreadManager::send(size_t cid, pid_t pid, Message *msg)
@@ -162,7 +162,7 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message *msg)
   if (!channel->getConnection(pid, conn))
     return -ECHAN;
 
-  return doSend(cid, msg, conn);
+  return doSend(msg, conn);
 }
 
 int IPCThreadManager::send(size_t cid, Message *msg, size_t mid)
@@ -184,11 +184,10 @@ int IPCThreadManager::send(size_t cid, Message *msg, size_t mid)
   if (!channel->replyMhandle(mid, conn))
     return -EMHAND;
 
-  return doSend(cid, msg, conn);
+  return doSend(msg, conn);
 }
 
-int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize,
-    task::Thread *thread)
+int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize)
 {
   Chandle *chandle = getChandle(cid);
 
@@ -198,60 +197,37 @@ int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize,
   if (!chandle->isOnline())
     return -ECHAND;
 
-  Message *mesg_q = chandle->getMessage();
-
-  if (!mesg_q)
-  {
-    // TODO: check if synchronisation is OK here
-    scheduler::scheduler.remove(cpu::myself->current_thread);
-    assert(_action.setReceiving(cid, recvData, recvSize));
-    scheduler::scheduler.schedule();
-  }
-  else
-  {
-    int err = _action.doCopy(mesg_q, thread, false);
-
-    switch (err)
-    {
-      case 0:
-        mesg_q->sender()->setReturn(0);
-        err = mesg_q->payloadSize();
-
-      case -EMSIZE:
-        mesg_q->sender()->setReturn(-EMSIZE);
-
-        if (!(err = chandle->putMessageBack(mesg_q)))
-          err = -ENOMEM;
-
-      case -EFAULT:
-        mesg_q->sender()->setReturn(-EFAULT);
-
-        if (!(err = chandle->putMessageBack(mesg_q)))
-          err = -ENOMEM;
-
-      default:
-        panic();
-    }
-
-    scheduler::scheduler.add(mesg_q->sender());
-    return err;
-  }
+  return doReceive(chandle, recvData, recvSize);
 }
 
-int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
+#if 0
+int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
+    size_t recvSize, task::Thread *thread)
 {
-  Action &action = conn.thread()->ipcManager._action;
+  
+}
+#endif
 
-  if (!action.checkCanCopy(cid))
+int IPCThreadManager::doSend(Message *mesg, Connection &conn)
+{
+  switch (conn.chandle()->putMessage(mesg))
   {
-    if (conn.chandle()->putMessage(mesg) < 0)
+    case 1:
+      break;
+
+    case 0:
+      scheduler::scheduler.remove(cpu::myself->current_thread);
+      scheduler::scheduler.schedule();
+
+    case -ENOMEM:
       return -ENOMEM;
 
-    scheduler::scheduler.remove(cpu::myself->current_thread);
-    scheduler::scheduler.schedule();
+    default:
+      panic();
   }
 
-  int err = action.doCopy(mesg, conn.thread(), true);
+  Action &action = conn.thread()->ipcManager._action;
+  int err = action.doCopyFromSender(mesg, conn.thread());
 
   switch (err)
   {
@@ -260,25 +236,51 @@ int IPCThreadManager::doSend(int cid, Message *mesg, Connection &conn)
       scheduler::scheduler.directSchedule(conn.thread());
 
     case -EMSIZE:
-      conn.thread()->setReturn(-EMSIZE);
-      scheduler::scheduler.add(conn.thread());
-
-      if ((err = conn.chandle()->putMessage(mesg)))
-        return err;
-
-      return -EMSIZE;
-
     case -EFAULT:
-      conn.thread()->setReturn(-EFAULT);
-      scheduler::scheduler.add(conn.thread());
-
-      if ((err = conn.chandle()->putMessage(mesg)))
-        return err;
-
-      return -EFAULT;
+      break;
 
     default:
       panic();
+  }
+
+  conn.thread()->setReturn(err);
+  scheduler::scheduler.add(conn.thread());
+  return err;
+}
+
+int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
+    size_t recvSize)
+{
+  _action.setReceiving(recvData, recvSize);
+  Message *mesg = chandle->getMessage();
+
+  if (!mesg)
+  {
+    scheduler::scheduler.remove(cpu::myself->current_thread);
+    scheduler::scheduler.schedule();
+  }
+  else
+  {
+    int err = _action.doCopyFromRcver(mesg);
+
+    switch (err)
+    {
+      case 0:
+        mesg->sender()->setReturn(0);
+        err = mesg->payloadSize();
+        break;
+
+      case -EMSIZE:
+      case -EFAULT:
+        mesg->sender()->setReturn(err);
+        break;
+
+      default:
+        panic();
+    }
+
+    scheduler::scheduler.add(mesg->sender());
+    return err;
   }
 }
 

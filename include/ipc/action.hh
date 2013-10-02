@@ -16,24 +16,23 @@ namespace ipc
   class Action
   {
     public:
-      Action()
-        : _cid(0)
-      {}
-
-      bool setReceiving(int cid, void *data, size_t size);
-      int doCopy(Message *mesg, task::Thread *thread, bool sender);
-      bool checkCanCopy(int cid)
+      void setReceiving(void *data, size_t size)
       {
-        return !asmf::Atomic<ARCH_GENERIC>::cas32(cid, 0, (u32 *) &_cid);
+        _data = data;
+        _size = size;
       }
+
+      bool checkSize(Message *mesg)
+      {
+        return (_size >= mesg->payloadSize());
+      }
+
+      int doCopyFromSender(Message *mesg, task::Thread *rcver);
+      int doCopyFromRcver(Message *mesg);
 
     private:
       void *_data;
       size_t _size;
-      volatile int _cid;
-
-      int doCopyFromSender(Message *mesg, task::Thread *rcver);
-      int doCopyFromRcver(Message *mesg);
   };
 
 }

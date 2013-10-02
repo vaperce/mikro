@@ -44,7 +44,9 @@ namespace ipc
       int send(size_t cid, pid_t pid, Message *msg);
       int send(size_t cid, Message *msg, size_t mid);
 
-      int receive(size_t cid, void *recvData, size_t recvSize,
+      int receive(size_t cid, void *recvData, size_t recvSize);
+
+      int srcv(size_t cid, Message *msg, void *recvData, size_t recvSize,
           task::Thread *thread);
 
       int clear();
@@ -71,7 +73,8 @@ namespace ipc
         return 0;
       }
 
-      int doSend(int cid, Message *mesg, Connection &conn);
+      int doSend(Message *mesg, Connection &conn);
+      int doReceive(Chandle *chandle, void *recvData, size_t recvSize);
 
       static Map<char *, Channel*> _channels;
       static Spinlock _channelLock;

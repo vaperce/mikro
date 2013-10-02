@@ -11,29 +11,6 @@
 namespace ipc
 {
 
-bool Action::setReceiving(int cid, void *data, size_t size)
-{
-  if (_cid != 0)
-    return false;
-
-  _data = data;
-  _size = size;
-  _cid = cid;
-
-  return true;
-}
-
-int Action::doCopy(Message *mesg, task::Thread *thread, bool sender)
-{
-  if (_size < mesg->payloadSize())
-    return -EMSIZE;
-
-  if (sender)
-    return doCopyFromSender(mesg, thread);
-
-  return doCopyFromRcver(mesg);
-}
-
 int Action::doCopyFromSender(Message *mesg, task::Thread *rcver)
 {
   void *vaddr = mem::kernelAD.mmapIPC(rcver->getAS(), _data, false,

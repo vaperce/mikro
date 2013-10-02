@@ -13,9 +13,10 @@
 #include "list.hh"
 #include "spinlock.hh"
 
-#define ONLINE_BIT  0
-#define READY_BIT   1
-#define DYING_BIT   2
+#define ONLINE_BIT    0
+#define READY_BIT     1
+#define DYING_BIT     2
+#define RECEIVING_BIT 4
 
 namespace ipc
 {
@@ -40,9 +41,9 @@ namespace ipc
       void offline()
       {
         _flags = 0;
-        _msgLock.lock();
-        _msgInQueue.clear();
-        _msgLock.unlock();
+        _lock.lock();
+        _msgQueue.clear();
+        _lock.unlock();
       }
 
       void online(Mode mode, Channel *channel)
@@ -67,7 +68,7 @@ namespace ipc
 
       /* All the following functions can be used by any thread */
       int putMessage(Message *msg);
-      int putMessageBack(Message *msg);
+
       void setDying()
       {
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, DYING_BIT);
@@ -101,8 +102,8 @@ namespace ipc
       Mode _mode;
       volatile u32 _flags;
 
-      List<Message *> _msgInQueue;
-      Spinlock _msgLock;
+      List<Message *> _msgQueue;
+      Spinlock _lock;
   };
 
 }

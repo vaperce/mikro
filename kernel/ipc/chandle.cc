@@ -1,53 +1,52 @@
 /**
- * \file chandle.cc
+ * \file chandle.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
  * \brief Channel handle for IPC
  */
 
 #include "ipc/chandle.hh"
-#include "thread.hh"
 
 namespace ipc
 {
 
 Message *Chandle::getMessage()
 {
-  _msgLock.lock();
-  if (_msgInQueue.empty())
+  Message *res;
+
+  _lock.lock();
+  if (_msgQueue.empty())
   {
-    _msgLock.unlock();
+    asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, RECEIVING_BIT);
+    _lock.unlock();
     return 0;
   }
 
-  Message *res = _msgInQueue.pop_front();
-  _msgLock.unlock();
+  res = _msgQueue.pop_front();
+  _lock.unlock();
 
   return res;
 }
 
 int Chandle::putMessage(Message *msg)
 {
-  _msgLock.lock();
-  if (!_msgInQueue.push_back(msg))
+  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, ONLINE_BIT))
+    return 1;
+
+  _lock.lock();
+
+  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, ONLINE_BIT))
   {
-    _msgLock.unlock();
+    _lock.unlock();
+    return 1;
+  }
+
+  if (!_msgQueue.push_back(msg))
+  {
+    _lock.unlock();
     return -ENOMEM;
   }
 
-  _msgLock.unlock();
-  return 0;
-}
-
-int Chandle::putMessageBack(Message *msg)
-{
-  _msgLock.lock();
-  if (!_msgInQueue.push_front(msg))
-  {
-    _msgLock.unlock();
-    return -ENOMEM;
-  }
-
-  _msgLock.unlock();
+  _lock.unlock();
   return 0;
 }
 
