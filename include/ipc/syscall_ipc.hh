@@ -103,8 +103,8 @@ int sys_channel_recv(int ch, void* msg, size_t size, u32 flags);
  * \return < 0 on error, chandle otherwise
  *
  */
-int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void **msg_in,
-    size_t *size_in, u32 flags);
+int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
+    size_t size_in, u32 flags);
 
 /* --------------------- Server --------------------- */
 /**

@@ -65,7 +65,6 @@ int sys_channel_open(const char* name, u32 flags)
 int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
 {
   (void) flags; // No flags available at the moment
-  int res;
 
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
@@ -94,7 +93,6 @@ int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
     size_t size_in, u32 flags)
 {
   (void) flags; // No flags available at the moment
-  int res;
 
   if (!syscall::manager.checkAddress((size_t) msg_out) ||
       !syscall::manager.checkAddress((size_t) msg_out + size_out) ||
@@ -113,8 +111,6 @@ int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
 
 int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
 {
-  int res;
-
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
@@ -129,8 +125,6 @@ int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
 
 int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
 {
-  int res;
-
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
