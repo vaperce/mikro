@@ -76,12 +76,7 @@ int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
   if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, msgObj);
-
-  if (res < 0)
-    delete msgObj;
-
-  return res;
+  return cpu::myself->current_thread->ipcManager.send(ch, msgObj);
 }
 
 int sys_channel_recv(int ch, void* msg, size_t size, u32 flags)
@@ -95,17 +90,25 @@ int sys_channel_recv(int ch, void* msg, size_t size, u32 flags)
   return cpu::myself->current_thread->ipcManager.receive(ch, msg, size);
 }
 
-int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void **msg_in,
-    size_t *size_in, u32 flags)
+int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
+    size_t size_in, u32 flags)
 {
-  // TODO
-  (void) ch;
-  (void) msg_out;
-  (void) size_out;
-  (void) msg_in;
-  (void) size_in;
-  (void) flags;
-  return 0;
+  (void) flags; // No flags available at the moment
+  int res;
+
+  if (!syscall::manager.checkAddress((size_t) msg_out) ||
+      !syscall::manager.checkAddress((size_t) msg_out + size_out) ||
+      !syscall::manager.checkAddress((size_t) msg_in) ||
+      !syscall::manager.checkAddress((size_t) msg_in + size_in))
+    return -EINVAL;
+
+  ipc::Message *msgObj =
+    new ipc::Message(cpu::myself->current_thread, msg_out, size_out);
+  if (!msgObj)
+    return -ENOMEM;
+
+  return cpu::myself->current_thread->ipcManager.srcv(ch, msgObj, msg_in,
+      size_in);
 }
 
 int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
@@ -121,12 +124,7 @@ int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
   if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, msgObj, mh);
-
-  if (res < 0)
-    delete msgObj;
-
-  return res;
+  return cpu::myself->current_thread->ipcManager.send(ch, msgObj, mh);
 }
 
 int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
@@ -142,12 +140,7 @@ int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
   if (!msgObj)
     return -ENOMEM;
 
-  res = cpu::myself->current_thread->ipcManager.send(ch, pid, msgObj);
-
-  if (res < 0)
-    delete msgObj;
-
-  return res;
+  return cpu::myself->current_thread->ipcManager.send(ch, pid, msgObj);
 }
 
 int sys_channel_change_private(int ch, int mh, size_t dprivate)

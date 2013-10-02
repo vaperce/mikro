@@ -64,6 +64,11 @@ namespace ipc
         return _mode;
       }
 
+      void setReceiving()
+      {
+        asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, RECEIVING_BIT);
+      }
+
       Message *getMessage();
 
       /* All the following functions can be used by any thread */
