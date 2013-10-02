@@ -247,7 +247,7 @@ int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
   {
     case 0:
       _action.setReceiving(recvData, recvSize);
-      scheduler::scheduler.remove(cpu::myself->current_thread);
+      scheduler::scheduler.remove();
       chandle->setReceiving();
       conn.thread()->setReturn(msg->payloadSize());
       scheduler::scheduler.directSchedule(conn.thread());
@@ -273,7 +273,7 @@ int IPCThreadManager::doSend(Message *msg, Connection &conn)
       break;
 
     case 0:
-      scheduler::scheduler.remove(cpu::myself->current_thread);
+      scheduler::scheduler.remove();
       scheduler::scheduler.schedule();
 
     case -ENOMEM:
@@ -311,11 +311,15 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
     size_t recvSize)
 {
   _action.setReceiving(recvData, recvSize);
+
+  cpu::myself->current_thread->unsetStatus(task::RUNNING);
+  cpu::myself->current_thread->save(irq::manager.getCurrentRegsDump());
+
   Message *msg = chandle->getMessage();
 
   if (!msg)
   {
-    scheduler::scheduler.remove(cpu::myself->current_thread);
+    cpu::myself->current_thread = 0;
     scheduler::scheduler.schedule();
   }
   else
@@ -338,8 +342,10 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
         panic();
     }
 
+    cpu::myself->current_thread->setStatus(task::RUNNING);
     scheduler::scheduler.add(msg->sender());
     delete msg;
+
     return err;
   }
 }

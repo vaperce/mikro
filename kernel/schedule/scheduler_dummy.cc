@@ -50,6 +50,13 @@ namespace scheduler
     return true;
   }
 
+  void SchedulerImpl<Dummy>::removeThread(irq::RegsDump *curDump)
+  {
+    thread->unsetStatus(task::RUNNING);
+    thread->save(curDump);
+    cpu::myself->current_thread = 0;
+  }
+
   void SchedulerImpl<Dummy>::initSchedule()
   {
     _slthreads.lock();
@@ -79,16 +86,16 @@ namespace scheduler
     _slthreads.lock();
 
     if (thread_from)
+    {
+      thread_from->save(curDump);
       _threads.push_back(thread_from);
+    }
     cpu::myself->current_thread = thread_to;
 
     _slthreads.unlock();
 
-    // FIXME: probable synchronisation issue here -- save must be placed before
-    //        added back to the list
-    if (thread_from)
-      thread_from->save(curDump);
     thread_to->restore(curDump);
+    thread_to->setStatus(task::RUNNING);
   }
 
   void SchedulerImpl<Dummy>::schedule(irq::RegsDump *curDump)
@@ -113,17 +120,18 @@ namespace scheduler
       return;
     }
 
-    if (thread_from && !thread_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
-      _threads.push_back(thread_from);
+    if (thread_from)
+    {
+      thread_from->save(curDump);
+
+      if (!thread_from->unsetAndCheckStatus(task::UNSCHEDULE_ME))
+        _threads.push_back(thread_from);
+    }
 
     thread_to = _threads.pop_front();
     cpu::myself->current_thread = thread_to;
     _slthreads.unlock();
 
-    // FIXME: probable synchronisation issue here -- save must be placed before
-    //        added back to the list
-    if (thread_from)
-      thread_from->save(curDump);
     thread_to->restore(curDump);
   }
 }

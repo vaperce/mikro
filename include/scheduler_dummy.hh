@@ -22,6 +22,7 @@ namespace scheduler
       SchedulerImpl<Dummy>();
       bool addThread(task::Thread *thread);
       bool removeThread(task::Thread *thread);
+      void removeThread(irq::RegsDump *curDump);
       void initSchedule();
       void directSchedule(irq::RegsDump *curDump, task::Thread *thread);
       void schedule(irq::RegsDump *curDump);

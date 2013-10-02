@@ -28,6 +28,12 @@ namespace scheduler
       }
 
       /* WARNING: call this function ONLY from syscall */
+      void remove()
+      {
+        _algo.removeThread(irq::manager.getCurrentRegsDump());
+      }
+
+      /* WARNING: call this function ONLY from syscall */
       __noreturn void directSchedule(task::Thread *thread)
       {
         _algo.directSchedule(irq::manager.getCurrentRegsDump(), thread);
