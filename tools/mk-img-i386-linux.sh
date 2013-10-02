@@ -31,7 +31,7 @@ EXT2_PARTITION_SIZE=32000
 EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
 
-if [ $FORMAT != "ext2" ] && [ $FORMAT != "fat32" ]
+if [ "$FORMAT" != "ext2" ] && [ "$FORMAT" != "fat32" ]
 then
   usage
   exit 1
@@ -42,10 +42,10 @@ if [ ! -f $IMG_FILE ]; then
 	dd if=/dev/zero of=$TMP_FILE1 count=$SECTOR_BEFORE_EXT2 bs=$DISK_BLOCK_SIZE
 	TMP_FILE2=`mktemp XXXXXX`
 	dd if=/dev/zero of=$TMP_FILE2 count=$EXT2_PARTITION_SIZE bs=$EXT2_BLOCK_SIZE
-  if [ $FORMAT = "ext2" ]
+  if [ "$FORMAT" = "ext2" ]
   then
 	  mkfs.ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
-  elif [ $FORMAT = "fat32" ]
+  elif [ "$FORMAT" = "fat32" ]
   then
     mkfs -t msdos $TMP_FILE2 || exit 1
   fi

@@ -24,6 +24,7 @@ do
 done
 
 IMG_FILE=$1
+FORMAT=$2
 MKFS_EXT2=mkfs.ext2
 FDISK="fdisk -i -f -"
 SECTOR_BEFORE_EXT2=63
@@ -32,7 +33,7 @@ EXT2_PARTITION_SIZE=32000
 EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
 
-if [ $FORMAT != "ext2" ]
+if [ "$FORMAT" != "ext2" ]
 then
   usage
   exit 1
