@@ -29,9 +29,10 @@ MNT=$1
 shift
 FILES=$@
 
-# Add the offset to the ext2 partition
-sudo mount -oloop,offset=32256 $IMG $MNT
+LOOP=`sudo kpartx -av $IMG | head -n 1 | cut -d " " -f 3`
+sleep 1
+sudo mount /dev/mapper/$LOOP $MNT
 sudo cp -R $FILES $MNT
 sleep 1
 sudo umount $MNT
-
+sudo kpartx -d $IMG
