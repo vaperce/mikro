@@ -102,15 +102,10 @@ stackdump:
 
 vdisk: $(BUILD_PATH)$(VDISK)
 
-ifeq ($(FIRMWARE), uefi)
-FORMAT = fat32
-else
-FORMAT = ext2
-endif
 
 $(BUILD_PATH)$(VDISK)::
 	$(MKDIR) -p $(MNT_POINT)
-	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(FORMAT)
+	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK)
 ifeq ($(BOOTLOADER), extlinux)
 	./$(TOOL_PATH)install-extlinux.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT)
 endif
@@ -118,7 +113,7 @@ endif
 ifeq ($(BOOTLOADER), mikrob)
 ifeq ($(FIRMWARE), uefi)
 $(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage2/x86/mikrob.efi
-	./$(TOOL_PATH)cp-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $^
+	./$(TOOL_PATH)install-mikrob-uefi.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $<
 else
 $(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage1/x86/stage1.bin $(BUILD_PATH)bootloader/stage2/x86/stage2.bin
 	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
