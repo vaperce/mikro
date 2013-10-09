@@ -16,6 +16,14 @@
 namespace ipc
 {
 
+  struct LessString
+  {
+    bool operator ()(const char *str1, const char *str2)
+    {
+      return (strcmp(str1, str2) < 0);
+    }
+  };
+
   class IPCThreadManager
   {
     public:
@@ -74,7 +82,7 @@ namespace ipc
       int doSend(Message *msg, Connection &conn);
       int doReceive(Chandle *chandle, void *recvData, size_t recvSize);
 
-      static Map<char *, Channel*> _channels;
+      static Map<char *, Channel*, LessString> _channels;
       static Spinlock _channelLock;
   };
 

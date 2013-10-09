@@ -16,7 +16,7 @@
 #define ONLINE_BIT    0
 #define READY_BIT     1
 #define DYING_BIT     2
-#define RECEIVING_BIT 4
+#define RECEIVING_BIT 3
 
 namespace ipc
 {
