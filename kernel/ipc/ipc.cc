@@ -27,8 +27,10 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   if (!channel)
     return -ENOMEM;
 
+  _channelLock.lock();
   Pair<Map<char *, Channel*>::Iterator, bool> res_insert =
     _channels.insert(make_pair(name, channel));
+  _channelLock.unlock();
 
   if (res_insert.first == _channels.end())
   {
@@ -65,7 +67,9 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   return cid;
 
 error_2:
-    _channels.erase(res_insert.first);
+  _channelLock.lock();
+  _channels.erase(res_insert.first);
+  _channelLock.unlock();
 error_1:
   delete channel;
   return errCode;
@@ -75,22 +79,33 @@ int IPCThreadManager::openChannel(char *name)
 {
   int res;
   size_t cid;
+
+  _channelLock.lock();
   Map<char *, Channel*>::Iterator it_chan = _channels.find(name);
 
   if (it_chan == _channels.end())
+  {
+    _channelLock.unlock();
     return -ECHAN;
+  }
 
   Channel *channel = (*it_chan).second;
   Chandle *chandle = getFreeChandle(cid);
 
   if (!chandle)
+  {
+    _channelLock.unlock();
     return -ECHAND;
+  }
 
   Connection myConn(chandle, cpu::myself->current_thread);
   res = channel->addConnection(myConn);
 
   if (res < 0)
+  {
+    _channelLock.unlock();
     return res;
+  }
 
   chandle->setConnection(channel->getOwner());
   if (channel->getType() == Channel::ONE_TO_ONE)
@@ -100,6 +115,8 @@ int IPCThreadManager::openChannel(char *name)
   }
   else
     chandle->online(Chandle::ONE_TO_N_CLIENT, channel);
+
+  _channelLock.unlock();
 
   return cid;
 }
@@ -116,10 +133,15 @@ int IPCThreadManager::closeChannel(size_t cid)
   Channel *channel = chandle->channel();
   chandle->offline();
 
+  _channelLock.lock();
+
   Map<char *, Channel*>::Iterator it_chan = _channels.find(channel->getName());
   assert(it_chan != _channels.end());
-
+  delete it_chan.second;
   _channels.erase(it_chan);
+
+  _channelLock.unlock();
+
   return 0;
 }
 
