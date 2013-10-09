@@ -10,6 +10,7 @@
 #include "ipc/action.hh"
 #include "ipc/chandle.hh"
 #include "ipc/channel.hh"
+#include "ipc/ipc_data.hh"
 #include "ipc/mhandle.hh"
 #include "spinlock.hh"
 
@@ -18,7 +19,7 @@ namespace ipc
 
   struct LessString
   {
-    bool operator ()(const char *str1, const char *str2)
+    bool operator ()(const char *str1, const char *str2) const
     {
       return (strcmp(str1, str2) < 0);
     }
@@ -89,11 +90,12 @@ namespace ipc
   class IPCProcessManager
   {
     public:
-      int change_private(size_t cid, size_t data);
-      int get_private(size_t cid, size_t *data);
+      bool setPrivate(pid_t pid_server, size_t data);
+      IpcData *getPrivate(pid_t pid_server, size_t def);
+      void clearPrivate(pid_t pid_server);
 
     private:
-      Map<size_t, size_t> _privateData;
+      Map<pid_t, IpcData> _privateData;
       Spinlock _dataLock;
   };
 

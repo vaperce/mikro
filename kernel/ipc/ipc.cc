@@ -14,7 +14,7 @@
 namespace ipc
 {
 
-Map<char *, Channel*> IPCThreadManager::_channels;
+Map<char *, Channel*, LessString> IPCThreadManager::_channels;
 Spinlock IPCThreadManager::_channelLock;
 
 int IPCThreadManager::createChannel(char *name, Channel::Type type)
@@ -137,7 +137,7 @@ int IPCThreadManager::closeChannel(size_t cid)
 
   Map<char *, Channel*>::Iterator it_chan = _channels.find(channel->getName());
   assert(it_chan != _channels.end());
-  delete it_chan.second;
+  delete (*it_chan).second;
   _channels.erase(it_chan);
 
   _channelLock.unlock();
@@ -370,6 +370,67 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 
     return err;
   }
+}
+
+bool IPCProcessManager::setPrivate(pid_t pid_server, size_t data)
+{
+  Map<pid_t, IpcData>::Iterator it_data;
+
+  _dataLock.lock();
+  it_data = _privateData.find(pid_server);
+
+  if (it_data == _privateData.end())
+  {
+    _dataLock.unlock();
+    return false;
+  }
+
+  (*it_data).second.setData(data);
+
+  _dataLock.unlock();
+  return true;
+}
+
+IpcData *IPCProcessManager::getPrivate(pid_t pid_server, size_t def)
+{
+  IpcData *res;
+  Map<pid_t, IpcData>::Iterator it_data;
+
+  _dataLock.lock();
+  it_data = _privateData.find(pid_server);
+
+  if (it_data == _privateData.end())
+  {
+    Pair<Map<pid_t, IpcData>::Iterator, bool> res_insert =
+      _privateData.insert(make_pair(pid_server, IpcData(def)));
+
+    if (res_insert.first == _privateData.end())
+    {
+      _dataLock.unlock();
+      return 0;
+    }
+
+    res = &((*res_insert.first).second);
+  }
+  else
+    res = &((*it_data).second);
+
+  _dataLock.unlock();
+
+  return res;
+}
+
+void IPCProcessManager::clearPrivate(pid_t pid_server)
+{
+  Map<pid_t, IpcData>::Iterator it_data;
+
+  _dataLock.lock();
+  it_data = _privateData.find(pid_server);
+
+  assert(it_data != _privateData.end());
+  _privateData.erase(it_data);
+
+  _dataLock.unlock();
 }
 
 }
