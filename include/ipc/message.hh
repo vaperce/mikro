@@ -7,6 +7,7 @@
 #ifndef MESSAGE_HH_
 #define MESSAGE_HH_
 
+#include "ipc/ipc_data.hh"
 #include "types.hh"
 
 namespace task
@@ -21,7 +22,9 @@ namespace ipc
   {
     public:
       Message(task::Thread *sender, void *payload, size_t payloadSize)
-        : _sender(sender), _payload(payload), _payloadSize(payloadSize)
+        : _sender(sender), _payload(payload),
+          _mesgSize(payloadSize),
+          _data(0)
       { }
 
       task::Thread *sender()
@@ -34,17 +37,21 @@ namespace ipc
         return _payload;
       }
 
-      size_t payloadSize()
+      size_t mesgSize()
       {
-        return _payloadSize;
+        return _mesgSize;
       }
 
-      // TODO: add missing Metadata
+      void setClient(size_t mhandleId, IpcData *data, bool del = false);
+      void write(void *to, void *payload);
 
     private:
       task::Thread *_sender;
       void *_payload;
-      size_t _payloadSize;
+      size_t _mesgSize;
+
+      size_t _mhandleId;
+      IpcData *_data;
   };
 
 }

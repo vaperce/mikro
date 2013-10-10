@@ -19,7 +19,7 @@ int Action::doCopyFromSender(Message *mesg, task::Thread *rcver)
   if (!vaddr)
     return -EFAULT;
 
-  memcpy(vaddr, mesg->payload(), mesg->payloadSize());
+  mesg->write(vaddr, mesg->payload());
   mem::kernelAD.munmapIPC();
 
   return 0;
@@ -33,7 +33,7 @@ int Action::doCopyFromRcver(Message *mesg)
   if (!vaddr)
     return -EFAULT;
 
-  memcpy(_data, vaddr, mesg->payloadSize());
+  mesg->write(_data, vaddr);
   mem::kernelAD.munmapIPC();
 
   return 0;

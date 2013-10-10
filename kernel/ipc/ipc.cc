@@ -285,7 +285,7 @@ int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
       _action.setReceiving(recvData, recvSize);
       scheduler::scheduler.remove();
       chandle->setReceiving();
-      conn.thread()->setReturn(msg->payloadSize());
+      conn.thread()->setReturn(msg->mesgSize());
       scheduler::scheduler.directSchedule(conn.thread());
 
     case -EMSIZE:
@@ -326,7 +326,7 @@ int IPCThreadManager::doSend(Message *msg, Connection &conn)
   switch (err)
   {
     case 0:
-      conn.thread()->setReturn(msg->payloadSize());
+      conn.thread()->setReturn(msg->mesgSize());
       scheduler::scheduler.directSchedule(conn.thread());
 
     case -EMSIZE:
@@ -366,7 +366,7 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
     {
       case 0:
         msg->sender()->setReturn(0);
-        err = msg->payloadSize();
+        err = msg->mesgSize();
         break;
 
       case -EMSIZE:

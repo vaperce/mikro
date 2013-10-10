@@ -24,7 +24,7 @@ namespace ipc
 
       bool checkSize(Message *mesg)
       {
-        return (_size >= mesg->payloadSize());
+        return (_size >= mesg->mesgSize());
       }
 
       int doCopyFromSender(Message *mesg, task::Thread *rcver);
