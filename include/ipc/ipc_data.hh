@@ -14,7 +14,7 @@ class IpcData
 {
   public:
     IpcData(size_t data = 0)
-      : _data(data)
+      : _data(data), _pid(true)
     { }
 
     size_t getData()
@@ -22,13 +22,20 @@ class IpcData
       return _data;
     }
 
-    void setData(size_t d)
+    void setData(size_t d, bool pid)
     {
       _data = d;
+      _pid = pid;
+    }
+
+    bool isPID()
+    {
+      return _pid;
     }
 
   private:
     size_t _data;
+    bool _pid;
 };
 
 #endif /* !IPC_DATA_HH_ */

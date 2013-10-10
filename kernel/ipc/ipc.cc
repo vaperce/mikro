@@ -60,9 +60,9 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   }
 
   if (type == Channel::ONE_TO_ONE)
-    chandle->online(Chandle::ONE_TO_ONE, channel);
+    chandle->online(Chandle::ONE_TO_ONE, channel, 0);
   else
-    chandle->online(Chandle::ONE_TO_N_SERVER, channel);
+    chandle->online(Chandle::ONE_TO_N_SERVER, channel, 0);
 
   return cid;
 
@@ -79,6 +79,7 @@ int IPCThreadManager::openChannel(char *name)
 {
   int res;
   size_t cid;
+  IpcData *data;
 
   _channelLock.lock();
   Map<char *, Channel*>::Iterator it_chan = _channels.find(name);
@@ -99,6 +100,19 @@ int IPCThreadManager::openChannel(char *name)
   }
 
   Connection myConn(chandle, cpu::myself->current_thread);
+
+  if (channel->getType() != Channel::ONE_TO_ONE)
+  {
+    task::Process *serverProcess = channel->getOwner().thread()->getProcess();
+    data = serverProcess->ipcManager.getPrivate(serverProcess->getPid());
+
+    if (!data)
+    {
+      _channelLock.unlock();
+      return -ENOMEM;
+    }
+  }
+
   res = channel->addConnection(myConn);
 
   if (res < 0)
@@ -110,11 +124,11 @@ int IPCThreadManager::openChannel(char *name)
   chandle->setConnection(channel->getOwner());
   if (channel->getType() == Channel::ONE_TO_ONE)
   {
-    chandle->online(Chandle::ONE_TO_ONE, channel);
+    chandle->online(Chandle::ONE_TO_ONE, channel, 0);
     channel->getOwner().chandle()->setConnection(myConn);
   }
   else
-    chandle->online(Chandle::ONE_TO_N_CLIENT, channel);
+    chandle->online(Chandle::ONE_TO_N_CLIENT, channel, data);
 
   _channelLock.unlock();
 
@@ -372,26 +386,7 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
   }
 }
 
-bool IPCProcessManager::setPrivate(pid_t pid_server, size_t data)
-{
-  Map<pid_t, IpcData>::Iterator it_data;
-
-  _dataLock.lock();
-  it_data = _privateData.find(pid_server);
-
-  if (it_data == _privateData.end())
-  {
-    _dataLock.unlock();
-    return false;
-  }
-
-  (*it_data).second.setData(data);
-
-  _dataLock.unlock();
-  return true;
-}
-
-IpcData *IPCProcessManager::getPrivate(pid_t pid_server, size_t def)
+IpcData *IPCProcessManager::getPrivate(pid_t pid_server)
 {
   IpcData *res;
   Map<pid_t, IpcData>::Iterator it_data;
@@ -401,8 +396,9 @@ IpcData *IPCProcessManager::getPrivate(pid_t pid_server, size_t def)
 
   if (it_data == _privateData.end())
   {
+    pid_t pid = cpu::myself->current_thread->getPid();
     Pair<Map<pid_t, IpcData>::Iterator, bool> res_insert =
-      _privateData.insert(make_pair(pid_server, IpcData(def)));
+      _privateData.insert(make_pair(pid_server, IpcData(pid)));
 
     if (res_insert.first == _privateData.end())
     {
@@ -415,8 +411,8 @@ IpcData *IPCProcessManager::getPrivate(pid_t pid_server, size_t def)
   else
     res = &((*it_data).second);
 
+  res->up();
   _dataLock.unlock();
-
   return res;
 }
 

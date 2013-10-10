@@ -9,6 +9,8 @@
 
 #include "arch/asm.hh"
 #include "ipc/connection.hh"
+#include "ipc/ipc_data.hh"
+#include "ipc/message.hh"
 #include "ipc/message.hh"
 #include "list.hh"
 #include "spinlock.hh"
@@ -46,11 +48,12 @@ namespace ipc
         _lock.unlock();
       }
 
-      void online(Mode mode, Channel *channel)
+      void online(Mode mode, Channel *channel, IpcData *data)
       {
         _mode = mode;
         _channel = channel;
         _connection.clear();
+        _data = data;
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, ONLINE_BIT);
       }
 
@@ -101,10 +104,17 @@ namespace ipc
         return false;
       }
 
+      /* Functions that can be used by all */
+      IpcData *getData()
+      {
+        return _data;
+      }
+
     private:
       Channel *_channel;
       Connection _connection;
       Mode _mode;
+      IpcData *_data;
       volatile u32 _flags;
 
       List<Message *> _msgQueue;

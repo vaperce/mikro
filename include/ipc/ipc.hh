@@ -90,8 +90,7 @@ namespace ipc
   class IPCProcessManager
   {
     public:
-      bool setPrivate(pid_t pid_server, size_t data);
-      IpcData *getPrivate(pid_t pid_server, size_t def);
+      IpcData *getPrivate(pid_t pid_server);
       void clearPrivate(pid_t pid_server);
 
     private:
