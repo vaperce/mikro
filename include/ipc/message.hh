@@ -22,9 +22,8 @@ namespace ipc
   {
     public:
       Message(task::Thread *sender, void *payload, size_t payloadSize)
-        : _sender(sender), _payload(payload),
-          _mesgSize(payloadSize),
-          _data(0)
+        : _sender(sender), _payload(payload), _payloadSize(payloadSize),
+          _msgSize(payloadSize), _data(0)
       { }
 
       task::Thread *sender()
@@ -37,9 +36,14 @@ namespace ipc
         return _payload;
       }
 
-      size_t mesgSize()
+      size_t payloadSize()
       {
-        return _mesgSize;
+        return _payloadSize;
+      }
+
+      size_t msgSize()
+      {
+        return _msgSize;
       }
 
       void setClient(size_t mhandleId, IpcData *data, bool del = false);
@@ -48,7 +52,8 @@ namespace ipc
     private:
       task::Thread *_sender;
       void *_payload;
-      size_t _mesgSize;
+      size_t _payloadSize;
+      size_t _msgSize;
 
       size_t _mhandleId;
       IpcData *_data;
