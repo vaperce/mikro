@@ -301,6 +301,27 @@ int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
   return err;
 }
 
+int IPCThreadManager::setPrivate(size_t cid, size_t mid, size_t data)
+{
+  Chandle *chandle = getChandle(cid);
+
+  if (!chandle || !chandle->isOnline() ||
+      chandle->mode() == Chandle::ONE_TO_N_SERVER)
+    return -ECHAND;
+
+  Channel *channel = chandle->channel();
+  Connection conn;
+
+  if (!channel->getMhandleConn(mid, conn))
+    return -EMHAND;
+
+  IpcData *ipcData = conn.chandle()->getData();
+  assert(ipcData);
+  ipcData->setData(data, false);
+
+  return 0;
+}
+
 int IPCThreadManager::doSend(Message *msg, Connection &conn)
 {
   switch (conn.chandle()->putMessage(msg))

@@ -56,6 +56,8 @@ namespace ipc
       int receive(size_t cid, void *recvData, size_t recvSize);
       int srcv(size_t cid, Message *msg, void *recvData, size_t recvSize);
 
+      int setPrivate(size_t cid, size_t mid, size_t data);
+
       int clear();
 
     private:

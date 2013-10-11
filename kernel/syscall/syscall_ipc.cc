@@ -139,9 +139,5 @@ int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
 
 int sys_channel_change_private(int ch, int mh, size_t dprivate)
 {
-  // TODO
-  (void) ch;
-  (void) mh;
-  (void) dprivate;
-  return 0;
+  return cpu::myself->current_thread->ipcManager.setPrivate(ch, mh, dprivate);
 }

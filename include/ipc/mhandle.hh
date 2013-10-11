@@ -45,6 +45,11 @@ namespace ipc
         return _online;
       }
 
+      Connection &connection()
+      {
+        return _connection;
+      }
+
     private:
       bool _online;
       Connection _connection;

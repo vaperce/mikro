@@ -84,6 +84,15 @@ namespace ipc
         return _mhandles[mid].reply(conn);
       }
 
+      bool getMhandleConn(int mid, Connection &conn)
+      {
+        if (mid >= _mhandleSize)
+          return false;
+
+        conn = _mhandles[mid].connection();
+        return true;
+      }
+
     private:
       char *_name;
       Type _type;
