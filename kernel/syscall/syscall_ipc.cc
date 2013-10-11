@@ -109,8 +109,10 @@ int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
       size_in);
 }
 
-int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
+int sys_channel_reply_close(int ch, int mh, void* msg, size_t size, u32 flags)
 {
+  (void) flags; // No flags available at the moment
+
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
@@ -123,8 +125,11 @@ int sys_channel_reply_close(int ch, int mh, void* msg, size_t size)
   return cpu::myself->current_thread->ipcManager.send(ch, msgObj, mh);
 }
 
-int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size)
+int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size,
+    u32 flags)
 {
+  (void) flags; // No flags available at the moment
+
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;

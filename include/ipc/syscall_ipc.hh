@@ -118,7 +118,7 @@ int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void* msg_in,
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_reply_close(int ch, int mh, void* msg, size_t size);
+int sys_channel_reply_close(int ch, int mh, void* msg, size_t size, u32 flags);
 
 /**
  * \fn sys_channel_send_event
@@ -132,7 +132,8 @@ int sys_channel_reply_close(int ch, int mh, void* msg, size_t size);
  * \return < 0 on error, 0 on success
  *
  */
-int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size);
+int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size,
+    u32 flags);
 
 /**
  * \fn sys_channel_change_private
