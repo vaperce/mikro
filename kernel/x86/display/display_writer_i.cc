@@ -24,6 +24,10 @@ DisplayWriterX86::DisplayWriterX86()
     _cursor_l (0),
     _attr (DEFAULT_ATTR)
 {
+}
+
+void DisplayWriterX86::init()
+{
   _moveCursor();
   _clearScreen();
 }

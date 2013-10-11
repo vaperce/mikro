@@ -4,7 +4,6 @@ usage()
 {
   echo "Create a virtual disk with a ext2 partition and a valid MBR"
   echo "Usage: $0 virtual_disk"
-  echo ""
 }
 
 if [ $# -lt 1 ]
@@ -33,13 +32,13 @@ EXT2_BLOCK_SIZE=1024
 DISK_BLOCK_SIZE=512
 
 if [ ! -f $IMG_FILE ]; then
-	TMP_FILE1=`mktemp XXXXXX`
+  TMP_FILE1=`mktemp XXXXXX`
   dd if=/dev/zero of=$TMP_FILE1 count=$SECTOR_BEFORE_EXT2 bs=$DISK_BLOCK_SIZE
-	TMP_FILE2=`mktemp XXXXXX`
-	dd if=/dev/zero of=$TMP_FILE2 count=$EXT2_PARTITION_SIZE bs=$EXT2_BLOCK_SIZE
-	$MKFS_EXT2 -T ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
-	cat $TMP_FILE1 $TMP_FILE2 > $IMG_FILE
-	rm -f $TMP_FILE1 $TMP_FILE2
+  TMP_FILE2=`mktemp XXXXXX`
+  dd if=/dev/zero of=$TMP_FILE2 count=$EXT2_PARTITION_SIZE bs=$EXT2_BLOCK_SIZE
+  $MKFS_EXT2 -T ext2 -F -b $EXT2_BLOCK_SIZE $TMP_FILE2 || exit 1
+  cat $TMP_FILE1 $TMP_FILE2 > $IMG_FILE
+  rm -f $TMP_FILE1 $TMP_FILE2
   echo "y
   edit 1
   $SYSTEM_ID
@@ -51,4 +50,3 @@ if [ ! -f $IMG_FILE ]; then
   quit
   " | $FDISK $IMG_FILE
 fi
-

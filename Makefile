@@ -45,8 +45,6 @@ boot: all vdisk $(EMUL)
 
 boot-test: all vdisk $(EMUL)-test
 
-boot-kernel: kernel $(EMUL)-kernel
-
 boot-debug: all vdisk $(EMUL)-debug
 
 boot-debug-monitor: all vdisk $(EMUL)-debug-monitor
@@ -58,9 +56,6 @@ qemu:
 
 qemu-test:
 	$(QEMU) $(QEMU_OPTION) -serial tcp:127.0.0.1:33333 -hda $(BUILD_PATH)$(VDISK)
-
-qemu-kernel:
-	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -monitor stdio -kernel $(KERNEL_BIN)
 
 qemu-debug:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
@@ -78,12 +73,6 @@ bochs-debug:
 	sleep 1
 	$(GDB) $(KERNEL_BIN)_debug
 
-bochs-kernel:
-	$(ECHO) "Not implemented"
-
-bochs-debug-monitor:
-	$(ECHO) "Not implemented with bochs"
-
 vbox:
 	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
 
@@ -91,6 +80,18 @@ vbox-debug:
 	./$(TOOL_PATH)boot-virtualbox.sh $(BUILD_PATH)$(VDISK) $(BUILD_PATH)$(VDISK).vdi
 	sleep 5
 	cd tools/; $(GDB) $(KERNEL_BIN)_debug
+
+ifeq ($(FIRMWARE), uefi)
+qemu: firmware/bios.bin
+qemu-debug: firmware/bios.bin
+
+firmware/bios.bin:
+	mkdir -p firmware
+	curl -L http://sourceforge.net/projects/edk2/files/OVMF/OVMF-IA32-r11337-alpha.zip/download -o firmware/tmp.zip
+	cd firmware && unzip -n tmp.zip
+	mv firmware/OVMF.fd $@
+	$(RM) tmp.zip
+endif
 
 ## Files managment
 
@@ -101,6 +102,7 @@ stackdump:
 
 vdisk: $(BUILD_PATH)$(VDISK)
 
+
 $(BUILD_PATH)$(VDISK)::
 	$(MKDIR) -p $(MNT_POINT)
 	./$(TOOL_PATH)mk-img-$(ARCH)-$(HOST).sh $(BUILD_PATH)$(VDISK)
@@ -109,8 +111,13 @@ ifeq ($(BOOTLOADER), extlinux)
 endif
 
 ifeq ($(BOOTLOADER), mikrob)
+ifeq ($(FIRMWARE), uefi)
+$(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage2/x86/mikrob.efi
+	./$(TOOL_PATH)install-mikrob-uefi.sh $(BUILD_PATH)$(VDISK) $(MNT_POINT) $<
+else
 $(BUILD_PATH)$(VDISK):: $(BUILD_PATH)bootloader/stage1/x86/stage1.bin $(BUILD_PATH)bootloader/stage2/x86/stage2.bin
 	./$(TOOL_PATH)install-mikrob.sh $(BUILD_PATH)$(BOOTLOADER_PATH) $(BUILD_PATH)$(VDISK)
+endif
 endif
 
 $(BUILD_PATH)$(VDISK):: $(KERNEL_BIN) $(EXTRA_FILES) $(DAEMONS) Makefile.img

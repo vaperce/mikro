@@ -1,0 +1,9 @@
+# Makefile
+
+include Makefile.rules
+
+SUBDIRS = stage2/
+
+include $(MK)Makefile.subdirs
+
+#EOF

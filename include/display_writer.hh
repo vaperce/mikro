@@ -1,6 +1,6 @@
 /*
  * File: display_writer.hh
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Arch independent class that print char on screen
  *
@@ -17,6 +17,7 @@ namespace dsp
     public:
       DisplayWriter();
 
+      virtual void init() = 0;
       virtual void writeChar(char c) = 0;
 
       /* Do nothing by default */

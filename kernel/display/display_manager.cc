@@ -24,6 +24,11 @@ DisplayManager::DisplayManager()
 {
 }
 
+void DisplayManager::init()
+{
+  dwriter->init();
+}
+
 DisplayManager& DisplayManager::operator<<(const char *s)
 {
   unsigned int i = 0;

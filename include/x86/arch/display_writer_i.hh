@@ -1,6 +1,6 @@
 /*
- * File: display_writer_i.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: display_writer_i.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Print characters on screen
  *
@@ -24,6 +24,7 @@ namespace dsp
     public:
       DisplayWriterX86();
 
+      virtual void init();
       virtual void writeChar(char c);
       virtual void setAttr(unsigned char attr);
 

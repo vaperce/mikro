@@ -1,6 +1,6 @@
 /*
- * File: display_manager.hh 
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: display_manager.hh
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Class that defines stream operators to write on screen
  *
@@ -61,6 +61,8 @@ namespace dsp
     public:
       DisplayManager();
 
+      void init();
+
       DisplayManager& operator<<(const char* s);
       DisplayManager& operator<<(char c);
       DisplayManager& operator<<(int num);
@@ -82,7 +84,7 @@ namespace dsp
   extern StreamBaseHelper bin;
 
   /* Define some attributes for the stream */
-  extern StreamAttributes attr; 
+  extern StreamAttributes attr;
 }
 
 #endif /* !DISPLAY_HH_ */
