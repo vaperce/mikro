@@ -22,13 +22,13 @@ namespace ipc
         _size = size;
       }
 
-      bool checkSize(Message *mesg)
+      bool checkSize(Message *msg)
       {
-        return (_size >= mesg->mesgSize());
+        return (_size >= msg->msgSize());
       }
 
-      int doCopyFromSender(Message *mesg, task::Thread *rcver);
-      int doCopyFromRcver(Message *mesg);
+      int doCopyFromSender(Message *msg, task::Thread *rcver);
+      int doCopyFromRcver(Message *msg);
 
     private:
       void *_data;

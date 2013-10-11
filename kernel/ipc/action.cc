@@ -11,29 +11,29 @@
 namespace ipc
 {
 
-int Action::doCopyFromSender(Message *mesg, task::Thread *rcver)
+int Action::doCopyFromSender(Message *msg, task::Thread *rcver)
 {
   void *vaddr = mem::kernelAD.mmapIPC(rcver->getAS(), _data, false,
-      mesg->payload());
+      msg->payload());
 
   if (!vaddr)
     return -EFAULT;
 
-  mesg->write(vaddr, mesg->payload());
+  msg->write(vaddr, msg->payload());
   mem::kernelAD.munmapIPC();
 
   return 0;
 }
 
-int Action::doCopyFromRcver(Message *mesg)
+int Action::doCopyFromRcver(Message *msg)
 {
-  void *vaddr = mem::kernelAD.mmapIPC(mesg->sender()->getAS(), mesg->payload(),
+  void *vaddr = mem::kernelAD.mmapIPC(msg->sender()->getAS(), msg->payload(),
       true, _data);
 
   if (!vaddr)
     return -EFAULT;
 
-  mesg->write(_data, vaddr);
+  msg->write(_data, vaddr);
   mem::kernelAD.munmapIPC();
 
   return 0;
