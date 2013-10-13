@@ -86,7 +86,10 @@ DisplayManager& DisplayManager::operator<<(unsigned long val)
 DisplayManager& DisplayManager::operator<<(int val)
 {
   if (val < 0)
+  {
+    val = -val;
     dwriter->writeChar('-');
+  }
   *this << (size_t)val;
   return *this;
 }
