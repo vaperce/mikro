@@ -14,6 +14,8 @@
 #include "ipc/mhandle.hh"
 #include "spinlock.hh"
 
+#define MIKRO_DEFAULT_CHANDLE_NR 27
+
 namespace ipc
 {
 

@@ -35,7 +35,8 @@ namespace task
 
       bool init(size_t entry)
       {
-        return _arch.init(_process->getAS(), entry);
+        return (_arch.init(_process->getAS(), entry)
+            && ipcManager.init(MIKRO_DEFAULT_CHANDLE_NR));
       }
 
       /* General getters */
