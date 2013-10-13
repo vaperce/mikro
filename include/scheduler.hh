@@ -44,8 +44,11 @@ namespace scheduler
       __noreturn void schedule()
       {
         _algo.schedule(irq::manager.getCurrentRegsDump());
-        cpu::myself->current_thread->gotoTask(
-            irq::manager.getCurrentRegsDump());
+        if (cpu::myself->current_thread)
+            cpu::myself->current_thread->gotoTask(
+              irq::manager.getCurrentRegsDump());
+        else
+          task::manager.idle();
       }
 
       /* WARNING: call this function only from timer */
