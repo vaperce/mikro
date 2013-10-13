@@ -52,7 +52,6 @@ namespace ipc
       {
         _mode = mode;
         _channel = channel;
-        _connection.clear();
         _data = data;
         asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, ONLINE_BIT);
       }
