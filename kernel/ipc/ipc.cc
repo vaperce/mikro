@@ -35,13 +35,13 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   if (res_insert.first == _channels.end())
   {
     errCode = -ENOMEM;
-    goto error_1;
+    goto error;
   }
 
-  if (!res_insert.second)
+  if (res_insert.second)
   {
     errCode = -ECHAN;
-    goto error_1;
+    goto error;
   }
 
   chandle = getFreeChandle(cid);
@@ -49,14 +49,14 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   if (!chandle)
   {
     errCode = -ECHAND;
-    goto error_1;
+    goto error;
   }
 
   if (!channel->init(Connection(chandle, cpu::myself->current_thread),
         DEFAULT_NR_MHANDLES)) // FIXME
   {
     errCode = -ENOMEM;
-    goto error_2;
+    goto error;
   }
 
   if (type == Channel::ONE_TO_ONE)
@@ -66,11 +66,10 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
 
   return cid;
 
-error_2:
+error:
   _channelLock.lock();
   _channels.erase(res_insert.first);
   _channelLock.unlock();
-error_1:
   delete channel;
   return errCode;
 }
