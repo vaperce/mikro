@@ -17,12 +17,15 @@ bool VMemArea::getPMA(void *vaddr, PMemArea **pma, size_t *page_offset)
 
   for (List<PMemArea *>::Iterator it_pma = pmas.begin(); it_pma != pmas.end();
       ++it_pma)
+  {
     if (off >= cur_off && off < cur_off + (*it_pma)->nrPages())
     {
       *page_offset = off - cur_off;
       *pma = *it_pma;
       return true;
     }
+    cur_off += (*it_pma)->nrPages();
+  }
 
   return false;
 }
