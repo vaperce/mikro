@@ -120,7 +120,6 @@ void ThreadImpl<i386>::gotoTask(mem::AddressSpace* as, irq::RegsDump *curDump)
    */
   __asm__ (
       "mov %0, %%esp  \n"
-      "add $4, %%esp  \n"
       "pop %%ds       \n"
       "pop %%es       \n"
       "pop %%fs       \n"
