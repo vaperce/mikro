@@ -30,7 +30,6 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   _channelLock.lock();
   Pair<Map<char *, Channel*>::Iterator, bool> res_insert =
     _channels.insert(make_pair(name, channel));
-  _channelLock.unlock();
 
   if (res_insert.first == _channels.end())
   {
@@ -64,13 +63,15 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
   else
     chandle->online(Chandle::ONE_TO_N_SERVER, channel, 0);
 
+  _channelLock.unlock();
+
   return cid;
 
 error:
-  _channelLock.lock();
   _channels.erase(res_insert.first);
   _channelLock.unlock();
   delete channel;
+
   return errCode;
 }
 
