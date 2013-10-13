@@ -29,12 +29,12 @@ Message *Chandle::getMessage()
 
 int Chandle::putMessage(Message *msg)
 {
-  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, ONLINE_BIT))
+  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, RECEIVING_BIT))
     return 1;
 
   _lock.lock();
 
-  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, ONLINE_BIT))
+  if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, RECEIVING_BIT))
   {
     _lock.unlock();
     return 1;
