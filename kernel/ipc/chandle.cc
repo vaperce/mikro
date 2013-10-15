@@ -5,6 +5,7 @@
  */
 
 #include "ipc/chandle.hh"
+#include "scheduler.hh"
 
 namespace ipc
 {
@@ -16,6 +17,7 @@ Message *Chandle::getMessage()
   _lock.lock();
   if (_msgQueue.empty())
   {
+    scheduler::scheduler.remove();
     asmf::Atomic<ARCH_GENERIC>::setBit(&_flags, RECEIVING_BIT);
     _lock.unlock();
     return 0;

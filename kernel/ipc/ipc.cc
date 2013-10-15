@@ -340,16 +340,10 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 {
   _action.setReceiving(recvData, recvSize);
 
-  cpu::myself->current_thread->unsetStatus(task::RUNNING);
-  cpu::myself->current_thread->save(irq::manager.getCurrentRegsDump());
-
   Message *msg = chandle->getMessage();
 
   if (!msg)
-  {
-    cpu::myself->current_thread = 0;
     scheduler::scheduler.schedule();
-  }
   else
   {
     int err = _action.doCopyFromRcver(msg);
@@ -370,7 +364,6 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
         panic();
     }
 
-    cpu::myself->current_thread->setStatus(task::RUNNING);
     scheduler::scheduler.add(msg->sender());
     delete msg;
 
