@@ -51,12 +51,12 @@ namespace ipc
       int openChannel(char *name);
       int closeChannel(size_t cid);
 
-      int send(size_t cid, Message *msg);
-      int send(size_t cid, pid_t pid, Message *msg);
-      int send(size_t cid, Message *msg, size_t mid);
+      int send(size_t cid, Message &msg);
+      int send(size_t cid, pid_t pid, Message &msg);
+      int send(size_t cid, Message &msg, size_t mid);
 
       int receive(size_t cid, void *recvData, size_t recvSize);
-      int srcv(size_t cid, Message *msg, void *recvData, size_t recvSize);
+      int srcv(size_t cid, Message &msg, void *recvData, size_t recvSize);
 
       int setPrivate(size_t cid, size_t mid, size_t data);
 
@@ -84,7 +84,7 @@ namespace ipc
         return 0;
       }
 
-      int doSend(Message *msg, Connection &conn);
+      int doSend(Message &msg, Connection &conn);
       int doReceive(Chandle *chandle, void *recvData, size_t recvSize);
 
       static Map<char *, Channel*, LessString> _channels;

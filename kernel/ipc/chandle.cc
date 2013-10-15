@@ -27,7 +27,7 @@ Message *Chandle::getMessage()
   return res;
 }
 
-int Chandle::putMessage(Message *msg)
+int Chandle::putMessage(Message &msg)
 {
   if (asmf::Atomic<ARCH_GENERIC>::testAndClearBit(&_flags, RECEIVING_BIT))
     return 1;
@@ -40,9 +40,14 @@ int Chandle::putMessage(Message *msg)
     return 1;
   }
 
-  if (!_msgQueue.push_back(msg))
+  Message *msg_store = new Message(msg);
+  if (!msg_store)
+    return -ENOMEM;
+
+  if (!_msgQueue.push_back(msg_store))
   {
     _lock.unlock();
+    delete msg_store;
     return -ENOMEM;
   }
 

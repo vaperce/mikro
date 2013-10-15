@@ -159,69 +159,51 @@ int IPCThreadManager::closeChannel(size_t cid)
   return 0;
 }
 
-int IPCThreadManager::send(size_t cid, Message *msg)
+int IPCThreadManager::send(size_t cid, Message &msg)
 {
   Chandle *chandle = getChandle(cid);
 
   if (!chandle || !chandle->isOnline() ||
       chandle->mode() == Chandle::ONE_TO_N_SERVER)
-  {
-    delete msg;
     return -ECHAND;
-  }
 
   Connection conn;
   if (!chandle->getConnection(conn))
-  {
-    delete msg;
     return -ECHAN;
-  }
 
   return doSend(msg, conn);
 }
 
-int IPCThreadManager::send(size_t cid, pid_t pid, Message *msg)
+int IPCThreadManager::send(size_t cid, pid_t pid, Message &msg)
 {
   Chandle *chandle = getChandle(cid);
 
   if (!chandle || !chandle->isOnline() ||
       chandle->mode() != Chandle::ONE_TO_N_SERVER)
-  {
-    delete msg;
     return -ECHAND;
-  }
 
   Channel *channel = chandle->channel();
   Connection conn;
 
   if (!channel->getConnection(pid, conn))
-  {
-    delete msg;
     return -ECHAN;
-  }
 
   return doSend(msg, conn);
 }
 
-int IPCThreadManager::send(size_t cid, Message *msg, size_t mid)
+int IPCThreadManager::send(size_t cid, Message &msg, size_t mid)
 {
   Chandle *chandle = getChandle(cid);
 
   if (!chandle || !chandle->isOnline() ||
       chandle->mode() != Chandle::ONE_TO_N_SERVER)
-  {
-    delete msg;
     return -ECHAND;
-  }
 
   Channel *channel = chandle->channel();
   Connection conn;
 
   if (!channel->replyMhandle(mid, conn))
-  {
-    delete msg;
     return -EMHAND;
-  }
 
   return doSend(msg, conn);
 }
@@ -239,24 +221,18 @@ int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize)
   return doReceive(chandle, recvData, recvSize);
 }
 
-int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
+int IPCThreadManager::srcv(size_t cid, Message &msg, void *recvData,
     size_t recvSize)
 {
   Chandle *chandle = getChandle(cid);
 
   if (!chandle || !chandle->isOnline() ||
       chandle->mode() == Chandle::ONE_TO_N_SERVER)
-  {
-    delete msg;
     return -ECHAND;
-  }
 
   Connection conn;
   if (!chandle->getConnection(conn))
-  {
-    delete msg;
     return -ECHAN;
-  }
 
   switch (conn.chandle()->putMessage(msg))
   {
@@ -267,10 +243,7 @@ int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
       return doReceive(chandle, recvData, recvSize);
 
     case -ENOMEM:
-    {
-      delete msg;
       return -ENOMEM;
-    }
 
     default:
       panic();
@@ -285,7 +258,7 @@ int IPCThreadManager::srcv(size_t cid, Message *msg, void *recvData,
       _action.setReceiving(recvData, recvSize);
       scheduler::scheduler.remove();
       chandle->setReceiving();
-      conn.thread()->setReturn(msg->payloadSize());
+      conn.thread()->setReturn(msg.payloadSize());
       scheduler::scheduler.directSchedule(conn.thread());
 
     case -EMSIZE:
@@ -322,7 +295,7 @@ int IPCThreadManager::setPrivate(size_t cid, size_t mid, size_t data)
   return 0;
 }
 
-int IPCThreadManager::doSend(Message *msg, Connection &conn)
+int IPCThreadManager::doSend(Message &msg, Connection &conn)
 {
   switch (conn.chandle()->putMessage(msg))
   {
@@ -334,7 +307,6 @@ int IPCThreadManager::doSend(Message *msg, Connection &conn)
       scheduler::scheduler.schedule();
 
     case -ENOMEM:
-      delete msg;
       return -ENOMEM;
 
     default:
@@ -347,7 +319,7 @@ int IPCThreadManager::doSend(Message *msg, Connection &conn)
   switch (err)
   {
     case 0:
-      conn.thread()->setReturn(msg->payloadSize());
+      conn.thread()->setReturn(msg.payloadSize());
       scheduler::scheduler.directSchedule(conn.thread());
 
     case -EMSIZE:
@@ -358,7 +330,6 @@ int IPCThreadManager::doSend(Message *msg, Connection &conn)
       panic();
   }
 
-  delete msg;
   conn.thread()->setReturn(err);
   scheduler::scheduler.add(conn.thread());
   return err;

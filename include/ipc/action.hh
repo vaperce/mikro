@@ -27,7 +27,7 @@ namespace ipc
         return (_size >= msg->msgSize());
       }
 
-      int doCopyFromSender(Message *msg, task::Thread *rcver);
+      int doCopyFromSender(Message &msg, task::Thread *rcver);
       int doCopyFromRcver(Message *msg);
 
     private:

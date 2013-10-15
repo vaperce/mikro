@@ -70,10 +70,7 @@ int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EINVAL;
 
-  ipc::Message *msgObj =
-    new ipc::Message(cpu::myself->current_thread, msg, size);
-  if (!msgObj)
-    return -ENOMEM;
+  ipc::Message msgObj(cpu::myself->current_thread, msg, size);
 
   return cpu::myself->current_thread->ipcManager.send(ch, msgObj);
 }
@@ -100,10 +97,7 @@ int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,
       !syscall::manager.checkAddress((size_t) msg_in + size_in))
     return -EINVAL;
 
-  ipc::Message *msgObj =
-    new ipc::Message(cpu::myself->current_thread, msg_out, size_out);
-  if (!msgObj)
-    return -ENOMEM;
+  ipc::Message msgObj(cpu::myself->current_thread, msg_out, size_out);
 
   return cpu::myself->current_thread->ipcManager.srcv(ch, msgObj, msg_in,
       size_in);
@@ -117,10 +111,7 @@ int sys_channel_reply_close(int ch, int mh, void* msg, size_t size, u32 flags)
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
 
-  ipc::Message *msgObj =
-    new ipc::Message(cpu::myself->current_thread, msg, size);
-  if (!msgObj)
-    return -ENOMEM;
+  ipc::Message msgObj(cpu::myself->current_thread, msg, size);
 
   return cpu::myself->current_thread->ipcManager.send(ch, msgObj, mh);
 }
@@ -134,10 +125,7 @@ int sys_channel_send_event(int ch, pid_t pid, void* msg, size_t size,
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
 
-  ipc::Message *msgObj =
-    new ipc::Message(cpu::myself->current_thread, msg, size);
-  if (!msgObj)
-    return -ENOMEM;
+  ipc::Message msgObj(cpu::myself->current_thread, msg, size);
 
   return cpu::myself->current_thread->ipcManager.send(ch, pid, msgObj);
 }

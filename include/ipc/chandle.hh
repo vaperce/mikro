@@ -74,7 +74,7 @@ namespace ipc
       Message *getMessage();
 
       /* All the following functions can be used by any thread */
-      int putMessage(Message *msg);
+      int putMessage(Message &msg);
 
       void setDying()
       {
