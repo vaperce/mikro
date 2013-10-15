@@ -20,8 +20,8 @@ namespace scheduler
   {
     public:
       SchedulerImpl<Dummy>();
-      bool addThread(task::Thread *thread);
-      bool removeThread(task::Thread *thread);
+      void addThread(task::Thread *thread);
+      void removeThread(task::Thread *thread);
       void removeThread(irq::RegsDump *curDump);
       void initSchedule();
       void directSchedule(irq::RegsDump *curDump, task::Thread *thread);
