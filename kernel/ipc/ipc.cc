@@ -303,7 +303,6 @@ int IPCThreadManager::doSend(Message &msg, Connection &conn)
       break;
 
     case 0:
-      scheduler::scheduler.remove();
       scheduler::scheduler.schedule();
 
     case -ENOMEM:

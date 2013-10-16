@@ -53,6 +53,7 @@ int Chandle::putMessage(Message &msg)
     return -ENOMEM;
   }
 
+  scheduler::scheduler.remove();
   _lock.unlock();
   return 0;
 }
