@@ -10,7 +10,7 @@ namespace scheduler
   void SchedulerImpl<Dummy>::addThread(task::Thread *thread)
   {
     _slthreads.lock();
-    thread->setStatus(task::RUNNING);
+    assert(!thread->setAndCheckStatus(task::RUNNING));
 
     if (!thread->unsetAndCheckStatus(task::UNSCHEDULE_ME))
       _threads.push_back(thread);
@@ -20,7 +20,7 @@ namespace scheduler
   void SchedulerImpl<Dummy>::removeThread(task::Thread *thread)
   {
     _slthreads.lock();
-    thread->unsetStatus(task::RUNNING);
+    assert(thread->unsetAndCheckStatus(task::RUNNING));
 
     for (u32 i = 0; i < cpu::number; i++)
       if (cpu::cpus[i]->current_thread == thread)
@@ -56,7 +56,7 @@ namespace scheduler
 
     task::Thread* thread_to = _threads.pop_front();
     cpu::myself->current_thread = thread_to;
-
+    thread_to->setStatus(task::RUNNING);
     _slthreads.unlock();
 
     thread_to->gotoUser();
@@ -77,11 +77,10 @@ namespace scheduler
     }
 
     cpu::myself->current_thread = thread_to;
-
+    thread_to->setStatus(task::RUNNING);
     _slthreads.unlock();
 
     thread_to->restore(curDump);
-    thread_to->setStatus(task::RUNNING);
   }
 
   void SchedulerImpl<Dummy>::schedule(irq::RegsDump *curDump)
@@ -118,9 +117,9 @@ namespace scheduler
 
     thread_to = _threads.pop_front();
     cpu::myself->current_thread = thread_to;
+    thread_to->setStatus(task::RUNNING);
     _slthreads.unlock();
 
     thread_to->restore(curDump);
-    thread_to->setStatus(task::RUNNING);
   }
 }
