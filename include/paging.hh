@@ -301,6 +301,16 @@ namespace mem
   }
 
   /**
+   * \fn initSMPPaging
+   * \brief init SMP Paging
+   *
+   */
+  inline void initSMPPaging()
+  {
+    pi.kASInternal.init();
+  }
+
+  /**
    * \fn newAD
    * \brief get a new user land address space
    *

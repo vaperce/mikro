@@ -212,8 +212,6 @@ void PagingInit::finalize()
 
   pi.kReserve.init((void *) (_startAllocator->vaddr + (nrPageUsed << 12)),
         _startAllocator->nrPages - nrPageUsed);
-
-  pi.kASInternal.init();
 }
 
 bool PagingInit::reverseSet(Set<PMemArea> &in, Set<PMemArea> &out, size_t max)

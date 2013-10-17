@@ -48,7 +48,10 @@ int initBsp(multiboot_info_t* info)
   irq::manager.initGlobalController();
   time::init();
   syscall::manager.init();
+
   smp::manager.init();
+  mem::initSMPPaging();
+  smp::manager.wakeAPs();
 
   cpu::features.init();
   task::manager.init();

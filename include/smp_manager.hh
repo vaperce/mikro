@@ -19,6 +19,11 @@ namespace smp
     public:
       void init();
 
+      void wakeAPs()
+      {
+        arch.wakeAPs();
+      }
+
       SMPManagerImpl<ARCH_GENERIC> arch;
   };
 
