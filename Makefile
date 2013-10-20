@@ -60,7 +60,11 @@ qemu-test:
 qemu-debug:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out -hda $(BUILD_PATH)$(VDISK) -s -S&
 	sleep 1
+ifdef DEBUG_DEAMON
+	$(GDB) $(BUILD_PATH)$(USERLAND_PATH)/$(DEBUG_DEAMON)/$(DEBUG_DEAMON)
+else
 	$(GDB) $(KERNEL_BIN)_debug
+endif
 
 qemu-debug-monitor:
 	$(QEMU) $(QEMU_OPTION) -serial file:serial.out  -monitor stdio -s -S -hda $(BUILD_PATH)$(VDISK)
