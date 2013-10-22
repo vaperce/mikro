@@ -212,7 +212,7 @@ int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize)
 {
   Chandle *chandle = getChandle(cid);
 
-  if (!chandle || chandle->isOnline())
+  if (!chandle || !chandle->isOnline())
     return -ECHAND;
 
   return doReceive(chandle, recvData, recvSize);
@@ -372,9 +372,9 @@ int IPCThreadManager::doSend(Message &msg, Connection &conn)
 int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
     size_t recvSize)
 {
+  task::Process *process = cpu::myself->current_thread->getProcess();
   int mid = -1;
-  int res =
-    mhandleSetup(cpu::myself->current_thread->getProcess(), chandle, mid);
+  int res = mhandleSetup(process, chandle, mid);
   if (res < 0)
     return res;
 
@@ -384,12 +384,12 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 
   if (!msg)
   {
-    mhandleRelease(cpu::myself->current_thread->getProcess(), mid);
+    mhandleRelease(process, mid);
     scheduler::scheduler.schedule();
   }
   else
   {
-    mhandleAccept(cpu::myself->current_thread->getProcess(), msg, mid);
+    mhandleAccept(process, msg, mid);
     int err = _action.doCopyFromRcver(msg);
 
     switch (err)
@@ -401,7 +401,7 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 
       case -EMSIZE:
       case -EFAULT:
-        mhandleRelease(cpu::myself->current_thread->getProcess(), mid);
+        mhandleRelease(process, mid);
         msg->sender()->setReturn(err);
         break;
 

@@ -35,7 +35,7 @@ void Message::write(void *to, void *payload)
   memcpy(to, payload, _payloadSize);
 
   /* Write client meta data if needed */
-  if (_mhandleId < 0)
+  if (_mhandleId >= 0)
   {
     assert(_chandle);
     size_t *userData = (size_t *) ((char *) to + _msgSize);
