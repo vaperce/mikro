@@ -1,11 +1,11 @@
 /**
- * \file ipc.cc
+ * \file ipc_thread.cc
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief IPC Manager
+ * \brief IPC Thread Manager
  */
 
 #include "cpu.hh"
-#include "ipc/ipc.hh"
+#include "ipc/ipc_thread.hh"
 #include "scheduler.hh"
 #include "thread.hh"
 
@@ -51,12 +51,7 @@ int IPCThreadManager::createChannel(char *name, Channel::Type type)
     goto error;
   }
 
-  if (!channel->init(Connection(chandle, cpu::myself->current_thread),
-        DEFAULT_NR_MHANDLES)) // FIXME
-  {
-    errCode = -ENOMEM;
-    goto error;
-  }
+  channel->init(Connection(chandle, cpu::myself->current_thread));
 
   if (type == Channel::ONE_TO_ONE)
     chandle->online(Chandle::ONE_TO_ONE, channel, 0);
@@ -167,6 +162,8 @@ int IPCThreadManager::send(size_t cid, Message &msg)
       chandle->mode() == Chandle::ONE_TO_N_SERVER)
     return -ECHAND;
 
+  msg.setChandle(chandle);
+
   Connection conn;
   if (!chandle->getConnection(conn))
     return -ECHAN;
@@ -181,6 +178,8 @@ int IPCThreadManager::send(size_t cid, pid_t pid, Message &msg)
   if (!chandle || !chandle->isOnline() ||
       chandle->mode() != Chandle::ONE_TO_N_SERVER)
     return -ECHAND;
+
+  msg.setChandle(chandle);
 
   Channel *channel = chandle->channel();
   Connection conn;
@@ -199,10 +198,11 @@ int IPCThreadManager::send(size_t cid, Message &msg, size_t mid)
       chandle->mode() != Chandle::ONE_TO_N_SERVER)
     return -ECHAND;
 
-  Channel *channel = chandle->channel();
-  Connection conn;
+  msg.setChandle(chandle);
 
-  if (!channel->replyMhandle(mid, conn))
+  Connection conn;
+  task::Process *process = cpu::myself->current_thread->getProcess();
+  if (!process->ipcManager.replyMhandle(mid, conn))
     return -EMHAND;
 
   return doSend(msg, conn);
@@ -212,10 +212,7 @@ int IPCThreadManager::receive(size_t cid, void *recvData, size_t recvSize)
 {
   Chandle *chandle = getChandle(cid);
 
-  if (!chandle)
-    return -ECHAND;
-
-  if (!chandle->isOnline())
+  if (!chandle || chandle->isOnline())
     return -ECHAND;
 
   return doReceive(chandle, recvData, recvSize);
@@ -282,10 +279,9 @@ int IPCThreadManager::setPrivate(size_t cid, size_t mid, size_t data)
       chandle->mode() == Chandle::ONE_TO_N_SERVER)
     return -ECHAND;
 
-  Channel *channel = chandle->channel();
   Connection conn;
-
-  if (!channel->getMhandleConn(mid, conn))
+  task::Process *process = cpu::myself->current_thread->getProcess();
+  if (!process->ipcManager.replyMhandle(mid, conn))
     return -EMHAND;
 
   IpcData *ipcData = conn.chandle()->getData();
@@ -295,14 +291,51 @@ int IPCThreadManager::setPrivate(size_t cid, size_t mid, size_t data)
   return 0;
 }
 
+int IPCThreadManager::mhandleSetup(task::Process *process, Chandle *chandle,
+    int &mid)
+{
+  if (chandle->mode() == Chandle::ONE_TO_N_SERVER)
+  {
+    mid = process->ipcManager.getFreeMhandle();
+    if (mid < 0)
+      return -EMHAND;
+  }
+
+  return 0;
+}
+
+void IPCThreadManager::mhandleAccept(task::Process *process, Message *msg,
+    int mid)
+{
+  if (mid >= 0)
+  {
+    Connection conn = msg->connection();
+    process->ipcManager.setMhandleConn(mid, conn);
+    msg->setClient(mid);
+  }
+}
+
+void IPCThreadManager::mhandleRelease(task::Process *process, int mid)
+{
+  if (mid >= 0)
+    process->ipcManager.setMhandleFree(mid);
+}
+
 int IPCThreadManager::doSend(Message &msg, Connection &conn)
 {
+  int mid = -1;
+  int res =
+    mhandleSetup(conn.thread()->getProcess(), conn.chandle(), mid);
+  if (res < 0)
+    return res;
+
   switch (conn.chandle()->putMessage(msg))
   {
     case 1:
       break;
 
     case 0:
+      mhandleRelease(conn.thread()->getProcess(), mid);
       scheduler::scheduler.schedule();
 
     case -ENOMEM:
@@ -313,6 +346,7 @@ int IPCThreadManager::doSend(Message &msg, Connection &conn)
   }
 
   Action &action = conn.thread()->ipcManager._action;
+  mhandleAccept(conn.thread()->getProcess(), &msg, mid);
   int err = action.doCopyFromSender(msg, conn.thread());
 
   switch (err)
@@ -329,6 +363,7 @@ int IPCThreadManager::doSend(Message &msg, Connection &conn)
       panic();
   }
 
+  mhandleRelease(conn.thread()->getProcess(), mid);
   conn.thread()->setReturn(err);
   scheduler::scheduler.add(conn.thread());
   return err;
@@ -337,14 +372,24 @@ int IPCThreadManager::doSend(Message &msg, Connection &conn)
 int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
     size_t recvSize)
 {
+  int mid = -1;
+  int res =
+    mhandleSetup(cpu::myself->current_thread->getProcess(), chandle, mid);
+  if (res < 0)
+    return res;
+
   _action.setReceiving(recvData, recvSize);
 
   Message *msg = chandle->getMessage();
 
   if (!msg)
+  {
+    mhandleRelease(cpu::myself->current_thread->getProcess(), mid);
     scheduler::scheduler.schedule();
+  }
   else
   {
+    mhandleAccept(cpu::myself->current_thread->getProcess(), msg, mid);
     int err = _action.doCopyFromRcver(msg);
 
     switch (err)
@@ -356,6 +401,7 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 
       case -EMSIZE:
       case -EFAULT:
+        mhandleRelease(cpu::myself->current_thread->getProcess(), mid);
         msg->sender()->setReturn(err);
         break;
 
@@ -368,49 +414,6 @@ int IPCThreadManager::doReceive(Chandle *chandle, void *recvData,
 
     return err;
   }
-}
-
-IpcData *IPCProcessManager::getPrivate(pid_t pid_server)
-{
-  IpcData *res;
-  Map<pid_t, IpcData>::Iterator it_data;
-
-  _dataLock.lock();
-  it_data = _privateData.find(pid_server);
-
-  if (it_data == _privateData.end())
-  {
-    pid_t pid = cpu::myself->current_thread->getPid();
-    Pair<Map<pid_t, IpcData>::Iterator, bool> res_insert =
-      _privateData.insert(make_pair(pid_server, IpcData(pid)));
-
-    if (res_insert.first == _privateData.end())
-    {
-      _dataLock.unlock();
-      return 0;
-    }
-
-    res = &((*res_insert.first).second);
-  }
-  else
-    res = &((*it_data).second);
-
-  res->up();
-  _dataLock.unlock();
-  return res;
-}
-
-void IPCProcessManager::clearPrivate(pid_t pid_server)
-{
-  Map<pid_t, IpcData>::Iterator it_data;
-
-  _dataLock.lock();
-  it_data = _privateData.find(pid_server);
-
-  assert(it_data != _privateData.end());
-  _privateData.erase(it_data);
-
-  _dataLock.unlock();
 }
 
 }

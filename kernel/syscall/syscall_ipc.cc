@@ -5,12 +5,14 @@
  */
 
 #include "cpu.hh"
-#include "ipc/ipc.hh"
+#include "ipc/ipc_process.hh"
+#include "ipc/ipc_thread.hh"
 #include "ipc/syscall_ipc.hh"
 #include "syscall.hh"
 
 int sys_channel_create(const char* name, u32 flags)
 {
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel create syscall";
   int res;
   char *kName = new char[MAX_STRING_BUF];
 
@@ -33,6 +35,7 @@ int sys_channel_create(const char* name, u32 flags)
   if (res < 0)
     delete kName;
 
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel create syscall returns " << res;
   return res;
 }
 
@@ -43,6 +46,7 @@ int sys_channel_close(int ch)
 
 int sys_channel_open(const char* name, u32 flags)
 {
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel open syscall";
   (void) flags; // No flags available at the moment
   int res;
   char *kName = new char[MAX_STRING_BUF];
@@ -59,11 +63,14 @@ int sys_channel_open(const char* name, u32 flags)
   res = cpu::myself->current_thread->ipcManager.openChannel(kName);
 
   delete kName;
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel open syscall returns " << res;
   return res;
 }
 
 int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
 {
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel send syscall";
+  int res;
   (void) flags; // No flags available at the moment
 
   if (!syscall::manager.checkAddress((size_t) msg) ||
@@ -72,18 +79,24 @@ int sys_channel_send(int ch, void* msg, size_t size, u32 flags)
 
   ipc::Message msgObj(cpu::myself->current_thread, msg, size);
 
-  return cpu::myself->current_thread->ipcManager.send(ch, msgObj);
+  res = cpu::myself->current_thread->ipcManager.send(ch, msgObj);
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel send syscall returns " << res;
+  return res;
 }
 
 int sys_channel_recv(int ch, void* msg, size_t size, u32 flags)
 {
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel recv syscall";
   (void) flags; // No flags available at the moment
+  int res;
 
   if (!syscall::manager.checkAddress((size_t) msg) ||
       !syscall::manager.checkAddress((size_t) msg + size))
     return -EFAULT;
 
-  return cpu::myself->current_thread->ipcManager.receive(ch, msg, size);
+  res = cpu::myself->current_thread->ipcManager.receive(ch, msg, size);
+  log::debug("CHAN") << cpu::myself->id << ":" <<cpu::myself->current_thread->getPid() << " Channel recv syscall returns " << res;
+  return res;
 }
 
 int sys_channel_srecv(int ch, void* msg_out, size_t size_out, void *msg_in,

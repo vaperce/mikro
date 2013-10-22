@@ -28,18 +28,19 @@ namespace ipc
       };
 
       Channel(char *name, Type type)
-        : _name(name), _type(type), _mhandles(0),
-          _mhandleSize(0)
+        : _name(name), _type(type)
       { }
 
       ~Channel()
       {
         delete _name;
-        delete [] _mhandles;
         // TODO: Clear all connections
       }
 
-      bool init(const Connection &owner, size_t nrMhandles);
+      void init(const Connection &owner)
+      {
+        _owner = owner;
+      }
 
       char *getName()
       {
@@ -75,24 +76,6 @@ namespace ipc
         return true;
       }
 
-      int setMhandle(const Connection &conn);
-      bool replyMhandle(int mid, Connection &conn)
-      {
-        if (mid >= _mhandleSize)
-          return false;
-
-        return _mhandles[mid].reply(conn);
-      }
-
-      bool getMhandleConn(int mid, Connection &conn)
-      {
-        if (mid >= _mhandleSize)
-          return false;
-
-        conn = _mhandles[mid].connection();
-        return true;
-      }
-
     private:
       char *_name;
       Type _type;
@@ -100,9 +83,6 @@ namespace ipc
       Connection _owner; // FIXME: see if thread part of Connection is needed
       Map<pid_t, Connection> _connections;
       Spinlock _conLock;
-
-      Mhandle *_mhandles;
-      int _mhandleSize;
   };
 
 }

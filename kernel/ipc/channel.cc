@@ -10,21 +10,6 @@
 namespace ipc
 {
 
-bool Channel::init(const Connection &owner, size_t nrMhandles)
-{
-  if (_mhandles || !nrMhandles)
-    return false;
-
-  _mhandles = new Mhandle[nrMhandles];
-
-  if (!_mhandles)
-    return false;
-
-  _mhandleSize = nrMhandles;
-  _owner = owner;
-  return true;
-}
-
 int Channel::addConnection(Connection &connection)
 {
   _conLock.lock();
@@ -56,25 +41,6 @@ int Channel::removeConnection(pid_t pid)
   _conLock.unlock();
 
   return 0;
-}
-
-int Channel::setMhandle(const Connection &connection)
-{
-  int id = -1;
-
-  for (int i = 0; i < _mhandleSize; i++)
-    if (!_mhandles[i].isOnline())
-    {
-      id = i;
-      break;
-    }
-
-  if (id == -1)
-    return -1;
-
-  _mhandles[id].online(connection);
-
-  return id;
 }
 
 }

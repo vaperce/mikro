@@ -7,7 +7,7 @@
 #ifndef PROCESS_HH_
 #define PROCESS_HH_
 
-#include "ipc/ipc.hh"
+#include "ipc/ipc_process.hh"
 #include "paging.hh"
 #include "ref_count.hh"
 
@@ -35,6 +35,9 @@ namespace task
 
       bool init(pid_t pid)
       {
+        if (!ipcManager.init(MIKRO_DEFAULT_MHANDLE_NR))
+          return false;
+
         _as = mem::newAD();
 
         if (!_as)

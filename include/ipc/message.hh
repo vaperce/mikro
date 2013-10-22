@@ -7,12 +7,14 @@
 #ifndef MESSAGE_HH_
 #define MESSAGE_HH_
 
+#include "ipc/connection.hh"
 #include "ipc/ipc_data.hh"
 #include "types.hh"
 
 namespace task
 {
   class Thread;
+  class Process;
 }
 
 namespace ipc
@@ -22,13 +24,28 @@ namespace ipc
   {
     public:
       Message(task::Thread *sender, void *payload, size_t payloadSize)
-        : _sender(sender), _payload(payload), _payloadSize(payloadSize),
-          _msgSize(payloadSize), _data(0)
+        : _sender(sender), _chandle(0), _payload(payload),
+          _payloadSize(payloadSize), _msgSize(payloadSize), _mhandleId(-1)
       { }
+
+      void setChandle(Chandle *chandle)
+      {
+        _chandle = chandle;
+      }
 
       task::Thread *sender()
       {
         return _sender;
+      }
+
+      Chandle *chandle()
+      {
+        return _chandle;
+      }
+
+      Connection connection()
+      {
+        return Connection(_chandle, _sender);
       }
 
       void *payload()
@@ -46,17 +63,17 @@ namespace ipc
         return _msgSize;
       }
 
-      void setClient(size_t mhandleId, IpcData *data, bool del = false);
+      void setClient(size_t mhandleId, bool del = false);
       void write(void *to, void *payload);
 
     private:
       task::Thread *_sender;
+      Chandle *_chandle;
       void *_payload;
       size_t _payloadSize;
       size_t _msgSize;
 
-      size_t _mhandleId;
-      IpcData *_data;
+      int _mhandleId;
   };
 
 }

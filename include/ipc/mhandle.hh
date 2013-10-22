@@ -16,42 +16,41 @@ namespace ipc
   {
     public:
       Mhandle()
-        : _online(false)
+        : _used(false)
       { }
 
       bool reply(Connection &conn)
       {
-        if (!_online)
+        if (!_used)
           return false;
 
-        _online = false;
+        _used = false;
         conn = _connection;
         return true;
       }
 
-      void online(const Connection &connection)
+      void use()
       {
-        _online = true;
-        _connection = connection;
+        _used = true;
       }
 
-      void offline()
+      void unuse()
       {
-        _online = false;
+        _used = false;
       }
 
-      bool isOnline()
+      bool isUsed()
       {
-        return _online;
+        return _used;
       }
 
-      Connection &connection()
+      void setConn(Connection &conn)
       {
-        return _connection;
+        _connection = conn;
       }
 
     private:
-      bool _online;
+      bool _used;
       Connection _connection;
   };
 

@@ -1,7 +1,7 @@
 /**
- * \file ipc.hh
+ * \file ipc_thread.hh
  * \author Victor Aperce <viaxxx@lse.epita.fr>
- * \brief IPC Manager
+ * \brief IPC Thread Manager
  */
 
 #ifndef IPC_MANAGER_HH_
@@ -84,6 +84,10 @@ namespace ipc
         return 0;
       }
 
+      int mhandleSetup(task::Process *process, Chandle *chandle, int &mid);
+      void mhandleAccept(task::Process *process, Message *msg, int mid);
+      void mhandleRelease(task::Process *process, int mid);
+
       int doSend(Message &msg, Connection &conn);
       int doReceive(Chandle *chandle, void *recvData, size_t recvSize);
 
@@ -91,17 +95,6 @@ namespace ipc
       static Spinlock _channelLock;
   };
 
-  class IPCProcessManager
-  {
-    public:
-      IpcData *getPrivate(pid_t pid_server);
-      void clearPrivate(pid_t pid_server);
-
-    private:
-      Map<pid_t, IpcData> _privateData;
-      Spinlock _dataLock;
-  };
-
 }
 
-#endif /* !IPC_MANAGER_HH_ */
+#endif /* !IPC_THREAD_HH_ */

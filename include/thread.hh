@@ -9,7 +9,7 @@
 
 # include <arch/asm.hh>
 # include <arch/thread_i.hh>
-# include <ipc/ipc.hh>
+# include <ipc/ipc_thread.hh>
 # include <list_embedded.hh>
 # include <process.hh>
 # include <types.hh>
