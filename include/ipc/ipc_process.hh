@@ -32,6 +32,7 @@ namespace ipc
       int getFreeMhandle();
       void setMhandleFree(int mid);
       bool replyMhandle(int mid, Connection &conn);
+      bool getMhandle(int mid, Connection &conn);
       void setMhandleConn(int mid, Connection &conn)
       {
         assert(mid < _mhandleSize);

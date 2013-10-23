@@ -276,12 +276,12 @@ int IPCThreadManager::setPrivate(size_t cid, size_t mid, size_t data)
   Chandle *chandle = getChandle(cid);
 
   if (!chandle || !chandle->isOnline() ||
-      chandle->mode() == Chandle::ONE_TO_N_SERVER)
+      chandle->mode() != Chandle::ONE_TO_N_SERVER)
     return -ECHAND;
 
   Connection conn;
   task::Process *process = cpu::myself->current_thread->getProcess();
-  if (!process->ipcManager.replyMhandle(mid, conn))
+  if (!process->ipcManager.getMhandle(mid, conn))
     return -EMHAND;
 
   IpcData *ipcData = conn.chandle()->getData();

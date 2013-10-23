@@ -49,6 +49,15 @@ namespace ipc
         _connection = conn;
       }
 
+      bool getConn(Connection &conn)
+      {
+        if (!_used)
+          return false;
+
+        conn = _connection;
+        return true;
+      }
+
     private:
       bool _used;
       Connection _connection;

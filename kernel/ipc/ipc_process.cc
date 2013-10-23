@@ -113,4 +113,16 @@ bool IPCProcessManager::replyMhandle(int mid, Connection &conn)
   return res;
 }
 
+bool IPCProcessManager::getMhandle(int mid, Connection &conn)
+{
+  if (mid >= _mhandleSize)
+    return false;
+
+  _mhandleLock.lock();
+  bool res = _mhandles[mid].getConn(conn);
+  _mhandleLock.unlock();
+
+  return res;
+}
+
 }
