@@ -99,7 +99,8 @@ int IPCThreadManager::openChannel(char *name)
   if (channel->getType() != Channel::ONE_TO_ONE)
   {
     task::Process *serverProcess = channel->getOwner().thread()->getProcess();
-    data = serverProcess->ipcManager.getPrivate(serverProcess->getPid());
+    task::Process *myProcess = cpu::myself->current_thread->getProcess();
+    data = myProcess->ipcManager.getPrivate(serverProcess->getPid());
 
     if (!data)
     {
