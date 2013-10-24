@@ -17,9 +17,10 @@ void TaskManagerImpl<i386>::init()
   memset(_tss, 0x0, sizeof (tss));
 
   _tss->ss0 = KERNEL_DATA_SEL;
-  _tss->esp0 = (u32) mem::kernelAD.mmap(0, 2, mem::READ | mem::WRITE);
+  _tss->esp0 = (u32) mem::kernelAD.mmap(0, KERNEL_STACK_PAGE_SIZE,
+      mem::READ | mem::WRITE);
   assert(_tss->esp0 != 0);
-  _tss->esp0 += 4096 * 2;
+  _tss->esp0 += (KERNEL_STACK_PAGE_SIZE << 12);
   memx->arch.gdtm.setGate(TSS, (u32)_tss, sizeof (tss),
                           GDT_DPL_0 | 0x9,
                           GDT_GRANULARITY_BYTE);
@@ -39,7 +40,6 @@ void TaskManagerImpl<i386>::init()
   _tss->io = (uint16_t)(((uint32_t)&_tss->io_bitmap - (uint32_t)_tss) & 0xFFFF);
   _tss->io_end = 0xFF;
   _tss->v8086_int_mask[9] = (1 << 5);
-  //_tss.eflags = (1 << 17); // Necessary??
 
   log::info("Task") << "init";
 }

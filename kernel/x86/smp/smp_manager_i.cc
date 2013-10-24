@@ -48,18 +48,12 @@ extern "C" __asmcall void startAPKernel()
 namespace smp
 {
 
-SMPManagerImpl<x86>::SMPManagerImpl()
-{
-}
-
-
 SMPManagerImpl<x86>::~SMPManagerImpl()
 {
 }
 
 void SMPManagerImpl<x86>::init()
 {
-  u32 bsp_apic_id = 0;
   u32 cpu_count = 0;
 
   if (!smp::info)
@@ -96,7 +90,7 @@ void SMPManagerImpl<x86>::init()
     }
 
     smp::lapic = new LAPICManager((void*)smp::info->getAPICAddr());
-    bsp_apic_id = smp::lapic->getAPICId();
+    _bsp_apic_id = smp::lapic->getAPICId();
     smp::lapic->initHandlers();
     smp::lapic->init();
     smp::lapic->initPeriodic();
@@ -107,8 +101,6 @@ void SMPManagerImpl<x86>::init()
   log::info("SMP") << cpu_count << " logical CPU(s) found";
   smp::initCpuVar(currentCpuId++);
 
-  if (cpu_count > 1)
-    _wakeAllAPs(cpu_count, bsp_apic_id);
 }
 
 void SMPManagerImpl<x86>::_wakeAllAPs(u32 cpu_count, u8 bsp_id)

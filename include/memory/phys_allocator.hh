@@ -11,6 +11,7 @@
 #include "arch/paging_macro_i.hh"
 #include "config.hh"
 #include "list_embedded.hh"
+#include "ref_count.hh"
 #include "set.hh"
 #include "spinlock.hh"
 
@@ -19,37 +20,23 @@
 namespace mem
 {
   class PMemArea // Physical Memory Area
+    : public RefCount
   {
     public:
       PMemArea(void *paddr_begin, unsigned long nrPages)
-        : _paddr_begin(paddr_begin), _count(0)
+        : _paddr_begin(paddr_begin)
       {
         _paddr_end = (void *) ((unsigned long) paddr_begin +
             ((nrPages - 1) << 12) + 0xFFF);
       }
 
       PMemArea(void *paddr_begin, void *paddr_end)
-        : _paddr_begin(paddr_begin), _paddr_end(paddr_end), _count(0)
+        : _paddr_begin(paddr_begin), _paddr_end(paddr_end)
       { }
 
       bool operator <(const PMemArea &pma) const
       {
         return (unsigned long) _paddr_begin < (unsigned long) pma._paddr_begin;
-      }
-
-      void up()
-      {
-        asmf::Atomic<ARCH_GENERIC>::inc(&_count);
-      }
-
-      void down()
-      {
-        asmf::Atomic<ARCH_GENERIC>::dec(&_count);
-      }
-
-      bool isFree() const
-      {
-        return !_count;
       }
 
       void *begin() const
@@ -70,8 +57,6 @@ namespace mem
     protected:
       void *_paddr_begin;
       void *_paddr_end;
-
-      unsigned int _count;
   };
 
   class StdAllocator

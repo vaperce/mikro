@@ -24,11 +24,11 @@ VM86Regs *vm86_regs = 0;
 void vm86Interrupt(irq::RegsDump *regs)
 {
   log::debug("VM8086") << "Returning to Protected #"
-    << cpu::myself->current_task->getPid();
+    << cpu::myself->current_thread->getPid();
 
   irq::RegsDumpI386 *regsI386 = (irq::RegsDumpI386 *) regs;
   VM86Regs regsRes;
-  mem::AddressSpace *as = cpu::myself->current_task->getAS();
+  mem::AddressSpace *as = cpu::myself->current_thread->getAS();
 
   // TODO: issue with page fault when in VM8086 => spinlock must be unlocked
   as->munmap((void *) 0x90000);
@@ -45,13 +45,13 @@ void vm86Interrupt(irq::RegsDump *regs)
 
   assert(irq::manager.setHandler(VM86_RETURN_INT, 0));
 
-  if (!syscall::manager.arch.copyToUser(vm86_regs, (void *) &regsRes,
+  if (!syscall::manager.copyToUser(vm86_regs, (void *) &regsRes,
         sizeof(VM86Regs)))
-    cpu::myself->current_task->setReturn(-1);
+    cpu::myself->current_thread->setReturn(-1);
   else
-    cpu::myself->current_task->setReturn(0);
+    cpu::myself->current_thread->setReturn(0);
 
-  cpu::myself->current_task->restore(regs);
+  cpu::myself->current_thread->restore(regs);
   vm86_lock.unlock();
 }
 
@@ -59,12 +59,12 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
 {
   void *copyPtr;
   char *opcode = (char *) &taskVM86_opcode;
-  mem::AddressSpace *as = cpu::myself->current_task->getAS();
+  mem::AddressSpace *as = cpu::myself->current_thread->getAS();
 
   vm86_lock.lock();
   vm86_regs = regs;
 
-  cpu::myself->current_task->save(irq::manager.getCurrentRegsDump());
+  cpu::myself->current_thread->save(irq::manager.getCurrentRegsDump());
   if (!irq::manager.setHandler(VM86_RETURN_INT, vm86Interrupt))
     return -1;
 
@@ -93,7 +93,7 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
 
   /* Copy binary and stack */
   memcpy(copyPtr, &taskVM86, (size_t) &taskVM86_end - (size_t) &taskVM86);
-  if (!syscall::manager.arch.copyFromUser(
+  if (!syscall::manager.copyFromUser(
         (void *) ((char *) copyPtr + VM86_TASK_ESP_OFF),
         (void *) regs,
         sizeof(VM86Regs)))
@@ -104,7 +104,7 @@ int sys_vm86(VM86Regs *regs, u8 intNum)
 
   /* Go to VM86 */
   log::debug("VM8086") << "Going to VM8086 #"
-    << cpu::myself->current_task->getPid();
+    << cpu::myself->current_thread->getPid();
   gotoVM86();
   /* This code is not reachable */
 

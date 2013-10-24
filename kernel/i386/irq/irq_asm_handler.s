@@ -1,6 +1,6 @@
 /*
- * File: irq_asm_handler_.S
- * Author: Julien Freche <julien.freche@lse.epita.fr> 
+ * File: irq_asm_handler.s
+ * Author: Julien Freche <julien.freche@lse.epita.fr>
  *
  * Description: Asm code that handle irqs
  *
@@ -27,14 +27,14 @@
 
 asm_common_stub:
   dump_regs
-  
+
   push %eax
   movw $(KERNEL_DATA_SEL), %ax
   movw %ax, %ds
   movw $(KERNEL_CPU_DATA_SEL), %ax
   movw %ax, %fs
   pop %eax
-  
+
   push %esp
   call idtDispatcher
   add $4, %esp

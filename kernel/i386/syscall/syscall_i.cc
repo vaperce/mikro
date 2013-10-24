@@ -50,4 +50,37 @@ void SyscallManagerImpl<i386>::init()
   syscall::manager.add(SYS_VM86, (void*)sys_vm86);
 }
 
+size_t SyscallManagerImpl<i386>::strncpyFromUser(
+    void *to, void *from, size_t size)
+{
+  char *cfrom = (char *) from;
+  char *cto = (char *) to;
+  size_t i, res = 0;
+
+  if (!checkAddress((size_t) from))
+    return 0;
+
+  if (!checkAddress((size_t) from + size))
+    return 0;
+
+  for (i = 0; i < size; i++)
+  {
+    if (*cfrom == '\0')
+    {
+      res = i + 1;
+      break;
+    }
+
+    *cto = *cfrom;
+
+    cto++;
+    cfrom++;
+  }
+
+  for (; i < size; i++)
+    *cto = '\0';
+
+  return res;
+}
+
 }

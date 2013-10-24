@@ -10,6 +10,26 @@
 namespace mem
 {
 
+bool VMemArea::getPMA(void *vaddr, PMemArea **pma, size_t *page_offset)
+{
+  size_t off = ((size_t) vaddr - (size_t) _vaddr_begin) >> 12;
+  size_t cur_off = 0;
+
+  for (List<PMemArea *>::Iterator it_pma = pmas.begin(); it_pma != pmas.end();
+      ++it_pma)
+  {
+    if (off >= cur_off && off < cur_off + (*it_pma)->nrPages())
+    {
+      *page_offset = off - cur_off;
+      *pma = *it_pma;
+      return true;
+    }
+    cur_off += (*it_pma)->nrPages();
+  }
+
+  return false;
+}
+
 bool VMemAreas::fitIn(unsigned long addr, size_t nrPages, bool kernel)
 {
   unsigned long beginAddr;

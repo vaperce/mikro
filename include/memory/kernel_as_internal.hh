@@ -22,6 +22,8 @@ namespace mem
   class KernelASInternal
   {
     public:
+      void init();
+
       bool kmap(void **paddr, void **vaddr, int flags = KMAP_STD);
       void kunmap(void *vaddr);
 
@@ -30,6 +32,27 @@ namespace mem
 
       VMemAreas kernelVMAS;
       Spinlock lock;
+
+      /*
+       * In order to reduce critical zone, an AS locked "pma->up();" must be
+       * done prior to call mapIPC. Lock can then be released before calling
+       * this function.
+       */
+      void *mapIPC(PMemArea *pma, size_t page_offset, bool sender,
+          void *pfAddr);
+      void unmapIPC();
+      int checkPF(void *vaddr);
+
+
+    private:
+      struct IPCMap
+      {
+        PMemArea *pma;
+        void *pfAddr;
+      };
+
+      void *_ipcVaddr;
+      IPCMap *_ipcMaps;
   };
 }
 

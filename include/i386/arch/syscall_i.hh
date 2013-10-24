@@ -57,7 +57,8 @@ namespace syscall
         return true;
       }
 
-    private:
+      size_t strncpyFromUser(void *to, void *from, size_t size);
+
       bool checkAddress(size_t addr)
       {
         if (addr == 0)

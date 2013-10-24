@@ -365,7 +365,6 @@ void *KernelAddressSpace::mmap(void *vaddr, void *paddr,
   return vma->begin();
 }
 
-// TODO: find a solution to map only partially an area
 void *KernelAddressSpace::mmap(void *vaddr, AddressSpace &ad,
     void *vaddrInAD, const size_t nrPages, u16 flags)
 {
@@ -422,63 +421,33 @@ error:
   return 0;
 }
 
-// TODO: remove this function according to previous TODO
-void *KernelAddressSpace::mmap(AddressSpace &ad, void *vaddr,
-    const size_t size, u16 flags, void **munmapVaddr)
+void *KernelAddressSpace::mmapIPC(AddressSpace *as, void *vaddr, bool sender,
+    void *curVaddr)
 {
-  if (!size)
-    return 0;
+  PMemArea *pma;
+  size_t page_offset;
+  void *res;
 
-  void *realVaddr;
-  VMemArea *vma;
-  pi.kReserve.check();
+  void *page_vaddr = tools::alignOnPage(vaddr);
+  curVaddr = tools::alignOnPage(curVaddr);
+  assert(as);
 
-  ad._lock.lock();
-  pi.kASInternal.lock.lock();
-  Set<VMemArea *>::Iterator vma_it = ad._vmas.insideVMA((size_t) vaddr, size);
+  as->_lock.lock();
+  Set<VMemArea *>::Iterator vma_it = as->_vmas.insideVMA((size_t) page_vaddr,
+      1);
 
-  if (vma_it == ad._vmas.end())
-    goto error;
-
-  vma = mmapHandleVirtual(0, (*vma_it)->nrPages(), 0);
-  if (!vma)
-    goto error;
-
-  for (List<PMemArea *>::Iterator pma_it = (*vma_it)->pmas.begin();
-      pma_it != (*vma_it)->pmas.end(); ++pma_it)
-    if (!vma->pmas.push_back(*pma_it))
-    {
-      delete vma;
-      goto error;
-    }
-
-  if (pi.kASInternal.kernelVMAS.insert(vma).first ==
-      pi.kASInternal.kernelVMAS.end())
+  if (vma_it == as->_vmas.end() || !(*vma_it)->getPMA(page_vaddr, &pma,
+        &page_offset))
   {
-    delete vma;
-    goto error;
+    as->_lock.unlock();
+    return 0;
   }
 
-  for (List<PMemArea *>::Iterator pma_it = vma->pmas.begin();
-      pma_it != vma->pmas.end(); ++pma_it)
-    (*pma_it)->up();
+  pma->up();
+  as->_lock.unlock();
 
-  mmapHandlePhysical(vma, flags);
-
-  *munmapVaddr = vma->begin();
-  realVaddr = (void *) ((size_t) vaddr - (size_t) (*vma_it)->begin() +
-      (size_t) vma->begin());
-
-  pi.kASInternal.lock.unlock();
-  ad._lock.unlock();
-
-  return realVaddr;
-
-error:
-  pi.kASInternal.lock.unlock();
-  ad._lock.unlock();
-
-  return 0;
+  res = pi.kASInternal.mapIPC(pma, page_offset, sender, curVaddr);
+  return (void *) ((size_t) res + (0xFFF & (size_t) vaddr));
 }
 
 bool KernelAddressSpace::changeRights(void *vaddr, u16 flags)

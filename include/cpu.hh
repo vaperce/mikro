@@ -10,7 +10,7 @@
 # define CPU_HH_
 
 # include <compiler_tools.hh>
-# include <task.hh>
+# include <thread.hh>
 
 namespace cpu
 {
@@ -20,7 +20,7 @@ namespace cpu
     CPU(u32);
 
     u32 id;
-    task::Task* current_task;
+    task::Thread* current_thread;
   };
 
   extern CPU* __percpu myself;

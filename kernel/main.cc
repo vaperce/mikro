@@ -6,18 +6,19 @@
  *
  */
 
+#include <compat_checker.hh>
 #include <compiler_tools.hh>
-#include <multiboot.h>
-#include <multiboot_info.hh>
 #include <errors.hh>
-#include <smp_manager.hh>
-#include <logger.hh>
-#include <test_manager.hh>
-#include <scheduler.hh>
 #include <init.hh>
 #include <init_daemon.hh>
+#include <logger.hh>
+#include <multiboot.h>
+#include <multiboot_info.hh>
 #include <options.hh>
-#include <compat_checker.hh>
+#include <scheduler.hh>
+#include <smp_manager.hh>
+#include <task_manager.hh>
+#include <test_manager.hh>
 
 char *k_cmd;
 
@@ -38,21 +39,20 @@ extern "C" __asmcall void k_main(unsigned long magic,
 
   log::info("Mikro") << "Launch daemons...";
 
-  u32 i = 1;
+  u32 daemonID = 1;
+  task::Process *p;
   for (auto &daemon : task::initDaemons)
   {
-    mem::AddressSpace* as = mem::newAD();
-    void* entry = daemon.load(as);
-    task::Task* task = new task::Task(as, (size_t) entry);
-    if (!task || !task->init())
+    if (task::manager.createProcess(&p) < 0 ||
+        task::manager.runProcess(p, (size_t) daemon.load(p->getAS())) < 0)
     {
-      log::fatal("Daemon") << "Cannot init daemon task #" << i;
+      log::fatal("Daemon") << "Cannot init daemon task #" << daemonID;
       panic();
     }
 
-    scheduler::scheduler.add(task);
-    i++;
+    daemonID++;
   }
+
   task::initDaemons.clear();
 
   test::TestManager().run();

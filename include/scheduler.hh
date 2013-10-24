@@ -1,6 +1,7 @@
 #ifndef SCHEDULER_HH_
 # define SCHEDULER_HH_
 
+# include <cpu.hh>
 # include <map.hh>
 # include <scheduler_dummy.hh>
 # include <spinlock.hh>
@@ -16,66 +17,57 @@ namespace scheduler
         _algo.initSchedule();
       }
 
-      bool add(task::Task *task);
-      void remove(task::Task *task)
+      void add(task::Thread *thread)
       {
-        _algo.removeTask(task);
+        _algo.addThread(thread);
       }
 
-      bool changeStatus(task::Task *task, u32 status)
+      void remove(task::Thread *thread)
       {
-        switch (status)
-        {
-          case task::RUNNING:
-            return _algo.addTask(task);
-
-          case task::ASLEEP:
-            return _algo.removeTask(task);
-
-          default:
-            return false;
-        }
-
-        return true;
-      }
-
-      task::Task *getTask(size_t pid)
-      {
-        Map<size_t, task::Task *>::Iterator it = _tasks.find(pid);
-        if (it == _tasks.end())
-          return 0;
-
-        return (*it).second;
+        _algo.removeThread(thread);
       }
 
       /* WARNING: call this function ONLY from syscall */
-      void directSchedule(task::Task *task)
+      void remove()
       {
-        _algo.directSchedule(irq::manager.getCurrentRegsDump(), task);
-      }
-
-      /* WARNING: call this function from other Interrupts */
-      void directSchedule(irq::RegsDump *curDump, task::Task *task)
-      {
-        _algo.directSchedule(curDump, task);
+        _algo.removeThread(irq::manager.getCurrentRegsDump());
       }
 
       /* WARNING: call this function ONLY from syscall */
-      void schedule()
+      __noreturn void directSchedule(task::Thread *thread)
+      {
+        _algo.directSchedule(irq::manager.getCurrentRegsDump(), thread);
+        thread->gotoTask(irq::manager.getCurrentRegsDump());
+      }
+
+      /* WARNING: call this function ONLY from syscall */
+      __noreturn void schedule()
       {
         _algo.schedule(irq::manager.getCurrentRegsDump());
+        if (cpu::myself->current_thread)
+            cpu::myself->current_thread->gotoTask(
+              irq::manager.getCurrentRegsDump());
+        else
+          task::manager.idle();
       }
 
-      /* WARNING: call this function from other Interrupts */
+      /* WARNING: call this function only from timer */
       void schedule(irq::RegsDump *curDump)
       {
         _algo.schedule(curDump);
       }
 
+      /* WARNING: call this function from other Interrupts */
+      __noreturn void getBackToTask(irq::RegsDump *curDump)
+      {
+        task::Thread *cThread = cpu::myself->current_thread;
+        cThread->restore(curDump);
+        cThread->gotoTask(curDump);
+      }
+
+
     private:
       SchedulerImpl<SCHEDULER> _algo;
-      Map<size_t, task::Task *> _tasks;
-      Spinlock _slTasks;
   };
 
   extern Scheduler scheduler;

@@ -35,14 +35,22 @@ void SyscallManager::init()
   add(SYS_MUNMAP, (void*)sys_munmap);
   add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
   add(SYS_MAP_CHANGE_RIGHTS, (void*)sys_map_change_rights);
-  add(SYS_RECEIVE, (void*)sys_receive);
-  add(SYS_SEND, (void*)sys_send);
+
+  add(SYS_CHANNEL_CREATE, (void*)sys_channel_create);
+  add(SYS_CHANNEL_CLOSE, (void*)sys_channel_close);
+  add(SYS_CHANNEL_OPEN, (void*)sys_channel_open);
+  add(SYS_CHANNEL_SEND, (void*)sys_channel_send);
+  add(SYS_CHANNEL_RECV, (void*)sys_channel_recv);
+  add(SYS_CHANNEL_SRECV, (void*)sys_channel_srecv);
+  add(SYS_CHANNEL_REPLY_CLOSE, (void*)sys_channel_reply_close);
+  add(SYS_CHANNEL_SEND_EVENT, (void*)sys_channel_send_event);
+  add(SYS_CHANNEL_CHANGE_PRIVATE, (void*)sys_channel_change_private);
 
 #ifdef DEBUG_SYSCALL
   add(SYS_DEBUG, (void*)sys_debug);
 #endif /* DEBUG_SYSCALL */
 
-  arch.init();
+  _arch.init();
 }
 
 }
@@ -50,7 +58,7 @@ void SyscallManager::init()
 #ifdef DEBUG_SYSCALL
 int sys_debug(const char *str)
 {
-  log::debug("USER") << "PID " << cpu::myself->current_task->getPid()
+  log::debug("USER") << "PID " << cpu::myself->current_thread->getPid()
     << " says: " << str;
 
   return 0;
