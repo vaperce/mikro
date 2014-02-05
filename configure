@@ -457,7 +457,6 @@ MNT_POINT = vdisk
 
 # Utils
 ECHO = $ECHO
-RM = rm -f
 MKDIR	= mkdir
 PYTHON2 = $PYTHON2
 #EOF
