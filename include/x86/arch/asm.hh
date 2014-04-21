@@ -248,7 +248,7 @@ SET_REG(gs)
 
   inline u32 get_eflags()
   {
-    register u32 res;
+    u32 res;
     __asm__ __volatile__ (
       "pushf \n"
       "popl %0 \n"
@@ -439,7 +439,7 @@ struct Atomic<x86>
 
   /**
    * \fn xchg
-   * \brief exchange a register and memory
+   * \brief exchange a and memory
    *
    * \param a register
    * \param b memory
@@ -463,7 +463,7 @@ struct Atomic<x86>
    */
   static u8 cas8(u8 a, u8 src, volatile u8 *dst)
   {
-    register u8 accu = a;
+    u8 accu = a;
 
     __asm__ __volatile__ ( \
       "lock cmpxchgb %2, %0\n" \
@@ -484,7 +484,7 @@ struct Atomic<x86>
    */
   static u16 cas16(u16 a, u16 src, volatile u16 *dst)
   {
-    register u16 accu = a;
+    u16 accu = a;
 
     __asm__ __volatile__ ( \
       "lock cmpxchgw %2, %0\n" \
@@ -505,7 +505,7 @@ struct Atomic<x86>
    */
   static u32 cas32(u32 a, u32 src, volatile u32 *dst)
   {
-    register u32 accu = a;
+    u32 accu = a;
 
     __asm__ __volatile__ ( \
       "lock cmpxchgl %2, %0\n" \
@@ -526,7 +526,7 @@ struct Atomic<x86>
    */
   static u64 cas64(u64 a, u64 src, volatile u64 *dst)
   {
-    register u64 accu = a;
+    u64 accu = a;
 
     __asm__ __volatile__ ( \
       "lock cmpxchgq %2, %0\n" \
@@ -549,8 +549,8 @@ namespace atomic
    */
   inline u32 xadd(u32 src, u32 *dest)
   {
-    register u32 res = src;
-    register u32 *d = dest;
+    u32 res = src;
+    u32 *d = dest;
     __asm__ __volatile__ ( \
       "lock xadd %0, (%1)\n" \
       : "+r" (res) \
