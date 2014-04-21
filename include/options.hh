@@ -1,5 +1,5 @@
 #ifndef OPTIONS_HH_
-# define OPTIONS_HH
+# define OPTIONS_HH_
 
 # include <cstring.hh>
 
