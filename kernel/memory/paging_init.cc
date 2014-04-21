@@ -152,7 +152,7 @@ bool PagingInit::initPhysAllocators()
         _zoneNormalBegin, _maxAddr))
     return false;
 
-  if (!pi.physAllocator.realNrPages() > _preallocMapping.nrPages *
+  if (pi.physAllocator.realNrPages() > _preallocMapping.nrPages *
       (0x1000 / sizeof(void *)))
     return false;
 
